@@ -38,6 +38,8 @@ def detect_innovations(
     *,
     default_target_id: str | None = None,
     default_identity_id: str = "anonymous",
+    default_http_method: str = "",
+    default_parameter: str = "",
 ) -> InnovationReport:
     """Keep only what changes the state estimate.
 
@@ -54,7 +56,8 @@ def detect_innovations(
     known_keys = set(ids_by_key) | observed_keys
     _detect_relations(extracted.relations, state, ids_by_key, known_keys, report)
     status_by_cell = {
-        (c.target_entity_id, c.technique, c.identity_id): c.status for c in state.coverage
+        (c.target_entity_id, c.technique, c.identity_id, c.http_method, c.parameter): c.status
+        for c in state.coverage
     }
     for result in extracted.techniques:
         target = _resolve_target(result, ids_by_key, keys_by_id, observed_keys, default_target_id)
@@ -62,7 +65,9 @@ def detect_innovations(
             report.suppressed.append(f"technique {result.technique}: unresolved target")
             continue
         identity_id = result.identity_id or default_identity_id
-        _detect_coverage(result, target, identity_id, status_by_cell, report)
+        http_method = result.http_method if result.http_method is not None else default_http_method
+        parameter = result.parameter if result.parameter is not None else default_parameter
+        _detect_coverage(result, target, identity_id, http_method, parameter, status_by_cell, report)
     return report
 
 
@@ -155,12 +160,23 @@ def _detect_coverage(
     result: TechniqueResult,
     target: tuple[EntityKey, str | None],
     identity_id: str,
-    status_by_cell: dict[tuple[str, str, str], str],
+    http_method: str,
+    parameter: str,
+    status_by_cell: dict[tuple[str, str, str, str, str], str],
     report: InnovationReport,
 ) -> None:
     key, entity_id = target
-    previous = status_by_cell.get((entity_id, result.technique, identity_id)) if entity_id else None
-    label = f"technique {result.technique} on {key} ({identity_id})"
+    previous = (
+        status_by_cell.get((entity_id, result.technique, identity_id, http_method, parameter))
+        if entity_id
+        else None
+    )
+    scope_parts = [identity_id]
+    if http_method:
+        scope_parts.append(http_method)
+    if parameter:
+        scope_parts.append(f"param={parameter}")
+    label = f"technique {result.technique} on {key} ({', '.join(scope_parts)})"
     if previous == "vulnerable":
         if result.result != "vulnerable":
             report.suppressed.append(f"{label}: {result.result} does not override vulnerable")
@@ -178,6 +194,8 @@ def _detect_coverage(
             {
                 "technique": result.technique,
                 "identity_id": identity_id,
+                "http_method": http_method,
+                "parameter": parameter,
                 "status": result.result,
                 "details": result.details,
             },

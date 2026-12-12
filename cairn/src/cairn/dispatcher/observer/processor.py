@@ -7,6 +7,7 @@ from cairn.dispatcher.controller.techniques import (
     authenticated_coverage_seed,
     chaining_seed,
     coverage_seed,
+    endpoint_surface_seed,
 )
 from cairn.dispatcher.observer.extractor import EntityKey, ExtractedObservation, extract_observation
 from cairn.dispatcher.observer.innovator import Innovation, detect_innovations
@@ -34,6 +35,8 @@ def process_worker_output(
     fact_id: str | None = None,
     default_target_id: str | None = None,
     default_identity_id: str = "anonymous",
+    default_http_method: str = "",
+    default_parameter: str = "",
 ) -> ObservationResult:
     """Run the Observer: store raw output, extract, keep innovations, update System State."""
     observation = client.store_observation(project_id, worker_name, intent_id, raw_text)
@@ -44,6 +47,8 @@ def process_worker_output(
         state,
         default_target_id=default_target_id,
         default_identity_id=default_identity_id,
+        default_http_method=default_http_method,
+        default_parameter=default_parameter,
     )
     ids_by_key: dict[EntityKey, str] = {(e.entity_type, e.name): e.id for e in state.entities}
 
@@ -100,19 +105,59 @@ def _apply(
         innovation.entity_id = entity.id
         if created:
             result.new_entity_ids.append(entity.id)
-            seed = coverage_seed(entity.id, entity_type, confidence)
-            if entity_type in ("endpoint", "credential"):
+            if entity_type == "endpoint":
+                methods = entity.attributes.get("methods") if isinstance(entity.attributes.get("methods"), list) else None
+                params = entity.attributes.get("params") if isinstance(entity.attributes.get("params"), list) else None
+                surface = endpoint_surface_seed(
+                    entity.id, methods=methods, params=params, identity_id="anonymous", confidence=confidence
+                )
+                covered_techs = {str(c["technique"]) for c in surface}
+                seed = [
+                    c for c in coverage_seed(entity.id, entity_type, confidence)
+                    if str(c["technique"]) not in covered_techs
+                ]
+                seed.extend(surface)
                 latest = client.get_system_state(project_id)
-                if entity_type == "endpoint":
-                    for other in latest.entities:
-                        if other.entity_type == "credential":
-                            seed.extend(authenticated_coverage_seed(entity.id, other.id, confidence))
-                else:
-                    for other in latest.entities:
-                        if other.entity_type == "endpoint":
-                            seed.extend(authenticated_coverage_seed(other.id, entity.id, confidence))
+                for other in latest.entities:
+                    if other.entity_type == "credential":
+                        seed.extend(
+                            authenticated_coverage_seed(
+                                entity.id, other.id, confidence, methods=methods, params=params
+                            )
+                        )
+            elif entity_type == "credential":
+                seed = coverage_seed(entity.id, entity_type, confidence)
+                latest = client.get_system_state(project_id)
+                for other in latest.entities:
+                    if other.entity_type == "endpoint":
+                        ep_methods = other.attributes.get("methods") if isinstance(other.attributes.get("methods"), list) else None
+                        ep_params = other.attributes.get("params") if isinstance(other.attributes.get("params"), list) else None
+                        seed.extend(
+                            authenticated_coverage_seed(
+                                other.id, entity.id, confidence, methods=ep_methods, params=ep_params
+                            )
+                        )
+            else:
+                seed = coverage_seed(entity.id, entity_type, confidence)
             if seed:
                 client.seed_coverage(project_id, seed)
+        elif entity_type == "endpoint":
+            methods = entity.attributes.get("methods") if isinstance(entity.attributes.get("methods"), list) else None
+            params = entity.attributes.get("params") if isinstance(entity.attributes.get("params"), list) else None
+            if methods or params:
+                latest = client.get_system_state(project_id)
+                seed = endpoint_surface_seed(
+                    entity.id, methods=methods, params=params, identity_id="anonymous", confidence=entity.confidence
+                )
+                for other in latest.entities:
+                    if other.entity_type == "credential":
+                        seed.extend(
+                            endpoint_surface_seed(
+                                entity.id, methods=methods, params=params, identity_id=other.id, confidence=entity.confidence
+                            )
+                        )
+                if seed:
+                    client.seed_coverage(project_id, seed)
         return
     if innovation.kind == "new_relation":
         source = ids_by_key[tuple(innovation.details["from"])]
@@ -125,17 +170,27 @@ def _apply(
         entity_id = ids_by_key[innovation.entity_key]
         innovation.entity_id = entity_id
     identity_id = str(innovation.details.get("identity_id") or "anonymous")
+    http_method = str(innovation.details.get("http_method") or "")
+    parameter = str(innovation.details.get("parameter") or "")
     client.update_coverage(
         project_id,
         entity_id,
         innovation.details["technique"],
         innovation.details["status"],
         identity_id=identity_id,
+        http_method=http_method,
+        parameter=parameter,
         worker_name=worker_name,
         result_summary=innovation.details["details"] or None,
         source_fact_id=fact_id,
     )
     if innovation.kind == "new_vulnerability":
-        follow_ons = chaining_seed(entity_id, innovation.details["technique"], identity_id=identity_id)
+        follow_ons = chaining_seed(
+            entity_id,
+            innovation.details["technique"],
+            identity_id=identity_id,
+            http_method=http_method,
+            parameter=parameter,
+        )
         if follow_ons:
             client.seed_coverage(project_id, follow_ons)

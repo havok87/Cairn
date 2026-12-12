@@ -329,3 +329,34 @@ def test_confirmed_vulnerability_seeds_chaining_follow_up(live_server) -> None:
     cells = {(c.target_entity_id, c.technique, c.identity_id): c.status for c in state.coverage}
     assert cells[(ep.id, "web/sqli", "anonymous")] == "vulnerable"
     assert cells[(ep.id, "exploit/verify_and_extract", "anonymous")] == "untested"
+
+
+def test_endpoint_methods_and_params_expand_surface_cells(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    raw = _wrapped(
+        description="discovered search endpoint",
+        entities=[
+            {
+                "type": "endpoint",
+                "name": "https://app.test/search?q=test&sort=asc",
+                "attributes": {"methods": ["GET", "POST"]},
+            }
+        ],
+    )
+    process_worker_output(client, pid, "w1", raw)
+    state = client.get_system_state(pid)
+    ep = next(e for e in state.entities if e.entity_type == "endpoint")
+    assert ep.name == "https://app.test/search"
+    assert ep.attributes["params"] == ["q", "sort"]
+    sqli_cells = {
+        (c.http_method, c.parameter)
+        for c in state.coverage
+        if c.target_entity_id == ep.id and c.technique == "web/sqli"
+    }
+    assert sqli_cells == {("GET", "q"), ("GET", "sort"), ("POST", "q"), ("POST", "sort")}
+    authz_methods = {
+        c.http_method
+        for c in state.coverage
+        if c.target_entity_id == ep.id and c.technique == "web/authz_bypass"
+    }
+    assert authz_methods == {"GET", "POST"}

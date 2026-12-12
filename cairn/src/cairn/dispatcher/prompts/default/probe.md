@@ -16,10 +16,10 @@ Normal return example:
   "data": {
     "description": "One or two sentences of confirmed results for the audit log.",
     "techniques_applied": [
-      {"target": "e004", "technique": "web/sqli", "identity_id": "anonymous", "result": "not_vulnerable", "details": "id and q parameters tested with boolean and time-based payloads under anonymous identity; inputs are parameterized"}
+      {"target": "e004", "technique": "web/sqli", "identity_id": "anonymous", "http_method": "GET", "parameter": "id", "result": "not_vulnerable", "details": "id parameter tested with boolean and time-based payloads under anonymous identity; input is parameterized"}
     ],
     "entities": [
-      {"type": "endpoint", "name": "https://app.example/api/users", "attributes": {"methods": ["GET"], "auth": "bearer"}, "confidence": 0.9}
+      {"type": "endpoint", "name": "https://app.example/api/users", "attributes": {"methods": ["GET", "PATCH"], "params": ["id", "role"], "module": "users", "auth": "bearer"}, "confidence": 0.9}
     ],
     "relations": [
       {"from": {"type": "endpoint", "name": "https://app.example/api/users"}, "to": {"type": "service", "name": "app.example:443/tcp"}, "relation_type": "served_by"}
@@ -32,8 +32,8 @@ Normal return example:
 # Rules
 - Apply only the given technique to the given target. If you notice something else worth testing, put it in `follow_up_suggestions` instead of testing it.
 - `techniques_applied` must contain one entry for the given target and technique. `result` is one of `vulnerable`, `not_vulnerable` or `error` (could not complete the test). Report `not_vulnerable` when you tested and found nothing: negative results are as valuable as positive ones.
-- Keep conditions in `details` and set `identity_id` to `known_state.active_identity.id`. A response such as 403 holds for the identity, method and inputs you used; say which, rather than concluding the target is inaccessible.
-- Report every new host, service, endpoint, credential, domain or network you confirmed in `entities`. Entity types are `host`, `service`, `endpoint`, `credential`, `domain`, `network`. Name services as `host:port/proto`, endpoints as full URLs without query strings. Set `confidence` below 1.0 for anything you inferred rather than confirmed.
+- Keep conditions in `details` and echo `identity_id`, `http_method`, and `parameter` from `known_state.active_scope`. A response such as 403 holds for the identity, method and inputs you used; say which, rather than concluding the target is inaccessible.
+- Report every new host, service, endpoint, credential, domain, network or module you confirmed in `entities`. Entity types are `host`, `service`, `endpoint`, `credential`, `domain`, `network`, `module`. Name services as `host:port/proto`, endpoints as full URLs without query strings, and include discovered `methods`, `params`, and `module` in endpoint `attributes`. Set `confidence` below 1.0 for anything you inferred rather than confirmed.
 - Do not repeat what the known state below already says.
 - Do not put long data blobs in the JSON; write them to a file and reference the path in `details`.
 - If you later receive a conclude-phase instruction in the same session, it overrides this one: stop and return the JSON right away.

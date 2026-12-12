@@ -41,8 +41,10 @@ def probe_prompt_replacements(
     state: SystemState,
     *,
     identity_id: str = "anonymous",
+    http_method: str = "",
+    parameter: str = "",
 ) -> dict[str, str]:
-    """Prompt context for one probe: target, identity, neighbours, credentials, and prior coverage."""
+    """Prompt context for one probe: target, scope, neighbours, credentials, and prior coverage."""
     neighbour_ids: dict[str, str] = {}
     for relation in state.relations:
         if relation.from_entity_id == target.id:
@@ -74,12 +76,19 @@ def probe_prompt_replacements(
         {
             "technique": c.technique,
             "identity_id": c.identity_id,
+            "http_method": c.http_method,
+            "parameter": c.parameter,
             "status": c.status,
             "details": c.result_summary,
         }
         for c in state.coverage
         if c.target_entity_id == target.id
-        and not (c.technique == technique and c.identity_id == identity_id)
+        and not (
+            c.technique == technique
+            and c.identity_id == identity_id
+            and c.http_method == http_method
+            and c.parameter == parameter
+        )
         and c.status != "untested"
     ]
     target_view = {"id": target.id, "type": target.entity_type, "name": target.name}
@@ -87,6 +96,11 @@ def probe_prompt_replacements(
     known = format_json_block(
         {
             "active_identity": active_identity,
+            "active_scope": {
+                "identity_id": identity_id,
+                "http_method": http_method,
+                "parameter": parameter,
+            },
             "known_credentials": credentials,
             "related_entities": neighbours,
             "results_on_target": tested,

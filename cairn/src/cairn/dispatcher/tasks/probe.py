@@ -53,6 +53,7 @@ class _Probe:
             f"project={self.project_id} intent={self.intent_id} worker={self.worker.name}"
             f" target={self.command.target.id} technique={self.command.technique}"
             f" identity={self.command.identity_id}"
+            f" method={self.command.http_method or '*'} param={self.command.parameter or '*'}"
         )
 
 
@@ -108,6 +109,8 @@ def _execute(probe: _Probe) -> str:
         probe.command.guidance,
         state,
         identity_id=probe.command.identity_id,
+        http_method=probe.command.http_method,
+        parameter=probe.command.parameter,
     )
     prompt = render_prompt(load_prompt(probe.config.runtime.prompt_group, "probe.md"), replacements)
     execute = probe.driver.build_execute(probe.worker, prompt, probe.driver.prepare_session())
@@ -205,7 +208,7 @@ def _accept(probe: _Probe, result: ProcessResult, *, source: str, phase_ms: int)
 
 
 def _observe(probe: _Probe, model_output: str, fact_id: str | None) -> str:
-    target_id, technique, identity_id = probe.command.key
+    target_id, technique, identity_id, http_method, parameter = probe.command.key
     try:
         observation = process_worker_output(
             probe.client,
@@ -216,6 +219,8 @@ def _observe(probe: _Probe, model_output: str, fact_id: str | None) -> str:
             fact_id=fact_id,
             default_target_id=target_id,
             default_identity_id=identity_id,
+            default_http_method=http_method,
+            default_parameter=parameter,
         )
     except Exception:
         LOG.exception("observer failed for probe %s fact=%s", probe.label, fact_id)
@@ -226,10 +231,14 @@ def _observe(probe: _Probe, model_output: str, fact_id: str | None) -> str:
         i.entity_id == target_id
         and i.details.get("technique") == technique
         and i.details.get("identity_id", "anonymous") == identity_id
+        and i.details.get("http_method", "") == http_method
+        and i.details.get("parameter", "") == parameter
         for i in observation.innovations
     ) or any(
         t.technique == technique
         and (t.identity_id or identity_id) == identity_id
+        and (t.http_method if t.http_method is not None else http_method) == http_method
+        and (t.parameter if t.parameter is not None else parameter) == parameter
         and (
             t.target_id == target_id
             or (t.target_id is None and t.target_key is None)
@@ -293,7 +302,7 @@ def _abandon(probe: _Probe, *, retry: bool, summary: str) -> None:
 
 
 def _set_cell(probe: _Probe, status: str, summary: str | None) -> None:
-    target_id, technique, identity_id = probe.command.key
+    target_id, technique, identity_id, http_method, parameter = probe.command.key
     try:
         probe.client.update_coverage(
             probe.project_id,
@@ -301,6 +310,8 @@ def _set_cell(probe: _Probe, status: str, summary: str | None) -> None:
             technique,
             status,
             identity_id=identity_id,
+            http_method=http_method,
+            parameter=parameter,
             worker_name=probe.worker.name,
             result_summary=summary,
         )

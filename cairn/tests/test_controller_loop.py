@@ -371,3 +371,41 @@ def test_urgent_exploit_follow_up_runs_even_above_threshold(
     state = _state(live_server, project_id)
     by_tech = {c.technique: c.status for c in state.coverage}
     assert by_tech["exploit/verify_and_extract"] == "not_vulnerable"
+
+
+def test_v2_inventory_exhaustive_probes_all_params_and_reports_inventory_basis(
+    tmp_path, live_server, monkeypatch, close_loops
+) -> None:
+    loop = _loop(
+        tmp_path,
+        live_server,
+        monkeypatch,
+        mode="v2",
+        probe=_probe("not_vulnerable"),
+        max_project_workers=2,
+    )
+    close_loops.append(loop)
+    project_id = _origin(live_server, "start")
+    live_server.http.put(
+        f"/projects/{project_id}/state/policy",
+        json={"allowed_categories": ["web"], "blocked_techniques": ["web/xss", "web/ssrf", "web/path_traversal", "web/command_injection", "web/content_discovery", "web/authz_bypass"]},
+    ).raise_for_status()
+    live_server.http.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "modules": ["search"],
+            "endpoints": [
+                {"url": "https://app.test/search", "methods": ["GET"], "params": ["q", "sort"], "module": "search"}
+            ],
+        },
+    ).raise_for_status()
+
+    _run_until_idle(loop)
+
+    detail = live_server.client.get_project(project_id)
+    assert detail.project.status == "completed"
+    state = _state(live_server, project_id)
+    sqli = {(c.http_method, c.parameter): c.status for c in state.coverage if c.technique == "web/sqli"}
+    assert sqli == {("GET", "q"): "not_vulnerable", ("GET", "sort"): "not_vulnerable"}
+    completion = next(i for i in detail.intents if i.to == "goal")
+    assert "inventory-backed" in completion.description

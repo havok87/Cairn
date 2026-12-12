@@ -224,6 +224,8 @@ class CairnClient:
         status: str,
         *,
         identity_id: str = "anonymous",
+        http_method: str = "",
+        parameter: str = "",
         worker_name: str | None = None,
         result_summary: str | None = None,
         source_fact_id: str | None = None,
@@ -234,6 +236,8 @@ class CairnClient:
             {
                 "status": status,
                 "identity_id": identity_id,
+                "http_method": http_method,
+                "parameter": parameter,
                 "worker_name": worker_name,
                 "result_summary": result_summary,
                 "source_fact_id": source_fact_id,

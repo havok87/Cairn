@@ -48,8 +48,8 @@ def test_plan_orders_by_priority_and_respects_limit() -> None:
     gaps = [_cell("e001", "web/xss", 0.4), _cell("e001", "web/sqli", 0.6), _cell("e002", "recon/port_scan", 0.9)]
     commands = plan_probes(gaps, ENTITIES, EngagementPolicy(), [], set(), limit=2)
     assert [c.key for c in commands] == [
-        ("e002", "recon/port_scan", "anonymous"),
-        ("e001", "web/sqli", "anonymous"),
+        ("e002", "recon/port_scan", "anonymous", "", ""),
+        ("e001", "web/sqli", "anonymous", "", ""),
     ]
     assert commands[0].intent_description == "[probe recon/port_scan] host 10.0.0.5"
     assert "TCP ports" in commands[0].guidance
@@ -57,7 +57,10 @@ def test_plan_orders_by_priority_and_respects_limit() -> None:
 
 def test_plan_skips_in_flight_unknown_entities_and_zero_limit() -> None:
     gaps = [_cell("e001", "web/sqli"), _cell("e999", "web/sqli")]
-    assert plan_probes(gaps, ENTITIES, EngagementPolicy(), [], {("e001", "web/sqli", "anonymous")}, limit=5) == []
+    assert (
+        plan_probes(gaps, ENTITIES, EngagementPolicy(), [], {("e001", "web/sqli", "anonymous", "", "")}, limit=5)
+        == []
+    )
     assert plan_probes(gaps, ENTITIES, EngagementPolicy(), [], set(), limit=0) == []
 
 
@@ -144,6 +147,24 @@ def test_explored_ratio_excludes_errors() -> None:
 def test_assess_probes_urgent_follow_ups_even_above_threshold() -> None:
     summary = _summary(not_vulnerable=19, untested=1)
     assert assess(summary, threshold=0.9, plannable=1, in_flight=0, urgent_plannable=1).decision == "probe"
+
+
+def test_assess_discovery_gate_blocks_early_convergence() -> None:
+    summary = _summary(not_vulnerable=19, untested=1)
+    assert assess(summary, threshold=0.9, plannable=1, in_flight=0, discovery_pending=1).decision == "probe"
+
+
+def test_default_threshold_is_exhaustive() -> None:
+    cfg = DispatchConfig.model_validate(_config_data("v2"))
+    assert cfg.runtime.controller.coverage_threshold == 1.0
+
+
+def test_completion_report_states_coverage_basis() -> None:
+    state = SystemState(entities=ENTITIES, relations=[], coverage=[_cell("e002", "recon/port_scan", status="not_vulnerable")])
+    discovered_desc, _ = completion_report(state, _summary(not_vulnerable=1), "done", coverage_basis="discovered")
+    inventory_desc, _ = completion_report(state, _summary(not_vulnerable=1), "done", coverage_basis="inventory")
+    assert "discovered-frontier only" in discovered_desc
+    assert "inventory-backed" in inventory_desc
 
 
 def test_policy_coverage_summary_ignores_out_of_policy_cells() -> None:

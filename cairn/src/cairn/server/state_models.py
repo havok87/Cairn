@@ -4,8 +4,9 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-EntityType = Literal["host", "service", "endpoint", "credential", "domain", "network"]
+EntityType = Literal["host", "service", "endpoint", "credential", "domain", "network", "module"]
 CoverageStatus = Literal["untested", "queued", "testing", "vulnerable", "not_vulnerable", "error"]
+CoverageBasis = Literal["discovered", "inventory"]
 
 
 class Entity(BaseModel):
@@ -30,6 +31,8 @@ class CoverageCell(BaseModel):
     target_entity_id: str
     technique: str
     identity_id: str = "anonymous"
+    http_method: str = ""
+    parameter: str = ""
     status: CoverageStatus
     priority: float = 0.5
     worker_name: str | None = None
@@ -94,6 +97,7 @@ class Dashboard(BaseModel):
     summary: CoverageSummary
     policy: ProjectPolicy
     recent_observations: list[Observation]
+    coverage_basis: CoverageBasis = "discovered"
 
 
 class UpsertEntityRequest(BaseModel):
@@ -113,6 +117,8 @@ class SeedCoverageItem(BaseModel):
     target_entity_id: str
     technique: str = Field(min_length=1)
     identity_id: str = Field(default="anonymous", min_length=1)
+    http_method: str = ""
+    parameter: str = ""
     priority: float = Field(default=0.5, ge=0.0, le=1.0)
 
 
@@ -129,6 +135,8 @@ class CreateRelationRequest(BaseModel):
 class UpdateCoverageRequest(BaseModel):
     status: CoverageStatus
     identity_id: str = Field(default="anonymous", min_length=1)
+    http_method: str = ""
+    parameter: str = ""
     priority: float | None = Field(default=None, ge=0.0, le=1.0)
     worker_name: str | None = None
     result_summary: str | None = None
@@ -144,3 +152,33 @@ class CreateObservationRequest(BaseModel):
 class ProcessObservationRequest(BaseModel):
     structured: dict[str, Any]
     innovations: list[dict[str, Any]]
+
+
+class InventoryEndpoint(BaseModel):
+    url: str = Field(min_length=1)
+    methods: list[str] = Field(default_factory=list)
+    params: list[str] = Field(default_factory=list)
+    module: str | None = None
+    attributes: dict[str, Any] = Field(default_factory=dict)
+
+
+class InventoryCredential(BaseModel):
+    name: str = Field(min_length=1)
+    role: str | None = None
+    attributes: dict[str, Any] = Field(default_factory=dict)
+
+
+class ImportInventoryRequest(BaseModel):
+    modules: list[str] = Field(default_factory=list)
+    hosts: list[str] = Field(default_factory=list)
+    domains: list[str] = Field(default_factory=list)
+    networks: list[str] = Field(default_factory=list)
+    services: list[str] = Field(default_factory=list)
+    endpoints: list[InventoryEndpoint] = Field(default_factory=list)
+    credentials: list[InventoryCredential] = Field(default_factory=list)
+
+
+class ImportInventoryResponse(BaseModel):
+    entities_created: int
+    cells_seeded: int
+    coverage_basis: CoverageBasis = "inventory"

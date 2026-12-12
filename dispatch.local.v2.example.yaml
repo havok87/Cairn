@@ -13,8 +13,9 @@
 #   where the CLIs are installed, logged in, and on PATH. The server may still run anywhere.
 # - Local mode runs the agents with your user's permissions and no sandbox. Only use it in
 #   environments you are authorized to operate in.
-# - Outer-loop policy tuning and state inspection are available at:
+# - Outer-loop policy tuning, inventory import, and state inspection are available at:
 #     GET  /projects/<id>/state/dashboard
+#     POST /projects/<id>/state/inventory
 #     GET  /projects/<id>/state/policy
 #     PUT  /projects/<id>/state/policy
 
@@ -26,7 +27,7 @@ runtime:
   dispatch_mode: "v2"           # "v2" (closed-loop controller) | "hybrid" (v2 with v1 fallback)
   observer_enabled: true        # always active in v2/hybrid; explicit for clarity
   controller:
-    coverage_threshold: 0.9     # conclusive coverage ratio (0.0-1.0) required to declare convergence
+    coverage_threshold: 1.0     # 1.0 = exhaustive (drive unexplored frontier to zero); lower to cap budget
     stagnation_rounds: 5        # consecutive non-innovative probes before pausing for state/policy change
   max_workers: 3                # all workers share this host — size to the machine
   max_running_projects: 2

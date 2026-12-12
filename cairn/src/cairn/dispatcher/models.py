@@ -15,7 +15,7 @@ class RunningTask:
     fact_count: int | None = None
     hint_count: int | None = None
     open_intent_count: int | None = None
-    probe: tuple[str, str, str] | None = None
+    probe: tuple[str, str, str, str, str] | None = None
 
 
 @dataclass(slots=True)

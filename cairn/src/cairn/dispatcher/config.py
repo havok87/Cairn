@@ -198,7 +198,7 @@ class LocalConfig(BaseModel):
 class ControllerConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    coverage_threshold: float = Field(default=0.9, gt=0.0, le=1.0)
+    coverage_threshold: float = Field(default=1.0, gt=0.0, le=1.0)
     stagnation_rounds: int = Field(default=5, gt=0)
 
 

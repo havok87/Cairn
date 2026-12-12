@@ -60,6 +60,15 @@ INITIAL_TECHNIQUES: tuple[Technique, ...] = tuple(
     t for t in TECHNIQUES if t.category != "exploit"
 )
 
+# Discovery techniques that expand the known attack surface; convergence waits until these finish.
+DISCOVERY_TECHNIQUES: frozenset[str] = frozenset({
+    "recon/host_discovery",
+    "recon/port_scan",
+    "recon/subdomain_enum",
+    "recon/service_version",
+    "web/content_discovery",
+})
+
 # Endpoint techniques whose results are conditional on the active identity/role.
 IDENTITY_SCOPED_TECHNIQUES: frozenset[str] = frozenset({
     "web/authz_bypass",
@@ -69,6 +78,20 @@ IDENTITY_SCOPED_TECHNIQUES: frozenset[str] = frozenset({
     "web/path_traversal",
     "web/ssrf",
     "web/xss",
+})
+
+# Endpoint techniques whose verdicts must be tracked per (http_method, parameter) when known.
+PARAMETER_SCOPED_TECHNIQUES: frozenset[str] = frozenset({
+    "web/sqli",
+    "web/command_injection",
+    "web/path_traversal",
+    "web/ssrf",
+    "web/xss",
+})
+
+# Endpoint techniques whose verdicts are tracked per HTTP method when known.
+METHOD_SCOPED_TECHNIQUES: frozenset[str] = frozenset({
+    "web/authz_bypass",
 })
 
 # Confirmed vulnerability techniques that trigger a high-priority follow-on verification/chaining cell.
@@ -93,6 +116,8 @@ def coverage_seed(
     confidence: float,
     *,
     identity_id: str = "anonymous",
+    http_method: str = "",
+    parameter: str = "",
 ) -> list[dict[str, object]]:
     """Untested coverage cells for a newly discovered entity, weighted by entity confidence."""
     return [
@@ -100,28 +125,93 @@ def coverage_seed(
             "target_entity_id": entity_id,
             "technique": technique.id,
             "identity_id": identity_id,
+            "http_method": http_method,
+            "parameter": parameter,
             "priority": round(technique.weight * confidence, 4),
         }
         for technique in applicable_techniques(entity_type)
     ]
 
 
+def endpoint_surface_seed(
+    endpoint_entity_id: str,
+    *,
+    methods: list[str] | None = None,
+    params: list[str] | None = None,
+    identity_id: str = "anonymous",
+    confidence: float = 1.0,
+) -> list[dict[str, object]]:
+    """Expand endpoint coverage across discovered HTTP methods and parameters."""
+    clean_methods = sorted({m.strip().upper() for m in (methods or []) if isinstance(m, str) and m.strip()})
+    clean_params = sorted({p.strip() for p in (params or []) if isinstance(p, str) and p.strip()})
+    if not clean_methods and not clean_params:
+        return []
+    cells: list[dict[str, object]] = []
+    effective_methods = clean_methods or [""]
+    for technique in INITIAL_TECHNIQUES:
+        if "endpoint" not in technique.entity_types:
+            continue
+        if identity_id != "anonymous" and technique.id not in IDENTITY_SCOPED_TECHNIQUES:
+            continue
+        if technique.id in PARAMETER_SCOPED_TECHNIQUES and clean_params:
+            for method in effective_methods:
+                for param in clean_params:
+                    cells.append(
+                        {
+                            "target_entity_id": endpoint_entity_id,
+                            "technique": technique.id,
+                            "identity_id": identity_id,
+                            "http_method": method,
+                            "parameter": param,
+                            "priority": round(technique.weight * confidence, 4),
+                        }
+                    )
+        elif technique.id in METHOD_SCOPED_TECHNIQUES and clean_methods:
+            for method in clean_methods:
+                cells.append(
+                    {
+                        "target_entity_id": endpoint_entity_id,
+                        "technique": technique.id,
+                        "identity_id": identity_id,
+                        "http_method": method,
+                        "parameter": "",
+                        "priority": round(technique.weight * confidence, 4),
+                    }
+                )
+    return cells
+
+
 def authenticated_coverage_seed(
     endpoint_entity_id: str,
     identity_id: str,
     confidence: float = 1.0,
+    *,
+    methods: list[str] | None = None,
+    params: list[str] | None = None,
 ) -> list[dict[str, object]]:
     """Untested identity-scoped endpoint cells to probe under a newly discovered credential."""
-    return [
+    surface = endpoint_surface_seed(
+        endpoint_entity_id,
+        methods=methods,
+        params=params,
+        identity_id=identity_id,
+        confidence=confidence,
+    )
+    covered_techs = {str(c["technique"]) for c in surface}
+    cells = [
         {
             "target_entity_id": endpoint_entity_id,
             "technique": technique.id,
             "identity_id": identity_id,
+            "http_method": "",
+            "parameter": "",
             "priority": round(technique.weight * confidence, 4),
         }
         for technique in INITIAL_TECHNIQUES
-        if technique.id in IDENTITY_SCOPED_TECHNIQUES
+        if technique.id in IDENTITY_SCOPED_TECHNIQUES and technique.id not in covered_techs
     ]
+    cells.extend(surface)
+    return cells
 
 
 def chaining_seed(
@@ -129,6 +219,8 @@ def chaining_seed(
     technique_id: str,
     *,
     identity_id: str = "anonymous",
+    http_method: str = "",
+    parameter: str = "",
 ) -> list[dict[str, object]]:
     """Follow-on verification/escalation cells triggered when a vulnerability is confirmed."""
     follow_ons = CHAINING_TRIGGERS.get(technique_id, ())
@@ -142,6 +234,8 @@ def chaining_seed(
                 "target_entity_id": entity_id,
                 "technique": technique.id,
                 "identity_id": identity_id,
+                "http_method": http_method,
+                "parameter": parameter,
                 "priority": round(technique.weight, 4),
             }
         )

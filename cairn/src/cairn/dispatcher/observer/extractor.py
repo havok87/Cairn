@@ -4,9 +4,11 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from urllib.parse import parse_qs, urlsplit
+
 from cairn.dispatcher.output_parser import extract_json_object
 
-ENTITY_TYPES = frozenset({"host", "service", "endpoint", "credential", "domain", "network"})
+ENTITY_TYPES = frozenset({"host", "service", "endpoint", "credential", "domain", "network", "module"})
 RESULT_ALIASES: dict[str, str] = {
     "vulnerable": "vulnerable",
     "vuln": "vulnerable",
@@ -28,6 +30,14 @@ EntityKey = tuple[str, str]
 def normalize_endpoint_url(url: str) -> str:
     """Normalize an endpoint URL by trimming trailing punctuation, query strings, and fragments."""
     return url.strip().rstrip(".,;:").split("?", 1)[0].split("#", 1)[0]
+
+
+def extract_url_params(url: str) -> list[str]:
+    """Extract sorted unique query parameter names from a URL, if any."""
+    query = urlsplit(url.strip().rstrip(".,;:")).query
+    if not query:
+        return []
+    return sorted({k.strip() for k in parse_qs(query, keep_blank_values=True) if k.strip()})
 
 
 @dataclass(slots=True)
@@ -57,6 +67,8 @@ class TechniqueResult:
     target_id: str | None = None
     target_key: EntityKey | None = None
     identity_id: str | None = None
+    http_method: str | None = None
+    parameter: str | None = None
 
 
 @dataclass(slots=True)
@@ -149,6 +161,16 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     confidence = item.get("confidence", 1.0)
     if not isinstance(attributes, dict):
         attributes = {}
+    else:
+        attributes = dict(attributes)
+    if key[0] == "endpoint" and isinstance(item.get("name"), str):
+        url_params = extract_url_params(item["name"])
+        if url_params:
+            existing = attributes.get("params")
+            merged_params = set(url_params)
+            if isinstance(existing, list):
+                merged_params.update(p.strip() for p in existing if isinstance(p, str) and p.strip())
+            attributes["params"] = sorted(merged_params)
     if not isinstance(confidence, (int, float)) or not 0.0 <= confidence <= 1.0:
         confidence = 1.0
     observation.entities.append(EntityObservation(key[0], key[1], attributes, float(confidence)))
@@ -180,6 +202,10 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
     details = item.get("details", "")
     raw_identity = item.get("identity_id") or item.get("identity")
     identity_id = raw_identity.strip() if isinstance(raw_identity, str) and raw_identity.strip() else None
+    raw_method = item.get("http_method") or item.get("method")
+    http_method = raw_method.strip().upper() if isinstance(raw_method, str) and raw_method.strip() else None
+    raw_param = item.get("parameter") or item.get("param")
+    parameter = raw_param.strip() if isinstance(raw_param, str) and raw_param.strip() else None
     observation.techniques.append(
         TechniqueResult(
             technique=technique.strip(),
@@ -188,6 +214,8 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
             target_id=target if isinstance(target, str) and target else None,
             target_key=_entity_key(target),
             identity_id=identity_id,
+            http_method=http_method,
+            parameter=parameter,
         )
     )
 
@@ -196,19 +224,26 @@ def _from_text(text: str) -> ExtractedObservation:
     observation = ExtractedObservation(description=text)
     seen: set[EntityKey] = set()
     for match in URL_RE.finditer(text):
-        url = normalize_endpoint_url(match.group(0))
-        _add_text_entity(observation, seen, "endpoint", url)
+        raw_url = match.group(0)
+        url = normalize_endpoint_url(raw_url)
+        params = extract_url_params(raw_url)
+        attrs = {"params": params} if params else {}
+        _add_text_entity(observation, seen, "endpoint", url, attrs)
     for match in IPV4_RE.finditer(text):
         _add_text_entity(observation, seen, "host", match.group(0))
     return observation
 
 
 def _add_text_entity(
-    observation: ExtractedObservation, seen: set[EntityKey], entity_type: str, name: str
+    observation: ExtractedObservation,
+    seen: set[EntityKey],
+    entity_type: str,
+    name: str,
+    attributes: dict[str, Any] | None = None,
 ) -> None:
     if (entity_type, name) in seen:
         return
     seen.add((entity_type, name))
     observation.entities.append(
-        EntityObservation(entity_type, name, {}, TEXT_FALLBACK_CONFIDENCE)
+        EntityObservation(entity_type, name, attributes or {}, TEXT_FALLBACK_CONFIDENCE)
     )

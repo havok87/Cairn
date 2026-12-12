@@ -211,3 +211,74 @@ def test_coverage_cells_are_scoped_by_identity(client: TestClient, project_id: s
     state = client.get(f"/projects/{project_id}/state").json()
     by_id = {c["identity_id"]: c["status"] for c in state["coverage"]}
     assert by_id == {"anonymous": "not_vulnerable", "e002": "untested"}
+
+
+def test_coverage_cells_scoped_by_method_and_parameter(client: TestClient, project_id: str) -> None:
+    eid = _entity(client, project_id, entity_type="endpoint", name="https://app.test/search")["entity"]["id"]
+    client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={
+            "cells": [
+                {"target_entity_id": eid, "technique": "web/sqli", "http_method": "GET", "parameter": "q"},
+                {"target_entity_id": eid, "technique": "web/sqli", "http_method": "POST", "parameter": "filter"},
+            ]
+        },
+    )
+    client.put(
+        f"/projects/{project_id}/state/coverage/{eid}/web/sqli",
+        json={"status": "not_vulnerable", "http_method": "GET", "parameter": "q"},
+    )
+    state = client.get(f"/projects/{project_id}/state").json()
+    by_scope = {(c["http_method"], c["parameter"]): c["status"] for c in state["coverage"]}
+    assert by_scope == {("GET", "q"): "not_vulnerable", ("POST", "filter"): "untested"}
+
+
+def test_import_inventory_seeds_modules_methods_params_and_sets_basis(
+    client: TestClient, project_id: str
+) -> None:
+    assert client.get(f"/projects/{project_id}/state/dashboard").json()["coverage_basis"] == "discovered"
+
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "modules": ["billing"],
+            "endpoints": [
+                {
+                    "url": "https://app.test/api/invoices?id=1",
+                    "methods": ["GET", "POST"],
+                    "params": ["id", "currency"],
+                    "module": "billing",
+                }
+            ],
+            "credentials": [{"name": "alice@app.test", "role": "user"}],
+        },
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["coverage_basis"] == "inventory"
+    assert payload["entities_created"] == 3  # module, endpoint, credential
+    assert payload["cells_seeded"] > 0
+
+    dashboard = client.get(f"/projects/{project_id}/state/dashboard").json()
+    assert dashboard["coverage_basis"] == "inventory"
+    entities = {(e["entity_type"], e["name"]): e for e in dashboard["state"]["entities"]}
+    assert ("module", "billing") in entities
+    assert ("endpoint", "https://app.test/api/invoices") in entities
+    assert ("credential", "alice@app.test") in entities
+    cred_id = entities[("credential", "alice@app.test")]["id"]
+    ep_id = entities[("endpoint", "https://app.test/api/invoices")]["id"]
+    mod_id = entities[("module", "billing")]["id"]
+
+    assert any(
+        r["from_entity_id"] == ep_id and r["to_entity_id"] == mod_id and r["relation_type"] == "belongs_to"
+        for r in dashboard["state"]["relations"]
+    )
+    sqli_scopes = {
+        (c["identity_id"], c["http_method"], c["parameter"])
+        for c in dashboard["state"]["coverage"]
+        if c["target_entity_id"] == ep_id and c["technique"] == "web/sqli"
+    }
+    assert ("anonymous", "GET", "id") in sqli_scopes
+    assert ("anonymous", "POST", "currency") in sqli_scopes
+    assert (cred_id, "GET", "id") in sqli_scopes
+    assert (cred_id, "POST", "currency") in sqli_scopes

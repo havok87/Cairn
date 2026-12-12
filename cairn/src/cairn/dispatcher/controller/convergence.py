@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from cairn.dispatcher.controller.policy import in_scope, technique_allowed, technique_weight
-from cairn.server.state_models import CoverageSummary, EngagementPolicy, SystemState
+from cairn.server.state_models import CoverageBasis, CoverageSummary, EngagementPolicy, SystemState
 
 Decision = Literal["probe", "wait", "converged", "stalled", "empty"]
 
@@ -40,11 +40,13 @@ def assess(
     plannable: int,
     in_flight: int,
     urgent_plannable: int = 0,
+    discovery_pending: int = 0,
 ) -> Assessment:
     """Decide the Controller's next move for one project.
 
-    Converged means the explored share reached the threshold (with no urgent follow-ups pending),
-    or no cell the policy allows is left to probe; either way only once nothing is in flight.
+    Converged means the explored share reached the threshold (with no urgent follow-ups or
+    discovery probes pending), or no cell the policy allows is left to probe; either way only
+    once nothing is in flight.
     """
     ratio = summary.explored_ratio
     if summary.total == 0:
@@ -53,6 +55,8 @@ def assess(
         return Assessment("empty", "coverage map empty")
     if urgent_plannable:
         return Assessment("probe", f"{urgent_plannable} urgent follow-up probe(s) pending")
+    if discovery_pending and plannable:
+        return Assessment("probe", f"{discovery_pending} discovery probe(s) pending")
     if ratio < threshold and plannable:
         return Assessment("probe", f"explored {ratio:.0%} < {threshold:.0%}")
     if in_flight:
@@ -67,21 +71,39 @@ def assess(
     return Assessment("converged", f"explored {ratio:.0%}, no probe left within policy")
 
 
-def completion_report(state: SystemState, summary: CoverageSummary, reason: str) -> tuple[str, list[str]]:
+def completion_report(
+    state: SystemState,
+    summary: CoverageSummary,
+    reason: str,
+    *,
+    coverage_basis: CoverageBasis = "discovered",
+) -> tuple[str, list[str]]:
     """Completion description plus the fact ids it rests on (vulnerable findings first)."""
     names = {entity.id: f"{entity.entity_type} {entity.name}" for entity in state.entities}
     findings = [cell for cell in state.coverage if cell.status == "vulnerable"]
+    basis_label = (
+        "inventory-backed"
+        if coverage_basis == "inventory"
+        else "discovered-frontier only"
+    )
     lines = [
-        f"Coverage converged: {reason}.",
+        f"Coverage converged ({basis_label}): {reason}.",
         f"{summary.total} cells: {summary.vulnerable} vulnerable, "
         f"{summary.not_vulnerable} not vulnerable, {summary.error} errored, "
         f"{summary.untested} untested.",
     ]
     for cell in findings:
         detail = f": {cell.result_summary}" if cell.result_summary else ""
-        identity = f" (as {cell.identity_id})" if cell.identity_id != "anonymous" else ""
+        scope_parts: list[str] = []
+        if cell.identity_id != "anonymous":
+            scope_parts.append(f"as {cell.identity_id}")
+        if cell.http_method:
+            scope_parts.append(cell.http_method)
+        if cell.parameter:
+            scope_parts.append(f"param={cell.parameter}")
+        scope_str = f" ({', '.join(scope_parts)})" if scope_parts else ""
         lines.append(
-            f"- {cell.technique}{identity} on {names.get(cell.target_entity_id, cell.target_entity_id)}{detail}"
+            f"- {cell.technique}{scope_str} on {names.get(cell.target_entity_id, cell.target_entity_id)}{detail}"
         )
     sources = [cell.source_fact_id for cell in findings if cell.source_fact_id]
     if not sources:

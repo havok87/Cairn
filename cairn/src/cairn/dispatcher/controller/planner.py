@@ -18,12 +18,12 @@ NON_DOMAIN_EXTENSIONS = frozenset({
     "rs", "sh", "so", "sql", "svg", "tar", "toml", "ts", "txt", "xml", "yaml", "yml", "zip",
 })
 
-ProbeKey = tuple[str, str, str]
+ProbeKey = tuple[str, str, str, str, str]
 
 
 @dataclass(frozen=True, slots=True)
 class ProbeCommand:
-    """One control command: apply a technique to a single entity under an identity."""
+    """One control command: apply a technique to a single entity under a specific scope."""
 
     target: Entity
     technique: str
@@ -31,16 +31,24 @@ class ProbeCommand:
     priority: float
     identity_id: str = "anonymous"
     identity: Entity | None = None
+    http_method: str = ""
+    parameter: str = ""
 
     @property
     def key(self) -> ProbeKey:
-        return (self.target.id, self.technique, self.identity_id)
+        return (self.target.id, self.technique, self.identity_id, self.http_method, self.parameter)
 
     @property
     def intent_description(self) -> str:
+        qualifiers: list[str] = []
         if self.identity_id != "anonymous":
-            return f"[probe {self.technique} as {self.identity_id}] {self.target.entity_type} {self.target.name}"
-        return f"[probe {self.technique}] {self.target.entity_type} {self.target.name}"
+            qualifiers.append(f"as {self.identity_id}")
+        if self.http_method:
+            qualifiers.append(self.http_method)
+        if self.parameter:
+            qualifiers.append(f"param={self.parameter}")
+        suffix = f" {' '.join(qualifiers)}" if qualifiers else ""
+        return f"[probe {self.technique}{suffix}] {self.target.entity_type} {self.target.name}"
 
 
 def plan_probes(
@@ -64,7 +72,8 @@ def plan_probes(
     commands: list[ProbeCommand] = []
     for cell in gaps:
         entity = by_id.get(cell.target_entity_id)
-        if entity is None or (entity.id, cell.technique, cell.identity_id) in in_flight:
+        key = (entity.id, cell.technique, cell.identity_id, cell.http_method, cell.parameter) if entity else None
+        if entity is None or key in in_flight:
             continue
         if not in_scope(policy, entity.name) or not technique_allowed(policy, cell.technique):
             continue
@@ -81,9 +90,13 @@ def plan_probes(
                 score,
                 identity_id=cell.identity_id,
                 identity=identity,
+                http_method=cell.http_method,
+                parameter=cell.parameter,
             )
         )
-    commands.sort(key=lambda c: (-c.priority, c.target.id, c.technique, c.identity_id))
+    commands.sort(
+        key=lambda c: (-c.priority, c.target.id, c.technique, c.identity_id, c.http_method, c.parameter)
+    )
     return commands[:limit]
 
 

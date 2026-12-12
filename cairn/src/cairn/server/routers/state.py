@@ -10,6 +10,8 @@ from cairn.server.state_models import (
     Dashboard,
     EngagementPolicy,
     EntityRelation,
+    ImportInventoryRequest,
+    ImportInventoryResponse,
     Observation,
     ProcessObservationRequest,
     ProjectPolicy,
@@ -21,10 +23,12 @@ from cairn.server.state_models import (
 )
 from cairn.server.state_services import (
     create_relation,
+    get_coverage_basis,
     get_coverage_gaps,
     get_coverage_summary,
     get_policy,
     get_system_state,
+    import_inventory,
     mark_observation_processed,
     put_policy,
     recent_observations,
@@ -53,7 +57,15 @@ def read_dashboard(project_id: str, observations: int = Query(default=10, ge=0, 
             summary=get_coverage_summary(conn, project_id),
             policy=get_policy(conn, project_id),
             recent_observations=recent_observations(conn, project_id, observations),
+            coverage_basis=get_coverage_basis(conn, project_id),
         )
+
+
+@router.post("/inventory", response_model=ImportInventoryResponse)
+def write_inventory(project_id: str, body: ImportInventoryRequest):
+    with get_conn() as conn:
+        get_project_or_404(conn, project_id)
+        return import_inventory(conn, project_id, body)
 
 
 @router.get("/policy", response_model=ProjectPolicy)

@@ -13,7 +13,7 @@ import requests
 from cairn.dispatcher.config import DispatchConfig, LocalConfig, WorkerConfig
 from cairn.dispatcher.controller.convergence import assess, completion_report, policy_coverage_summary
 from cairn.dispatcher.controller.planner import ProbeCommand, ProbeKey, origin_entities, plan_probes
-from cairn.dispatcher.controller.techniques import coverage_seed
+from cairn.dispatcher.controller.techniques import DISCOVERY_TECHNIQUES, coverage_seed
 from cairn.dispatcher.models import ControllerProjectState, ReasonCheckpoint, RunningTask
 from cairn.dispatcher.protocol.client import CairnClient, ProtocolError
 from cairn.dispatcher.runtime.cancellation import TaskCancellation
@@ -596,26 +596,31 @@ class DispatcherLoop:
                 raw_follow_ups = obs.structured.get("follow_ups")
                 if isinstance(raw_follow_ups, list):
                     hints.extend(item for item in raw_follow_ups if isinstance(item, str) and item.strip())
-        commands = plan_probes(gaps, state.entities, policy.policy, hints, in_flight, slots)
+        all_commands = plan_probes(gaps, state.entities, policy.policy, hints, in_flight, len(gaps))
         scoped_summary = policy_coverage_summary(state, policy.policy) if state.coverage else summary
-        urgent_plannable = sum(1 for c in commands if c.technique.startswith("exploit/"))
+        urgent_plannable = sum(1 for c in all_commands if c.technique.startswith("exploit/"))
+        discovery_pending = sum(1 for c in all_commands if c.technique in DISCOVERY_TECHNIQUES)
         threshold = policy.policy.coverage_threshold or self.config.runtime.controller.coverage_threshold
         assessment = assess(
             scoped_summary,
             threshold=threshold,
-            plannable=len(commands),
+            plannable=len(all_commands),
             in_flight=len(in_flight),
             urgent_plannable=urgent_plannable,
+            discovery_pending=discovery_pending,
         )
         scope = f"project:{project_id}:controller"
         self._log_changed(scope, logging.INFO, "controller project=%s decision=%s reason=%s",
                           project_id, assessment.decision, assessment.reason)
         if assessment.decision == "probe":
-            to_dispatch = (
-                [c for c in commands if c.technique.startswith("exploit/")]
-                if scoped_summary.explored_ratio >= threshold and urgent_plannable
-                else commands
-            )
+            if scoped_summary.explored_ratio >= threshold and (urgent_plannable or discovery_pending):
+                to_dispatch = [
+                    c
+                    for c in all_commands
+                    if c.technique.startswith("exploit/") or c.technique in DISCOVERY_TECHNIQUES
+                ][:slots]
+            else:
+                to_dispatch = all_commands[:slots]
             dispatched_any = False
             for command in to_dispatch:
                 if len(self.futures) >= self.config.runtime.max_workers:
@@ -631,7 +636,12 @@ class DispatcherLoop:
         if hybrid:
             return None
         if assessment.decision == "converged":
-            description, sources = completion_report(state, scoped_summary, assessment.reason)
+            description, sources = completion_report(
+                state,
+                scoped_summary,
+                assessment.reason,
+                coverage_basis=dashboard.coverage_basis,
+            )
             response = self.client.complete(project_id, sources, description, PROBE_INTENT_CREATOR)
             if not response.ok:
                 LOG.warning("controller complete failed project=%s status=%s body=%s",
@@ -677,7 +687,7 @@ class DispatcherLoop:
             LOG.warning("probe claim failed project=%s intent=%s worker=%s status=%s",
                         project_id, intent_id, worker.name, claim.status_code)
             return False
-        target_id, technique, identity_id = command.key
+        target_id, technique, identity_id, http_method, parameter = command.key
         try:
             self.client.update_coverage(
                 project_id,
@@ -685,11 +695,15 @@ class DispatcherLoop:
                 technique,
                 "testing",
                 identity_id=identity_id,
+                http_method=http_method,
+                parameter=parameter,
                 worker_name=worker.name,
             )
         except ProtocolError as exc:
-            LOG.warning("probe cell update failed project=%s target=%s technique=%s identity=%s error=%s",
-                        project_id, target_id, technique, identity_id, exc)
+            LOG.warning(
+                "probe cell update failed project=%s target=%s technique=%s identity=%s method=%s param=%s error=%s",
+                project_id, target_id, technique, identity_id, http_method, parameter, exc,
+            )
             self._best_effort_release(project_id, intent_id, worker.name)
             return False
         try:
@@ -707,15 +721,25 @@ class DispatcherLoop:
         except RuntimeError:
             LOG.exception("failed to submit probe project=%s intent=%s worker=%s", project_id, intent_id, worker.name)
             self._best_effort_release(project_id, intent_id, worker.name)
-            self.client.update_coverage(project_id, target_id, technique, "untested", identity_id=identity_id)
+            self.client.update_coverage(
+                project_id,
+                target_id,
+                technique,
+                "untested",
+                identity_id=identity_id,
+                http_method=http_method,
+                parameter=parameter,
+            )
             return False
         self.futures[future] = RunningTask(
             project_id, "probe", worker.name, cancellation, intent_id=intent_id, probe=command.key
         )
         self.runtime_project_ids.add(project_id)
         self._clear_project_log_state(project_id)
-        LOG.info("dispatched probe project=%s intent=%s worker=%s target=%s technique=%s identity=%s priority=%.3f",
-                 project_id, intent_id, worker.name, target_id, technique, identity_id, command.priority)
+        LOG.info(
+            "dispatched probe project=%s intent=%s worker=%s target=%s technique=%s identity=%s method=%s param=%s priority=%.3f",
+            project_id, intent_id, worker.name, target_id, technique, identity_id, http_method or "*", parameter or "*", command.priority,
+        )
         return True
 
     def _probe_intent_id(self, project: ProjectDetail, command: ProbeCommand) -> str | None:
@@ -751,11 +775,21 @@ class DispatcherLoop:
             return
         state = self.client.get_system_state(project_id)
         for cell in state.coverage:
-            key = (cell.target_entity_id, cell.technique, cell.identity_id)
+            key = (cell.target_entity_id, cell.technique, cell.identity_id, cell.http_method, cell.parameter)
             if cell.status in ("queued", "testing") and key not in in_flight:
-                self.client.update_coverage(project_id, key[0], key[1], "untested", identity_id=key[2])
-                LOG.info("controller reset orphaned probe cell project=%s target=%s technique=%s identity=%s",
-                         project_id, key[0], key[1], key[2])
+                self.client.update_coverage(
+                    project_id,
+                    key[0],
+                    key[1],
+                    "untested",
+                    identity_id=key[2],
+                    http_method=key[3],
+                    parameter=key[4],
+                )
+                LOG.info(
+                    "controller reset orphaned probe cell project=%s target=%s technique=%s identity=%s method=%s param=%s",
+                    project_id, key[0], key[1], key[2], key[3] or "*", key[4] or "*",
+                )
         self._probe_cells_reconciled.add(project_id)
 
     def _seed_from_origin(self, project: ProjectDetail) -> bool:

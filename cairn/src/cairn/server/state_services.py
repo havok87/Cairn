@@ -8,11 +8,14 @@ from fastapi import HTTPException
 
 from cairn.server.services import _next_scoped_id, utcnow
 from cairn.server.state_models import (
+    CoverageBasis,
     CoverageCell,
     CoverageSummary,
     Entity,
     EngagementPolicy,
     EntityRelation,
+    ImportInventoryRequest,
+    ImportInventoryResponse,
     Observation,
     ProjectPolicy,
     SeedCoverageItem,
@@ -42,6 +45,8 @@ def _coverage_from_row(row: sqlite3.Row) -> CoverageCell:
         target_entity_id=row["target_entity_id"],
         technique=row["technique"],
         identity_id=row["identity_id"],
+        http_method=row["http_method"],
+        parameter=row["parameter"],
         status=row["status"],
         priority=row["priority"],
         worker_name=row["worker_name"],
@@ -169,12 +174,24 @@ def seed_coverage(
         get_entity_or_404(conn, project_id, cell.target_entity_id)
         conn.execute(
             "INSERT OR IGNORE INTO coverage_cells"
-            " (project_id, target_entity_id, technique, identity_id, status, priority, updated_at)"
-            " VALUES (?, ?, ?, ?, 'untested', ?, ?)",
-            (project_id, cell.target_entity_id, cell.technique, cell.identity_id, cell.priority, now),
+            " (project_id, target_entity_id, technique, identity_id, http_method, parameter,"
+            " status, priority, updated_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, 'untested', ?, ?)",
+            (
+                project_id,
+                cell.target_entity_id,
+                cell.technique,
+                cell.identity_id,
+                cell.http_method,
+                cell.parameter,
+                cell.priority,
+                now,
+            ),
         )
     return [
-        get_coverage_cell(conn, project_id, c.target_entity_id, c.technique, c.identity_id)
+        get_coverage_cell(
+            conn, project_id, c.target_entity_id, c.technique, c.identity_id, c.http_method, c.parameter
+        )
         for c in cells
     ]
 
@@ -185,15 +202,18 @@ def get_coverage_cell(
     target_entity_id: str,
     technique: str,
     identity_id: str = "anonymous",
+    http_method: str = "",
+    parameter: str = "",
 ) -> CoverageCell:
     row = conn.execute(
         "SELECT * FROM coverage_cells WHERE project_id = ? AND target_entity_id = ?"
-        " AND technique = ? AND identity_id = ?",
-        (project_id, target_entity_id, technique, identity_id),
+        " AND technique = ? AND identity_id = ? AND http_method = ? AND parameter = ?",
+        (project_id, target_entity_id, technique, identity_id, http_method, parameter),
     ).fetchone()
     if row is None:
         raise HTTPException(
-            404, f"Coverage cell {target_entity_id}/{technique}/{identity_id} not found"
+            404,
+            f"Coverage cell {target_entity_id}/{technique}/{identity_id}/{http_method}/{parameter} not found",
         )
     return _coverage_from_row(row)
 
@@ -218,16 +238,18 @@ def update_coverage(
     now = utcnow()
     existing = conn.execute(
         "SELECT * FROM coverage_cells WHERE project_id = ? AND target_entity_id = ?"
-        " AND technique = ? AND identity_id = ?",
-        (project_id, target_entity_id, technique, body.identity_id),
+        " AND technique = ? AND identity_id = ? AND http_method = ? AND parameter = ?",
+        (project_id, target_entity_id, technique, body.identity_id, body.http_method, body.parameter),
     ).fetchone()
     if existing is not None and _is_monotonic_downgrade(existing["status"], body.status):
         return _coverage_from_row(existing)
     conn.execute(
-        "INSERT INTO coverage_cells (project_id, target_entity_id, technique, identity_id, status,"
-        " priority, worker_name, result_summary, source_fact_id, updated_at)"
-        " VALUES (?, ?, ?, ?, ?, COALESCE(?, 0.5), ?, ?, ?, ?)"
-        " ON CONFLICT (project_id, target_entity_id, technique, identity_id) DO UPDATE SET"
+        "INSERT INTO coverage_cells (project_id, target_entity_id, technique, identity_id,"
+        " http_method, parameter, status, priority, worker_name, result_summary,"
+        " source_fact_id, updated_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, 0.5), ?, ?, ?, ?)"
+        " ON CONFLICT (project_id, target_entity_id, technique, identity_id, http_method, parameter)"
+        " DO UPDATE SET"
         " status = excluded.status,"
         " priority = COALESCE(?, coverage_cells.priority),"
         " worker_name = COALESCE(excluded.worker_name, coverage_cells.worker_name),"
@@ -243,6 +265,8 @@ def update_coverage(
             target_entity_id,
             technique,
             body.identity_id,
+            body.http_method,
+            body.parameter,
             body.status,
             body.priority,
             body.worker_name,
@@ -252,7 +276,9 @@ def update_coverage(
             body.priority,
         ),
     )
-    return get_coverage_cell(conn, project_id, target_entity_id, technique, body.identity_id)
+    return get_coverage_cell(
+        conn, project_id, target_entity_id, technique, body.identity_id, body.http_method, body.parameter
+    )
 
 
 def get_system_state(conn: sqlite3.Connection, project_id: str) -> SystemState:
@@ -263,7 +289,8 @@ def get_system_state(conn: sqlite3.Connection, project_id: str) -> SystemState:
         "SELECT * FROM entity_relations WHERE project_id = ? ORDER BY created_at", (project_id,)
     ).fetchall()
     coverage = conn.execute(
-        "SELECT * FROM coverage_cells WHERE project_id = ? ORDER BY target_entity_id, technique, identity_id",
+        "SELECT * FROM coverage_cells WHERE project_id = ?"
+        " ORDER BY target_entity_id, technique, identity_id, http_method, parameter",
         (project_id,),
     ).fetchall()
     return SystemState(
@@ -295,10 +322,166 @@ def get_coverage_summary(conn: sqlite3.Connection, project_id: str) -> CoverageS
 def get_coverage_gaps(conn: sqlite3.Connection, project_id: str, limit: int) -> list[CoverageCell]:
     rows = conn.execute(
         "SELECT * FROM coverage_cells WHERE project_id = ? AND status = 'untested'"
-        " ORDER BY priority DESC, updated_at, target_entity_id, technique, identity_id LIMIT ?",
+        " ORDER BY priority DESC, updated_at, target_entity_id, technique, identity_id,"
+        " http_method, parameter LIMIT ?",
         (project_id, limit),
     ).fetchall()
     return [_coverage_from_row(row) for row in rows]
+
+
+def get_coverage_basis(conn: sqlite3.Connection, project_id: str) -> CoverageBasis:
+    row = conn.execute(
+        "SELECT 1 FROM project_inventory WHERE project_id = ?", (project_id,)
+    ).fetchone()
+    return "inventory" if row is not None else "discovered"
+
+
+def import_inventory(
+    conn: sqlite3.Connection, project_id: str, body: ImportInventoryRequest
+) -> ImportInventoryResponse:
+    """Seed System State and fine-grained coverage cells from an external attack-surface inventory."""
+    from cairn.dispatcher.controller.techniques import (
+        authenticated_coverage_seed,
+        coverage_seed,
+        endpoint_surface_seed,
+    )
+    from cairn.dispatcher.observer.extractor import extract_url_params, normalize_endpoint_url
+
+    entities_created = 0
+    cells_to_seed: list[SeedCoverageItem] = []
+
+    def _add(entity_type: str, name: str, attributes: dict[str, Any] | None = None) -> Entity:
+        nonlocal entities_created
+        entity, created = upsert_entity(
+            conn,
+            project_id,
+            UpsertEntityRequest(
+                entity_type=entity_type,  # type: ignore[arg-type]
+                name=name,
+                attributes=attributes or {},
+                confidence=1.0,
+                source_fact_id="origin",
+            ),
+        )
+        if created:
+            entities_created += 1
+        return entity
+
+    module_ids: dict[str, str] = {}
+    for mod_name in body.modules:
+        if mod_name.strip():
+            mod = _add("module", mod_name.strip())
+            module_ids[mod.name] = mod.id
+
+    for host in body.hosts:
+        if host.strip():
+            ent = _add("host", host.strip())
+            cells_to_seed.extend(SeedCoverageItem.model_validate(c) for c in coverage_seed(ent.id, "host", 1.0))
+
+    for domain in body.domains:
+        if domain.strip():
+            ent = _add("domain", domain.strip().lower())
+            cells_to_seed.extend(SeedCoverageItem.model_validate(c) for c in coverage_seed(ent.id, "domain", 1.0))
+
+    for network in body.networks:
+        if network.strip():
+            ent = _add("network", network.strip())
+            cells_to_seed.extend(SeedCoverageItem.model_validate(c) for c in coverage_seed(ent.id, "network", 1.0))
+
+    for service in body.services:
+        if service.strip():
+            ent = _add("service", service.strip())
+            cells_to_seed.extend(SeedCoverageItem.model_validate(c) for c in coverage_seed(ent.id, "service", 1.0))
+
+    cred_entities: list[Entity] = []
+    for cred in body.credentials:
+        attrs = dict(cred.attributes)
+        if cred.role:
+            attrs["role"] = cred.role
+        ent = _add("credential", cred.name.strip(), attrs)
+        cred_entities.append(ent)
+        cells_to_seed.extend(SeedCoverageItem.model_validate(c) for c in coverage_seed(ent.id, "credential", 1.0))
+
+    endpoint_records: list[tuple[Entity, list[str], list[str]]] = []
+    for ep in body.endpoints:
+        url = normalize_endpoint_url(ep.url) if ep.url.lower().startswith(("http://", "https://")) else ep.url.strip()
+        methods = sorted({m.strip().upper() for m in ep.methods if m.strip()})
+        url_params = extract_url_params(ep.url) if ep.url.lower().startswith(("http://", "https://")) else []
+        params = sorted({p.strip() for p in ep.params if p.strip()} | set(url_params))
+        attrs = dict(ep.attributes)
+        if methods:
+            attrs["methods"] = methods
+        if params:
+            attrs["params"] = params
+        if ep.module and ep.module.strip():
+            mod_name = ep.module.strip()
+            attrs["module"] = mod_name
+            if mod_name not in module_ids:
+                mod = _add("module", mod_name)
+                module_ids[mod.name] = mod.id
+        ent = _add("endpoint", url, attrs)
+        if ep.module and ep.module.strip() in module_ids:
+            create_relation(conn, project_id, ent.id, module_ids[ep.module.strip()], "belongs_to")
+        endpoint_records.append((ent, methods, params))
+
+    # Include any pre-existing credentials/endpoints so cross-seeding is complete
+    existing_state = get_system_state(conn, project_id)
+    all_cred_ids = sorted({e.id for e in existing_state.entities if e.entity_type == "credential"})
+
+    for ep_ent, methods, params in endpoint_records:
+        if methods or params:
+            # Fine-grained cells for parameterized/method techniques + base cells for others
+            surface = endpoint_surface_seed(ep_ent.id, methods=methods, params=params, identity_id="anonymous")
+            cells_to_seed.extend(SeedCoverageItem.model_validate(c) for c in surface)
+            covered_techs = {str(c["technique"]) for c in surface}
+            for base in coverage_seed(ep_ent.id, "endpoint", 1.0):
+                if str(base["technique"]) not in covered_techs:
+                    cells_to_seed.append(SeedCoverageItem.model_validate(base))
+        else:
+            cells_to_seed.extend(SeedCoverageItem.model_validate(c) for c in coverage_seed(ep_ent.id, "endpoint", 1.0))
+        for cred_id in all_cred_ids:
+            if methods or params:
+                surface = endpoint_surface_seed(ep_ent.id, methods=methods, params=params, identity_id=cred_id)
+                cells_to_seed.extend(SeedCoverageItem.model_validate(c) for c in surface)
+                covered_techs = {str(c["technique"]) for c in surface}
+                for base in authenticated_coverage_seed(ep_ent.id, cred_id):
+                    if str(base["technique"]) not in covered_techs and base["http_method"] == "" and base["parameter"] == "":
+                        cells_to_seed.append(SeedCoverageItem.model_validate(base))
+            else:
+                cells_to_seed.extend(
+                    SeedCoverageItem.model_validate(c) for c in authenticated_coverage_seed(ep_ent.id, cred_id)
+                )
+
+    # Also cross-seed any newly imported credentials onto pre-existing endpoints
+    new_ep_ids = {ep.id for ep, _, _ in endpoint_records}
+    for ep in existing_state.entities:
+        if ep.entity_type != "endpoint" or ep.id in new_ep_ids:
+            continue
+        ep_methods = ep.attributes.get("methods") if isinstance(ep.attributes.get("methods"), list) else None
+        ep_params = ep.attributes.get("params") if isinstance(ep.attributes.get("params"), list) else None
+        for cred in cred_entities:
+            cells_to_seed.extend(
+                SeedCoverageItem.model_validate(c)
+                for c in authenticated_coverage_seed(ep.id, cred.id, methods=ep_methods, params=ep_params)
+            )
+
+    seeded = seed_coverage(conn, project_id, cells_to_seed) if cells_to_seed else []
+    summary_meta = {
+        "modules": len(module_ids),
+        "endpoints": len(endpoint_records),
+        "credentials": len(cred_entities),
+    }
+    conn.execute(
+        "INSERT INTO project_inventory (project_id, imported_at, summary) VALUES (?, ?, ?)"
+        " ON CONFLICT (project_id) DO UPDATE SET imported_at = excluded.imported_at,"
+        " summary = excluded.summary",
+        (project_id, utcnow(), json.dumps(summary_meta, sort_keys=True)),
+    )
+    return ImportInventoryResponse(
+        entities_created=entities_created,
+        cells_seeded=len(seeded),
+        coverage_basis="inventory",
+    )
 
 
 def store_observation(

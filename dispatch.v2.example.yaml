@@ -3,8 +3,9 @@
 # Usage:
 #   cp dispatch.v2.example.yaml dispatch.yaml
 #
-# Outer-loop policy tuning and state inspection are available at:
+# Outer-loop policy tuning, inventory import, and state inspection are available at:
 #   GET  /projects/<id>/state/dashboard
+#   POST /projects/<id>/state/inventory
 #   GET  /projects/<id>/state/policy
 #   PUT  /projects/<id>/state/policy
 
@@ -22,8 +23,8 @@ runtime:
   # Observer extracts structured innovations and updates System State.
   observer_enabled: true
   controller:
-    # Conclusive coverage ratio (0.0-1.0) required to declare convergence.
-    coverage_threshold: 0.9
+    # Conclusive coverage ratio (0.0-1.0) required to declare convergence (1.0 = exhaustive).
+    coverage_threshold: 1.0
     # Consecutive probes without innovation before stalling for new entities, hints, or policy updates.
     stagnation_rounds: 5
   # Scheduler tick interval in seconds.
