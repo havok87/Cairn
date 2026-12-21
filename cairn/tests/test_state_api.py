@@ -149,6 +149,19 @@ def test_upsert_entity_normalizes_case_variant_known_attribute_keys(client: Test
     assert entity["attributes"]["module"] == "reporting"
 
 
+def test_upsert_service_rejects_out_of_range_ports(client: TestClient, project_id: str) -> None:
+    for bad_port in ("0", "65536", "99999"):
+        response = client.post(
+            f"/projects/{project_id}/state/entities",
+            json={
+                "entity_type": "service",
+                "name": f"app.test:{bad_port}/tcp",
+                "attributes": {},
+            },
+        )
+        assert response.status_code == 422, (bad_port, response.status_code, response.text)
+
+
 def test_upsert_entity_creates_then_merges_attributes(client: TestClient, project_id: str) -> None:
     first = _entity(client, project_id, entity_type="host", name="10.0.0.1", attributes={"os": "linux"})
     assert first["created"] is True

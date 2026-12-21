@@ -296,7 +296,10 @@ def upsert_entity(
                     except (UnicodeError, ValueError):
                         pass
                 if port.isdigit():
-                    port = str(int(port))
+                    port_number = int(port)
+                    if not 1 <= port_number <= 65535:
+                        raise HTTPException(422, "service port must be between 1 and 65535")
+                    port = str(port_number)
                 entity_name = f"{host}:{port}{slash}{proto}"
     candidate_name = entity_name.strip("`\"'<>*\u201c\u201d\u2018\u2019")
     if body.entity_type == "endpoint" and (
