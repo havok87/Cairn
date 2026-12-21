@@ -347,6 +347,12 @@ def test_normalize_endpoint_url_lowercases_scheme_and_host_preserves_path() -> N
     )
 
 
+def test_origin_entities_strip_markdown_backticks_around_urls() -> None:
+    assert origin_entities("Check `https://app.test/login?next=/home` now") == [
+        ("endpoint", "https://app.test/login")
+    ]
+
+
 def test_origin_entities() -> None:
     origin = (
         "Assess 10.0.0.0/24, https://app.example.com/login?next=/home#top. and 192.168.1.10; "

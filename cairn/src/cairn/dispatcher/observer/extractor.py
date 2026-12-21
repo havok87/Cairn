@@ -23,7 +23,7 @@ RESULT_ALIASES: dict[str, str] = {
 TEXT_FALLBACK_CONFIDENCE = 0.5
 MAX_EXTRACTED_FOLLOW_UPS = 25
 IPV4_RE = re.compile(r"\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b")
-URL_RE = re.compile(r"\bhttps?://[^\s\"'<>)\]]+", re.IGNORECASE)
+URL_RE = re.compile(r"\bhttps?://[^\s\"'<>)\]`]+", re.IGNORECASE)
 
 EntityKey = tuple[str, str]
 
