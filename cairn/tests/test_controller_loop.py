@@ -148,6 +148,32 @@ def test_v2_seeds_origin_service_relations(tmp_path, live_server, monkeypatch, c
     )
 
 
+def test_v2_seeds_runs_on_relations_for_host_port_origin(
+    tmp_path, live_server, monkeypatch, close_loops
+) -> None:
+    loop = _loop(tmp_path, live_server, monkeypatch, mode="v2", probe=_probe("not_vulnerable"))
+    close_loops.append(loop)
+    project_id = _origin(live_server, "Assess 10.0.0.5:8080 and app.example.test:8443")
+
+    detail = live_server.client.get_project(project_id)
+    assert loop._seed_from_origin(detail) is True
+    state = _state(live_server, project_id)
+    by_key = {(e.entity_type, e.name): e.id for e in state.entities}
+    relations = {
+        (r.from_entity_id, r.to_entity_id, r.relation_type) for r in state.relations
+    }
+    assert (
+        by_key[("service", "10.0.0.5:8080/tcp")],
+        by_key[("host", "10.0.0.5")],
+        "runs_on",
+    ) in relations
+    assert (
+        by_key[("service", "app.example.test:8443/tcp")],
+        by_key[("domain", "app.example.test")],
+        "runs_on",
+    ) in relations
+
+
 def test_v2_seeds_origin_endpoint_query_params_and_scoped_cells(
     tmp_path, live_server, monkeypatch, close_loops
 ) -> None:
