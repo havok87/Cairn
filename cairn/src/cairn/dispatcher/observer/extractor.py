@@ -180,9 +180,10 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         if not isinstance(item, str):
             continue
         follow_up = item.strip()
-        if not follow_up or follow_up in seen_follow_ups:
+        key = follow_up.casefold()
+        if not follow_up or key in seen_follow_ups:
             continue
-        seen_follow_ups.add(follow_up)
+        seen_follow_ups.add(key)
         observation.follow_ups.append(follow_up)
         if len(observation.follow_ups) >= MAX_EXTRACTED_FOLLOW_UPS:
             break

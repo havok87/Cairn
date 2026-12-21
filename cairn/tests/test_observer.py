@@ -140,7 +140,7 @@ def test_extracts_structured_v2_payload() -> None:
 
 
 def test_extracted_follow_ups_are_deduplicated_and_capped() -> None:
-    suggestions = ["", "  check ssh  ", "check ssh"] + [f"next {i}" for i in range(40)]
+    suggestions = ["", "  check ssh  ", "CHECK SSH"] + [f"next {i}" for i in range(40)]
     obs = extract_observation(
         _wrapped(description="d", entities=[], follow_up_suggestions=suggestions)
     )
