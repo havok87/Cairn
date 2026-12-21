@@ -126,6 +126,25 @@ def test_upsert_host_and_service_canonicalize_idna(client: TestClient, project_i
     assert service["name"] == "xn--bcher-kva.example:443/tcp"
 
 
+def test_upsert_entity_normalizes_case_variant_known_attribute_keys(client: TestClient, project_id: str) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/keyed",
+        attributes={
+            "Methods": "get, post",
+            "Params": "id",
+            "Headers": {" Content-Type ": " image/png "},
+            "Module": " reporting ",
+        },
+    )["entity"]
+    assert entity["attributes"]["methods"] == ["GET", "POST"]
+    assert entity["attributes"]["params"] == ["id"]
+    assert entity["attributes"]["headers"] == {"Content-Type": "image/png"}
+    assert entity["attributes"]["module"] == "reporting"
+
+
 def test_upsert_entity_creates_then_merges_attributes(client: TestClient, project_id: str) -> None:
     first = _entity(client, project_id, entity_type="host", name="10.0.0.1", attributes={"os": "linux"})
     assert first["created"] is True
