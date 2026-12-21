@@ -51,6 +51,10 @@ def detect_innovations(
     ids_by_key = {(e.entity_type, e.name): e.id for e in state.entities}
     keys_by_id = {e.id: (e.entity_type, e.name) for e in state.entities}
     attributes_by_key = {(e.entity_type, e.name): e.attributes for e in state.entities}
+    entity_ids = {e.id for e in state.entities}
+    credential_ids_by_name = {
+        e.name: e.id for e in state.entities if e.entity_type == "credential"
+    }
 
     observed_keys = _detect_entities(extracted.entities, ids_by_key, attributes_by_key, report)
     known_keys = set(ids_by_key) | observed_keys
@@ -65,6 +69,8 @@ def detect_innovations(
             report.suppressed.append(f"technique {result.technique}: unresolved target")
             continue
         identity_id = result.identity_id or default_identity_id
+        if identity_id != "anonymous" and identity_id not in entity_ids:
+            identity_id = credential_ids_by_name.get(identity_id, identity_id)
         http_method = result.http_method if result.http_method is not None else default_http_method
         parameter = result.parameter if result.parameter is not None else default_parameter
         _detect_coverage(result, target, identity_id, http_method, parameter, status_by_cell, report)

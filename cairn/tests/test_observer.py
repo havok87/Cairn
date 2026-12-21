@@ -171,6 +171,32 @@ def test_duplicate_endpoint_methods_and_params_are_unioned() -> None:
     assert innovation.details["attributes"]["params"] == ["id", "role"]
 
 
+def test_identity_name_is_resolved_to_credential_entity_id() -> None:
+    state = _state(
+        [
+            _entity("e001", "endpoint", "https://app.test/api/users"),
+            _entity("e004", "credential", "alice@app.test"),
+        ]
+    )
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "result": "not_vulnerable",
+                        "target": "e001",
+                        "identity_id": "alice@app.test",
+                    }
+                ],
+            }
+        )
+    )
+    [innovation] = detect_innovations(obs, state).innovations
+    assert innovation.details["identity_id"] == "e004"
+
+
 def test_low_confidence_entity_is_suppressed() -> None:
     obs = extract_observation(
         json.dumps({"description": "d", "entities": [{"type": "host", "name": "h", "confidence": 0.1}]})
