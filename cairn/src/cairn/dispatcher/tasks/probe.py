@@ -234,6 +234,28 @@ def _accept(probe: _Probe, result: ProcessResult, *, source: str, phase_ms: int)
     return _observe(probe, model_output, conclude.fact_id)
 
 
+def _scope_relation(
+    commanded_method: str,
+    commanded_param: str,
+    reported_method: str | None,
+    reported_param: str | None,
+) -> str | None:
+    """Classify a reported technique scope against the commanded scope."""
+    method = commanded_method if reported_method is None else reported_method
+    param = commanded_param if reported_param is None else reported_param
+    if method == commanded_method and param == commanded_param:
+        return "exact"
+    method_narrowed = commanded_method == "" and method != ""
+    param_narrowed = commanded_param == "" and param != ""
+    if not (method_narrowed or param_narrowed):
+        return None
+    if commanded_method and method != commanded_method:
+        return None
+    if commanded_param and param != commanded_param:
+        return None
+    return "specialized"
+
+
 def _observe(probe: _Probe, model_output: str, fact_id: str | None) -> str:
     target_id, technique, identity_id, http_method, parameter = probe.command.key
     try:
@@ -254,34 +276,65 @@ def _observe(probe: _Probe, model_output: str, fact_id: str | None) -> str:
         _set_cell(probe, "error", "observer failed to process the probe result")
         return "failed"
     target_key = (probe.command.target.entity_type, probe.command.target.name)
-    answered = any(
-        i.entity_id == target_id
-        and i.details.get("technique") == technique
-        and i.details.get("identity_id", "anonymous") == identity_id
-        and i.details.get("http_method", "") == http_method
-        and i.details.get("parameter", "") == parameter
-        for i in observation.innovations
-    ) or any(
-        t.technique == technique
-        and (t.identity_id or identity_id) == identity_id
-        and (t.http_method if t.http_method is not None else http_method) == http_method
-        and (t.parameter if t.parameter is not None else parameter) == parameter
-        and (
-            t.target_id == target_id
-            or (t.target_id is None and t.target_key is None)
-            or t.target_key == target_key
+    answered_exact = False
+    answered_specialized = False
+    specialized_statuses: list[str] = []
+    for innovation in observation.innovations:
+        if innovation.entity_id != target_id or innovation.details.get("technique") != technique:
+            continue
+        if innovation.details.get("identity_id", "anonymous") != identity_id:
+            continue
+        kind = _scope_relation(
+            http_method,
+            parameter,
+            innovation.details.get("http_method"),
+            innovation.details.get("parameter"),
         )
-        for t in observation.extracted.techniques
-    )
-    if not answered:
-        _set_cell(probe, "error", "probe reported no result for the commanded technique")
+        if kind == "exact":
+            answered_exact = True
+        elif kind == "specialized":
+            answered_specialized = True
+            status = innovation.details.get("status")
+            if isinstance(status, str):
+                specialized_statuses.append(status)
+    for result in observation.extracted.techniques:
+        if result.technique != technique:
+            continue
+        if (result.identity_id or identity_id) != identity_id:
+            continue
+        if not (
+            result.target_id == target_id
+            or (result.target_id is None and result.target_key is None)
+            or result.target_key == target_key
+        ):
+            continue
+        kind = _scope_relation(http_method, parameter, result.http_method, result.parameter)
+        if kind == "exact":
+            answered_exact = True
+        elif kind == "specialized":
+            answered_specialized = True
+            specialized_statuses.append(result.result)
+    if not answered_exact:
+        if answered_specialized:
+            if "vulnerable" in specialized_statuses:
+                status = "vulnerable"
+            elif "not_vulnerable" in specialized_statuses:
+                status = "not_vulnerable"
+            else:
+                status = "error"
+            _set_cell(probe, status, "covered by scope-specific result; see derived scope cell(s)")
+        else:
+            _set_cell(probe, "error", "probe reported no result for the commanded technique")
     productive = any(
         not (i.kind == "coverage_update" and i.details.get("status") == "error")
         for i in observation.innovations
     )
-    if productive:
+    successful_specialized = any(
+        status in ("vulnerable", "not_vulnerable") for status in specialized_statuses
+    )
+    if productive or (answered_specialized and successful_specialized):
         return "success"
-    if observation.innovations:
+    if observation.innovations or answered_specialized:
         # A valid probe answer of result=error (e.g. scope has no testable parameter)
         # is an honest inconclusive outcome, not a broken worker/task failure.
         return "inconclusive"

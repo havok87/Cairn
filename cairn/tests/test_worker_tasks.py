@@ -251,3 +251,14 @@ def test_reason_startup_only_mode_skips_task_healthcheck(monkeypatch) -> None:
 
     assert outcome == "success"
     assert client.created_intents == [("proj_001", ["f001"], "next", "test-worker")]
+
+
+def test_scope_relation_accepts_specialized_results_only_when_commanded_scope_is_open() -> None:
+    from cairn.dispatcher.tasks.probe import _scope_relation
+
+    assert _scope_relation("", "", "GET", "id") == "specialized"
+    assert _scope_relation("GET", "", "GET", "id") == "specialized"
+    assert _scope_relation("", "", "", "") == "exact"
+    assert _scope_relation("GET", "id", "GET", "id") == "exact"
+    assert _scope_relation("GET", "id", "POST", "id") is None
+    assert _scope_relation("GET", "id", "GET", "other") is None
