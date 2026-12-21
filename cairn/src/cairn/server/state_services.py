@@ -244,7 +244,10 @@ def upsert_entity(
         try:
             entity_name = str(ipaddress.ip_address(entity_name))
         except ValueError:
-            pass
+            try:
+                entity_name = entity_name.encode("idna").decode("ascii")
+            except (UnicodeError, ValueError):
+                pass
         if not entity_name or not entity_name.strip("."):
             raise HTTPException(422, "host name must not be blank")
     elif body.entity_type == "service":
@@ -264,6 +267,11 @@ def upsert_entity(
                     parsed = None
                 if parsed is not None:
                     host = f"[{parsed}]" if parsed.version == 6 else str(parsed)
+                else:
+                    try:
+                        host = host.encode("idna").decode("ascii")
+                    except (UnicodeError, ValueError):
+                        pass
                 if port.isdigit():
                     port = str(int(port))
                 entity_name = f"{host}:{port}{slash}{proto}"

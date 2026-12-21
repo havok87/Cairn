@@ -117,6 +117,15 @@ def test_upsert_domain_canonicalizes_idna(client: TestClient, project_id: str) -
     assert domain["name"] == "xn--bcher-kva.example"
 
 
+def test_upsert_host_and_service_canonicalize_idna(client: TestClient, project_id: str) -> None:
+    host = _entity(client, project_id, entity_type="host", name="BÜCHER.Example")["entity"]
+    assert host["name"] == "xn--bcher-kva.example"
+    service = _entity(
+        client, project_id, entity_type="service", name="BÜCHER.Example:443/TCP"
+    )["entity"]
+    assert service["name"] == "xn--bcher-kva.example:443/tcp"
+
+
 def test_upsert_entity_creates_then_merges_attributes(client: TestClient, project_id: str) -> None:
     first = _entity(client, project_id, entity_type="host", name="10.0.0.1", attributes={"os": "linux"})
     assert first["created"] is True
