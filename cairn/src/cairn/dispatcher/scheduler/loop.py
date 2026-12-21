@@ -828,7 +828,7 @@ class DispatcherLoop:
 
     def _record_probe_outcome(self, project_id: str, outcome: str) -> None:
         state = self.controller_states.setdefault(project_id, ControllerProjectState())
-        if outcome == "success":
+        if outcome in ("success", "inconclusive"):
             state.failed_streak = 0
         elif outcome != "cancelled":
             state.failed_streak += 1
@@ -1015,6 +1015,13 @@ class DispatcherLoop:
                 if outcome == "cancelled":
                     LOG.info(
                         "task cancelled project=%s task=%s worker=%s",
+                        task.project_id,
+                        task.task_type,
+                        task.worker_name,
+                    )
+                elif outcome == "inconclusive":
+                    LOG.info(
+                        "task inconclusive project=%s task=%s worker=%s",
                         task.project_id,
                         task.task_type,
                         task.worker_name,

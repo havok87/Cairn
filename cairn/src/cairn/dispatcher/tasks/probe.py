@@ -255,7 +255,9 @@ def _observe(probe: _Probe, model_output: str, fact_id: str | None) -> str:
     if productive:
         return "success"
     if observation.innovations:
-        return "failed"
+        # A valid probe answer of result=error (e.g. scope has no testable parameter)
+        # is an honest inconclusive outcome, not a broken worker/task failure.
+        return "inconclusive"
     return "stale"
 
 
