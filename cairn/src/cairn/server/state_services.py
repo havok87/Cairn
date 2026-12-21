@@ -219,8 +219,9 @@ def upsert_entity(
         import re
 
         entity_name = re.sub(r"\s*/\s*", "/", re.sub(r"\s*:\s*", ":", entity_name.lower()))
+    candidate_name = entity_name.strip("`\"'<>*\u201c\u201d\u2018\u2019")
     if body.entity_type == "endpoint" and (
-        entity_name.lower().startswith(("http://", "https://")) or "?" in entity_name or "#" in entity_name
+        candidate_name.lower().startswith(("http://", "https://")) or "?" in entity_name or "#" in entity_name
     ):
         from cairn.dispatcher.observer.extractor import extract_url_params, normalize_endpoint_url
 

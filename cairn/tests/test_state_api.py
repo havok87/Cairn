@@ -213,6 +213,13 @@ def test_upsert_endpoint_normalizes_url_query_params(client: TestClient, project
     assert second["created"] is False
     assert second["entity"]["id"] == first["id"]
     assert second["entity"]["attributes"]["params"] == ["page", "q", "role"]
+    wrapped = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name=" `https://app.test/clean` ",
+    )["entity"]
+    assert wrapped["name"] == "https://app.test/clean"
 
 
 

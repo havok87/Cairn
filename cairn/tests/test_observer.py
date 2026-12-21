@@ -102,6 +102,16 @@ def test_extracted_duplicate_entities_merge_response_headers() -> None:
     }
 
 
+def test_extractor_normalizes_wrapped_endpoint_url_without_query() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[{"type": "endpoint", "name": " `HTTPS://App.Example.COM/Path` "}],
+        )
+    )
+    assert obs.entities[0].name == "https://app.example.com/Path"
+
+
 def test_relative_endpoint_query_params_are_normalized() -> None:
     obs = extract_observation(
         json.dumps(
