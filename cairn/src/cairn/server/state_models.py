@@ -344,6 +344,17 @@ class ImportInventoryRequest(BaseModel):
     endpoints: list[InventoryEndpoint] = Field(default_factory=list)
     credentials: list[InventoryCredential] = Field(default_factory=list)
 
+    @field_validator("modules", "hosts", "domains", "networks", "services", mode="before")
+    @classmethod
+    def clean_inventory_lists(cls, value: Any) -> Any:
+        if isinstance(value, list):
+            return list(
+                dict.fromkeys(
+                    item.strip() for item in value if isinstance(item, str) and item.strip()
+                )
+            )
+        return value
+
 
 class ImportInventoryResponse(BaseModel):
     entities_created: int

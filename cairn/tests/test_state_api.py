@@ -703,7 +703,8 @@ def test_import_inventory_seeds_modules_methods_params_and_sets_basis(
     response = client.post(
         f"/projects/{project_id}/state/inventory",
         json={
-            "modules": ["billing"],
+            "modules": [" billing ", "billing", ""],
+            "hosts": [" 10.0.0.1 ", "", "10.0.0.1"],
             "endpoints": [
                 {
                     "url": "https://app.test/api/invoices?id=1",
@@ -718,7 +719,7 @@ def test_import_inventory_seeds_modules_methods_params_and_sets_basis(
     assert response.status_code == 200, response.text
     payload = response.json()
     assert payload["coverage_basis"] == "inventory"
-    assert payload["entities_created"] == 3  # module, endpoint, credential
+    assert payload["entities_created"] == 4  # module, host, endpoint, credential
     assert payload["cells_seeded"] > 0
 
     dashboard = client.get(f"/projects/{project_id}/state/dashboard").json()
