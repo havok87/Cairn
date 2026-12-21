@@ -463,6 +463,29 @@ def test_duplicate_technique_results_in_one_observation_are_suppressed() -> None
     assert len(coverage) == 1
 
 
+def test_duplicate_technique_results_can_upgrade_within_one_observation() -> None:
+    raw = _wrapped(
+        description="d",
+        entities=[{"type": "endpoint", "name": "https://app.test/a"}],
+        techniques_applied=[
+            {
+                "target": {"type": "endpoint", "name": "https://app.test/a"},
+                "technique": "web/sqli",
+                "result": "not_vulnerable",
+            },
+            {
+                "target": {"type": "endpoint", "name": "https://app.test/a"},
+                "technique": "web/sqli",
+                "result": "vulnerable",
+            },
+        ],
+    )
+    state = _state(entities=[_entity("e001", "endpoint", "https://app.test/a")])
+    report = detect_innovations(extract_observation(raw), state)
+    coverage = [i for i in report.innovations if i.kind != "new_entity"]
+    assert [i.details["status"] for i in coverage] == ["not_vulnerable", "vulnerable"]
+
+
 def test_technique_without_target_uses_default_target() -> None:
     state = _state([_entity("e001", "endpoint", "/a")], [_cell("e001", "web/sqli", "testing")])
     [innovation] = detect_innovations(_technique_obs("not_vulnerable"), state, default_target_id="e001").innovations
