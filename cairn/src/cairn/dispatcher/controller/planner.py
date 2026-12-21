@@ -227,7 +227,15 @@ def plan_probes(
             )
         )
     commands.sort(
-        key=lambda c: (-c.priority, c.target.id, c.technique, c.identity_id, c.http_method, c.parameter)
+        key=lambda c: (
+            -c.priority,
+            len(c.target.id),
+            c.target.id,
+            c.technique,
+            c.identity_id,
+            c.http_method,
+            c.parameter,
+        )
     )
     return commands[:limit]
 
