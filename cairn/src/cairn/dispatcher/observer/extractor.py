@@ -32,10 +32,30 @@ STATIC_ASSET_EXTENSIONS = (
 )
 
 
-def is_static_asset(name: str) -> bool:
-    """Whether an entity name points at a static asset rather than a dynamic endpoint."""
+STATIC_CONTENT_TYPE_PREFIXES = (
+    "image/", "audio/", "video/", "font/", "text/css", "application/javascript",
+    "text/javascript", "application/pdf", "application/font", "application/vnd.ms-fontobject",
+)
+
+
+def _has_static_content_type(attributes: dict[str, object] | None) -> bool:
+    if not attributes:
+        return False
+    for key, value in attributes.items():
+        if str(key).lower() not in ("content_type", "content-type", "mime_type", "mime-type"):
+            continue
+        if not isinstance(value, str):
+            continue
+        content_type = value.split(";", 1)[0].strip().lower()
+        if content_type.startswith(STATIC_CONTENT_TYPE_PREFIXES):
+            return True
+    return False
+
+
+def is_static_asset(name: str, attributes: dict[str, object] | None = None) -> bool:
+    """Whether an entity name or declared content type points at a static asset."""
     path = name.split("?", 1)[0].lower().rstrip("/")
-    return path.endswith(STATIC_ASSET_EXTENSIONS)
+    return path.endswith(STATIC_ASSET_EXTENSIONS) or _has_static_content_type(attributes)
 
 
 def normalize_endpoint_url(url: str) -> str:

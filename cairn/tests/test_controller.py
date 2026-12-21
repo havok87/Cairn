@@ -14,6 +14,7 @@ from cairn.dispatcher.controller.planner import (
     plan_probes,
 )
 from cairn.dispatcher.controller.techniques import applicable_techniques, coverage_seed
+from cairn.dispatcher.observer.extractor import is_static_asset
 from cairn.dispatcher.prompting import load_prompt, normalize_hints, probe_prompt_replacements, render_prompt
 from cairn.server.state_models import (
     CoverageCell,
@@ -124,6 +125,14 @@ def test_plan_deprioritizes_unverified_identity_scopes() -> None:
     ]
     commands = plan_probes(gaps, entities, EngagementPolicy(), [], set(), 2)
     assert commands[0].identity_id == "e005"
+
+
+def test_static_asset_detection_uses_declared_content_type() -> None:
+    assert is_static_asset("https://app.test/asset", {"content_type": "image/png; charset=binary"})
+    assert is_static_asset("https://app.test/asset", {"content-type": "text/css"})
+    assert is_static_asset("https://app.test/asset", {"mime_type": "application/javascript"})
+    assert not is_static_asset("https://app.test/api/users", {"content_type": "application/json"})
+    assert not is_static_asset("https://app.test/api/users", {"content_type": "text/html"})
 
 
 def test_plan_keeps_content_discovery_priority_on_static_assets() -> None:

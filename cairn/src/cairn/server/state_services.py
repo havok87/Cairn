@@ -525,7 +525,7 @@ def import_inventory(
     all_cred_ids = sorted({e.id for e in existing_state.entities if e.entity_type == "credential"})
 
     for ep_ent, methods, params in endpoint_records:
-        if is_static_asset(ep_ent.name):
+        if is_static_asset(ep_ent.name, ep_ent.attributes):
             cells_to_seed.extend(
                 SeedCoverageItem.model_validate(c)
                 for c in coverage_seed(ep_ent.id, "endpoint", 1.0)
@@ -558,7 +558,7 @@ def import_inventory(
     # Also cross-seed any newly imported credentials onto pre-existing endpoints
     new_ep_ids = {ep.id for ep, _, _ in endpoint_records}
     for ep in existing_state.entities:
-        if ep.entity_type != "endpoint" or ep.id in new_ep_ids or is_static_asset(ep.name):
+        if ep.entity_type != "endpoint" or ep.id in new_ep_ids or is_static_asset(ep.name, ep.attributes):
             continue
         ep_methods = ep.attributes.get("methods") if isinstance(ep.attributes.get("methods"), list) else None
         ep_params = ep.attributes.get("params") if isinstance(ep.attributes.get("params"), list) else None

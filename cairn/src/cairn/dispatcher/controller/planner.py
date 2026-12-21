@@ -134,7 +134,7 @@ def plan_probes(
         score = cell.priority * technique_weight(policy, cell.technique)
         score *= _hint_boost(hint_text, entity, cell.technique)
         if (
-            is_static_asset(entity.name)
+            is_static_asset(entity.name, entity.attributes)
             and cell.technique != "web/content_discovery"
             and not cell.technique.startswith("exploit/")
         ):

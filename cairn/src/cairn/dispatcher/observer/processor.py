@@ -108,7 +108,7 @@ def _apply(
             if entity_type == "endpoint":
                 methods = entity.attributes.get("methods") if isinstance(entity.attributes.get("methods"), list) else None
                 params = entity.attributes.get("params") if isinstance(entity.attributes.get("params"), list) else None
-                if is_static_asset(entity.name):
+                if is_static_asset(entity.name, entity.attributes):
                     # Static assets are not meaningful targets for injection/authz/credential
                     # probes; only allow content discovery (e.g. links embedded in JS).
                     seed = [
@@ -137,7 +137,7 @@ def _apply(
                 seed = coverage_seed(entity.id, entity_type, confidence)
                 latest = client.get_system_state(project_id)
                 for other in latest.entities:
-                    if other.entity_type == "endpoint" and not is_static_asset(other.name):
+                    if other.entity_type == "endpoint" and not is_static_asset(other.name, other.attributes):
                         ep_methods = other.attributes.get("methods") if isinstance(other.attributes.get("methods"), list) else None
                         ep_params = other.attributes.get("params") if isinstance(other.attributes.get("params"), list) else None
                         seed.extend(
@@ -152,7 +152,7 @@ def _apply(
         elif entity_type == "endpoint":
             methods = entity.attributes.get("methods") if isinstance(entity.attributes.get("methods"), list) else None
             params = entity.attributes.get("params") if isinstance(entity.attributes.get("params"), list) else None
-            if (methods or params) and not is_static_asset(entity.name):
+            if (methods or params) and not is_static_asset(entity.name, entity.attributes):
                 latest = client.get_system_state(project_id)
                 seed = endpoint_surface_seed(
                     entity.id, methods=methods, params=params, identity_id="anonymous", confidence=entity.confidence

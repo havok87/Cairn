@@ -816,7 +816,7 @@ class DispatcherLoop:
             )
             entity_ids[(entity.entity_type, entity.name)] = entity.id
             if entity.entity_type == "endpoint":
-                if is_static_asset(entity.name):
+                if is_static_asset(entity.name, entity.attributes):
                     cells = [
                         c for c in coverage_seed(entity.id, entity.entity_type, entity.confidence)
                         if str(c["technique"]) == "web/content_discovery"
