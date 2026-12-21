@@ -1163,6 +1163,36 @@ def test_import_inventory_deduplicates_duplicate_endpoint_entries(client: TestCl
     assert ("GET", "x") in scopes and ("POST", "y") in scopes
 
 
+def test_import_inventory_seeds_surface_scopes_from_endpoint_attributes(
+    client: TestClient, project_id: str
+) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                {
+                    "url": "https://app.test/attr-surface",
+                    "attributes": {"Methods": "get, post", "Params": "id, role"},
+                }
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    ep = next(e for e in state["entities"] if e["entity_type"] == "endpoint")
+    scopes = {
+        (c["http_method"], c["parameter"])
+        for c in state["coverage"]
+        if c["target_entity_id"] == ep["id"] and c["technique"] == "web/sqli"
+    }
+    assert scopes == {
+        ("GET", "id"),
+        ("GET", "role"),
+        ("POST", "id"),
+        ("POST", "role"),
+    }
+
+
 def test_import_inventory_deduplicates_credentials(client: TestClient, project_id: str) -> None:
     response = client.post(
         f"/projects/{project_id}/state/inventory",

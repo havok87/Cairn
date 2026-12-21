@@ -780,6 +780,22 @@ def import_inventory(
                 mod = _add("module", mod_name)
                 module_ids[mod.name] = mod.id
         ent = _add("endpoint", url, attrs)
+        attr_methods = ent.attributes.get("methods")
+        if isinstance(attr_methods, list):
+            methods = sorted(
+                set(methods)
+                | {
+                    str(method).strip().upper()
+                    for method in attr_methods
+                    if str(method).strip()
+                }
+            )
+        attr_params = ent.attributes.get("params")
+        if isinstance(attr_params, list):
+            params = sorted(
+                set(params)
+                | {str(param).strip() for param in attr_params if str(param).strip()}
+            )
         existing_record = endpoint_records.get(ent.id)
         if existing_record is None:
             endpoint_records[ent.id] = (ent, methods, params)
