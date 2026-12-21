@@ -199,6 +199,8 @@ def upsert_entity(
             entity_name = str(ipaddress.ip_network(entity_name, strict=False))
         except ValueError:
             pass
+    elif body.entity_type == "host":
+        entity_name = entity_name.lower().rstrip(".") or entity_name.lower()
     elif body.entity_type == "service":
         import re
 

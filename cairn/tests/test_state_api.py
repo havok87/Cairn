@@ -89,6 +89,18 @@ def test_upsert_entity_cleans_source_fact_id(client: TestClient, project_id: str
     assert blank["source_fact_id"] is None
 
 
+def test_upsert_entity_canonicalizes_host_names(client: TestClient, project_id: str) -> None:
+    host = _entity(
+        client, project_id, entity_type="host", name=" App.Example.Test. "
+    )["entity"]
+    assert host["name"] == "app.example.test"
+    duplicate = _entity(
+        client, project_id, entity_type="host", name="app.example.test"
+    )
+    assert duplicate["created"] is False
+    assert duplicate["entity"]["id"] == host["id"]
+
+
 def test_upsert_entity_creates_then_merges_attributes(client: TestClient, project_id: str) -> None:
     first = _entity(client, project_id, entity_type="host", name="10.0.0.1", attributes={"os": "linux"})
     assert first["created"] is True
