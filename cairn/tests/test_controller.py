@@ -483,6 +483,23 @@ def test_probe_prompt_shows_neighbours_credentials_and_prior_results() -> None:
     assert mock["target"]["id"] == "e001"
 
 
+def test_probe_prompt_caps_target_results_but_keeps_findings() -> None:
+    target = ENTITIES[0]
+    coverage = [
+        _cell("e001", f"web/t{i}", status="not_vulnerable") for i in range(30)
+    ] + [_cell("e001", "web/sqli", status="vulnerable")]
+    state = SystemState(entities=ENTITIES, relations=[], coverage=coverage)
+    known = json.loads(
+        probe_prompt_replacements(target, "web/xss", "do it", state)["known_state"]
+    )
+    results = known["results_on_target"]
+    assert len(results) == 25
+    assert any(r["technique"] == "web/sqli" and r["status"] == "vulnerable" for r in results)
+    assert [r["technique"] for r in results if r["technique"] != "web/sqli"] == [
+        f"web/t{i}" for i in range(6, 30)
+    ]
+
+
 # --- config ---
 
 

@@ -7,6 +7,7 @@ from typing import Any
 from cairn.server.state_models import Entity, SystemState
 
 MAX_PROBE_HINTS = 25
+MAX_TARGET_RESULTS = 25
 
 
 def load_prompt(group: str, name: str) -> str:
@@ -94,15 +95,8 @@ def probe_prompt_replacements(
         cred = next((e for e in state.entities if e.id == identity_id), None)
         if cred is not None:
             active_identity = {"id": cred.id, "name": cred.name, "attributes": cred.attributes}
-    tested = [
-        {
-            "technique": c.technique,
-            "identity_id": c.identity_id,
-            "http_method": c.http_method,
-            "parameter": c.parameter,
-            "status": c.status,
-            "details": c.result_summary,
-        }
+    target_cells = [
+        c
         for c in state.coverage
         if c.target_entity_id == target.id
         and not (
@@ -112,6 +106,27 @@ def probe_prompt_replacements(
             and c.parameter == parameter
         )
         and c.status != "untested"
+    ]
+    if len(target_cells) > MAX_TARGET_RESULTS:
+        important = [
+            c for c in target_cells if c.status in ("vulnerable", "error")
+        ]
+        important_ids = {id(c) for c in important[:MAX_TARGET_RESULTS]}
+        remaining = [
+            c for c in reversed(target_cells) if id(c) not in important_ids
+        ]
+        keep_ids = important_ids | {id(c) for c in remaining[: max(0, MAX_TARGET_RESULTS - len(important_ids))]}
+        target_cells = [c for c in target_cells if id(c) in keep_ids]
+    tested = [
+        {
+            "technique": c.technique,
+            "identity_id": c.identity_id,
+            "http_method": c.http_method,
+            "parameter": c.parameter,
+            "status": c.status,
+            "details": c.result_summary,
+        }
+        for c in target_cells
     ]
     target_view = {"id": target.id, "type": target.entity_type, "name": target.name}
     target_text = format_json_block({**target_view, "attributes": target.attributes})
