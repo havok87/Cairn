@@ -130,6 +130,18 @@ def test_upsert_host_and_service_canonicalize_idna(client: TestClient, project_i
     assert service["name"] == "xn--bcher-kva.example:443/tcp"
 
 
+def test_upsert_entity_ignores_non_string_methods_and_params(client: TestClient, project_id: str) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/surface-hygiene",
+        attributes={"methods": [" get ", None, 5], "params": [" id ", None, 7]},
+    )["entity"]
+    assert entity["attributes"]["methods"] == ["GET"]
+    assert entity["attributes"]["params"] == ["id"]
+
+
 def test_upsert_entity_normalizes_case_variant_known_attribute_keys(client: TestClient, project_id: str) -> None:
     entity = _entity(
         client,

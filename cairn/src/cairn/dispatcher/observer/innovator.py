@@ -135,9 +135,9 @@ def _detect_entities(
                 ):
                     existing.attributes[attr_key] = sorted(
                         {
-                            str(item)
+                            item.strip()
                             for item in [*existing.attributes[attr_key], *attr_value]
-                            if str(item).strip()
+                            if isinstance(item, str) and item.strip()
                         }
                     )
                 elif (

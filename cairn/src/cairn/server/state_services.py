@@ -131,11 +131,15 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             normalized[field] = [part.strip() for part in parts if part.strip()]
     if isinstance(normalized.get("methods"), list):
         normalized["methods"] = sorted(
-            {str(item).strip().upper() for item in normalized["methods"] if str(item).strip()}
+            {
+                item.strip().upper()
+                for item in normalized["methods"]
+                if isinstance(item, str) and item.strip()
+            }
         )
     if isinstance(normalized.get("params"), list):
         normalized["params"] = sorted(
-            {str(item).strip() for item in normalized["params"] if str(item).strip()}
+            {item.strip() for item in normalized["params"] if isinstance(item, str) and item.strip()}
         )
     for field in ("module", "role", "username"):
         if isinstance(normalized.get(field), str):
