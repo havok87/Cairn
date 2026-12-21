@@ -49,6 +49,19 @@ def test_upsert_entity_canonicalizes_domain_and_network_names(client: TestClient
     assert duplicate["created"] is False
 
 
+def test_state_api_normalizes_entity_type_and_coverage_status(client: TestClient, project_id: str) -> None:
+    entity = _entity(
+        client, project_id, entity_type=" ENDPOINT ", name="https://app.test/api/items"
+    )["entity"]
+    assert entity["entity_type"] == "endpoint"
+    updated = client.put(
+        f"/projects/{project_id}/state/coverage/{entity['id']}/web/sqli",
+        json={"status": " NOT_VULNERABLE "},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["status"] == "not_vulnerable"
+
+
 def test_upsert_entity_creates_then_merges_attributes(client: TestClient, project_id: str) -> None:
     first = _entity(client, project_id, entity_type="host", name="10.0.0.1", attributes={"os": "linux"})
     assert first["created"] is True

@@ -137,6 +137,11 @@ class UpsertEntityRequest(BaseModel):
     def strip_entity_name(cls, value: Any) -> Any:
         return value.strip() if isinstance(value, str) else value
 
+    @field_validator("entity_type", mode="before")
+    @classmethod
+    def normalize_entity_type(cls, value: Any) -> Any:
+        return value.strip().lower() if isinstance(value, str) else value
+
 
 class UpsertEntityResponse(BaseModel):
     entity: Entity
@@ -186,6 +191,11 @@ class UpdateCoverageRequest(BaseModel):
     worker_name: str | None = None
     result_summary: str | None = None
     source_fact_id: str | None = None
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def normalize_status(cls, value: Any) -> Any:
+        return value.strip().lower() if isinstance(value, str) else value
 
     @field_validator("identity_id", mode="before")
     @classmethod
