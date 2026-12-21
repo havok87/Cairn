@@ -766,6 +766,14 @@ def test_probe_prompt_shows_neighbours_credentials_and_prior_results() -> None:
     assert mock["target"]["id"] == "e001"
 
 
+def test_render_prompt_does_not_expand_placeholders_inside_substituted_values() -> None:
+    rendered = render_prompt(
+        "target={target} guidance={guidance}",
+        {"target": "uses {guidance} literally", "guidance": "real guidance"},
+    )
+    assert rendered == "target=uses {guidance} literally guidance=real guidance"
+
+
 def test_probe_prompt_caps_target_results_but_keeps_findings() -> None:
     target = ENTITIES[0]
     coverage = [

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from importlib import resources
 from typing import Any
 
@@ -19,10 +20,12 @@ def load_prompt(group: str, name: str) -> str:
 
 
 def render_prompt(template: str, replacements: dict[str, str]) -> str:
-    text = template
-    for key, value in replacements.items():
-        text = text.replace("{" + key + "}", value)
-    return text
+    if not replacements:
+        return template
+    pattern = re.compile(
+        r"\{(?:" + "|".join(re.escape(key) for key in sorted(replacements)) + r")\}"
+    )
+    return pattern.sub(lambda match: replacements[match.group(0)[1:-1]], template)
 
 
 def format_fact_ids(fact_ids: list[str]) -> str:
