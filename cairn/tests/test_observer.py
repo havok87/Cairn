@@ -130,6 +130,29 @@ def test_extractor_header_lists_deduplicate_header_names_case_insensitively() ->
     assert obs.entities[0].attributes["headers"] == {"content-type": "application/json"}
 
 
+def test_extractor_normalizes_known_attribute_key_variants() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/k",
+                    "attributes": {
+                        "Methods": "get, post",
+                        "Params": "id",
+                        "Headers": ["Content-Type: image/png"],
+                    },
+                }
+            ],
+        )
+    )
+    endpoint = obs.entities[0]
+    assert endpoint.attributes["methods"] == ["GET", "POST"]
+    assert endpoint.attributes["params"] == ["id"]
+    assert endpoint.attributes["headers"] == {"Content-Type": "image/png"}
+
+
 def test_relative_endpoint_query_params_are_normalized() -> None:
     obs = extract_observation(
         json.dumps(

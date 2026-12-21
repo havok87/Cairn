@@ -40,6 +40,12 @@ STATIC_ASSET_EXTENSIONS = (
 )
 
 
+KNOWN_ATTRIBUTE_KEYS = frozenset({
+    "methods", "params", "module", "headers", "response_headers",
+    "content_type", "content-type", "mime_type", "mime-type",
+    "role", "username", "verified",
+})
+
 STATIC_CONTENT_TYPE_PREFIXES = (
     "image/", "audio/", "video/", "font/", "text/css", "application/javascript",
     "text/javascript", "application/x-javascript", "text/ecmascript",
@@ -286,6 +292,11 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
         attributes = {}
     else:
         attributes = dict(attributes)
+    for attr_key in list(attributes):
+        lowered_key = str(attr_key).strip().lower()
+        if lowered_key in KNOWN_ATTRIBUTE_KEYS and attr_key != lowered_key:
+            value = attributes.pop(attr_key)
+            attributes.setdefault(lowered_key, value)
     for header_field in ("headers", "response_headers"):
         raw_headers = attributes.get(header_field)
         if isinstance(raw_headers, list):
