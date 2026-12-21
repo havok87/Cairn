@@ -107,7 +107,7 @@ def _execute(probe: _Probe) -> str:
     policy = None
     summary = None
     try:
-        dashboard = probe.client.get_dashboard(probe.project_id, observations=10)
+        dashboard = probe.client.get_dashboard(probe.project_id, observations=20)
         state = dashboard.state
         policy = dashboard.policy.policy
         summary = dashboard.summary
