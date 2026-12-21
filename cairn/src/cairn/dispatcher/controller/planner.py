@@ -43,7 +43,10 @@ HOST_PORT_RE = re.compile(
     r"|(?:(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})):(\d{1,5})\b",
     re.IGNORECASE,
 )
-DOMAIN_RE = re.compile(r"\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\b", re.IGNORECASE)
+DOMAIN_RE = re.compile(
+    r"\b(?:[^\W_](?:[\w-]{0,61}[^\W_])?\.)+[^\W\d_]{2,63}\b",
+    re.UNICODE,
+)
 NON_DOMAIN_EXTENSIONS = frozenset({
     "bak", "cfg", "conf", "cpp", "css", "csv", "dll", "env", "exe", "gif", "gz", "htm", "html",
     "ini", "java", "jpeg", "jpg", "js", "json", "log", "md", "pdf", "php", "png", "py", "rb",
@@ -354,6 +357,10 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
         tld = domain.rsplit(".", 1)[-1]
         if tld in NON_DOMAIN_EXTENSIONS:
             continue
+        try:
+            domain = domain.encode("idna").decode("ascii")
+        except (UnicodeError, ValueError):
+            pass
         found.append(("domain", domain))
     return list(dict.fromkeys(found))
 

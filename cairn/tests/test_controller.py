@@ -417,6 +417,12 @@ def test_origin_entities_parse_bare_ipv6_hosts() -> None:
     ]
 
 
+def test_origin_entities_parse_unicode_domains_with_idna() -> None:
+    assert origin_entities("Check BÜCHER.Example and config.yaml") == [
+        ("domain", "xn--bcher-kva.example")
+    ]
+
+
 def test_origin_entities() -> None:
     origin = (
         "Assess 10.0.0.0/24, https://app.example.com/login?next=/home#top. and 192.168.1.10; "
