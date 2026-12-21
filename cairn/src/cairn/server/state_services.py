@@ -328,11 +328,13 @@ def upsert_entity(
     if body.entity_type == "endpoint" and entity_name.lower().startswith(("http://", "https://")):
         try:
             parsed_endpoint = urlsplit(entity_name)
-            _ = parsed_endpoint.port
+            endpoint_port = parsed_endpoint.port
         except ValueError as exc:
             raise HTTPException(422, f"endpoint URL is malformed: {exc}") from exc
         if not parsed_endpoint.hostname:
             raise HTTPException(422, "endpoint URL host must not be blank")
+        if endpoint_port is not None and not 1 <= endpoint_port <= 65535:
+            raise HTTPException(422, "endpoint URL port must be between 1 and 65535")
     row = conn.execute(
         "SELECT * FROM entities WHERE project_id = ? AND entity_type = ? AND name = ?",
         (project_id, body.entity_type, entity_name),

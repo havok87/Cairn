@@ -595,7 +595,13 @@ def test_upsert_endpoint_rejects_blank_after_normalization(client: TestClient, p
 
 
 def test_upsert_endpoint_rejects_absolute_urls_without_valid_host(client: TestClient, project_id: str) -> None:
-    for bad_name in ("http://", "https:///path", "http://app.test:99999/", "http://[bad/"):
+    for bad_name in (
+        "http://",
+        "https:///path",
+        "http://app.test:99999/",
+        "http://app.test:0/",
+        "http://[bad/",
+    ):
         response = client.post(
             f"/projects/{project_id}/state/entities",
             json={"entity_type": "endpoint", "name": bad_name, "attributes": {}},
