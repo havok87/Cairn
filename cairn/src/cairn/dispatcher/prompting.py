@@ -36,6 +36,23 @@ def format_json_block(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, indent=2)
 
 
+def normalize_hints(hints: list[str], *, limit: int = MAX_PROBE_HINTS) -> list[str]:
+    """Trim, deduplicate and cap hints so prompt and planner see the same bounded guidance."""
+    clean_hints: list[str] = []
+    seen_hints: set[str] = set()
+    for item in hints:
+        if not isinstance(item, str):
+            continue
+        hint = item.strip()
+        if not hint or hint in seen_hints:
+            continue
+        seen_hints.add(hint)
+        clean_hints.append(hint)
+        if len(clean_hints) >= limit:
+            break
+    return clean_hints
+
+
 def probe_prompt_replacements(
     target: Entity,
     technique: str,
@@ -98,18 +115,7 @@ def probe_prompt_replacements(
     ]
     target_view = {"id": target.id, "type": target.entity_type, "name": target.name}
     target_text = format_json_block({**target_view, "attributes": target.attributes})
-    clean_hints: list[str] = []
-    seen_hints: set[str] = set()
-    for item in hints or []:
-        if not isinstance(item, str):
-            continue
-        hint = item.strip()
-        if not hint or hint in seen_hints:
-            continue
-        seen_hints.add(hint)
-        clean_hints.append(hint)
-        if len(clean_hints) >= MAX_PROBE_HINTS:
-            break
+    clean_hints = normalize_hints(hints or [])
     known = format_json_block(
         {
             "active_identity": active_identity,

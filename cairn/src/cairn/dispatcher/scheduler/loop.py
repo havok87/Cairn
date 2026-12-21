@@ -23,6 +23,7 @@ from cairn.dispatcher.controller.planner import (
 from cairn.dispatcher.controller.techniques import DISCOVERY_TECHNIQUES, coverage_seed, endpoint_surface_seed
 from cairn.dispatcher.models import ControllerProjectState, ReasonCheckpoint, RunningTask
 from cairn.dispatcher.protocol.client import CairnClient, ProtocolError
+from cairn.dispatcher.prompting import normalize_hints
 from cairn.dispatcher.observer.extractor import is_static_asset
 from cairn.dispatcher.runtime.cancellation import TaskCancellation
 from cairn.dispatcher.runtime.containers import ContainerManager
@@ -605,7 +606,7 @@ class DispatcherLoop:
                 if isinstance(raw_follow_ups, list):
                     hints.extend(item for item in raw_follow_ups if isinstance(item, str) and item.strip())
         all_commands = plan_probes(
-            gaps, state.entities, policy.policy, hints, in_flight, len(gaps), coverage=state.coverage
+            gaps, state.entities, policy.policy, normalize_hints(hints), in_flight, len(gaps), coverage=state.coverage
         )
         scoped_summary = policy_coverage_summary(state, policy.policy) if state.coverage else summary
         urgent_plannable = sum(1 for c in all_commands if c.technique.startswith("exploit/"))

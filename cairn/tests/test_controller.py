@@ -14,7 +14,7 @@ from cairn.dispatcher.controller.planner import (
     plan_probes,
 )
 from cairn.dispatcher.controller.techniques import applicable_techniques, coverage_seed
-from cairn.dispatcher.prompting import load_prompt, probe_prompt_replacements, render_prompt
+from cairn.dispatcher.prompting import load_prompt, normalize_hints, probe_prompt_replacements, render_prompt
 from cairn.server.state_models import (
     CoverageCell,
     CoverageSummary,
@@ -422,6 +422,11 @@ def test_completion_report_cites_vulnerabilities() -> None:
 
 
 # --- probe contract and prompt ---
+
+
+def test_normalize_hints_trims_dedupes_and_caps() -> None:
+    hints = ["  focus login  ", "", "   ", "focus login", "web/sqli", "second", "third"]
+    assert normalize_hints(hints, limit=3) == ["focus login", "web/sqli", "second"]
 
 
 def test_validate_probe_payload() -> None:
