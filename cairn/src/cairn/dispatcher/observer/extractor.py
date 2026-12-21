@@ -273,11 +273,17 @@ def _entity_key(value: Any) -> EntityKey | None:
     if entity_type not in ENTITY_TYPES or not isinstance(name, str) or not name.strip():
         return None
     clean = name.strip()
-    stripped = clean.strip("`\"'<>*\u201c\u201d\u2018\u2019")
-    if entity_type == "endpoint" and (
-        stripped.lower().startswith(("http://", "https://")) or "?" in clean or "#" in clean
-    ):
-        clean = normalize_endpoint_url(clean)
+    if entity_type == "endpoint":
+        normalized_candidate = normalize_endpoint_url(clean)
+        if not normalized_candidate:
+            return None
+        stripped = clean.strip("`\"'<>*\u201c\u201d\u2018\u2019")
+        if (
+            stripped.lower().startswith(("http://", "https://"))
+            or "?" in clean
+            or "#" in clean
+        ):
+            clean = normalized_candidate
     return (entity_type, clean)
 
 

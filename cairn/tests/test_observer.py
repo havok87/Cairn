@@ -153,6 +153,17 @@ def test_extractor_normalizes_known_attribute_key_variants() -> None:
     assert endpoint.attributes["headers"] == {"Content-Type": "image/png"}
 
 
+def test_extractor_skips_blank_normalized_endpoint_names() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[{"type": "endpoint", "name": "`"}, {"type": "endpoint", "name": "?x=1"}],
+        )
+    )
+    assert obs.entities == []
+    assert len(obs.warnings) == 2
+
+
 def test_relative_endpoint_query_params_are_normalized() -> None:
     obs = extract_observation(
         json.dumps(
