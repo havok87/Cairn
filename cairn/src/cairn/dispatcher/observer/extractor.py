@@ -42,7 +42,7 @@ STATIC_ASSET_EXTENSIONS = (
 
 
 KNOWN_ATTRIBUTE_KEYS = frozenset({
-    "methods", "params", "module", "headers", "response_headers",
+    "methods", "params", "module", "headers", "response_headers", "response",
     "content_type", "content-type", "mime_type", "mime-type",
     "role", "username", "verified",
 })

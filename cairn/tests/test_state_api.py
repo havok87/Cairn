@@ -479,6 +479,26 @@ def test_upsert_entity_merges_nested_response_headers(client: TestClient, projec
     assert response["headers"] == {"X-A": "1", "content-type": "application/json"}
 
 
+def test_upsert_entity_normalizes_case_variant_response_map(client: TestClient, project_id: str) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/response-map",
+        attributes={
+            "Response": {
+                "status": 200,
+                "headers": {" Content-Type ": " text/html "},
+            }
+        },
+    )["entity"]
+    assert "Response" not in entity["attributes"]
+    assert entity["attributes"]["response"] == {
+        "status": 200,
+        "headers": {"Content-Type": "text/html"},
+    }
+
+
 def test_upsert_entity_merges_response_header_maps(client: TestClient, project_id: str) -> None:
     _entity(
         client,
