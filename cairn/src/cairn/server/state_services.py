@@ -344,10 +344,21 @@ def update_coverage(
 ) -> CoverageCell:
     get_entity_or_404(conn, project_id, target_entity_id)
     now = utcnow()
+    technique = technique.strip()
+    identity_id = body.identity_id.strip()
+    http_method = body.http_method.strip().upper()
+    parameter = body.parameter.strip()
+    if identity_id != "anonymous":
+        credential = conn.execute(
+            "SELECT id FROM entities WHERE project_id = ? AND entity_type = 'credential' AND name = ?",
+            (project_id, identity_id),
+        ).fetchone()
+        if credential is not None:
+            identity_id = credential["id"]
     existing = conn.execute(
         "SELECT * FROM coverage_cells WHERE project_id = ? AND target_entity_id = ?"
         " AND technique = ? AND identity_id = ? AND http_method = ? AND parameter = ?",
-        (project_id, target_entity_id, technique, body.identity_id, body.http_method, body.parameter),
+        (project_id, target_entity_id, technique, identity_id, http_method, parameter),
     ).fetchone()
     if existing is not None and _is_monotonic_downgrade(existing["status"], body.status):
         return _coverage_from_row(existing)
@@ -372,9 +383,9 @@ def update_coverage(
             project_id,
             target_entity_id,
             technique,
-            body.identity_id,
-            body.http_method,
-            body.parameter,
+            identity_id,
+            http_method,
+            parameter,
             body.status,
             body.priority,
             body.worker_name,
@@ -385,7 +396,7 @@ def update_coverage(
         ),
     )
     return get_coverage_cell(
-        conn, project_id, target_entity_id, technique, body.identity_id, body.http_method, body.parameter
+        conn, project_id, target_entity_id, technique, identity_id, http_method, parameter
     )
 
 

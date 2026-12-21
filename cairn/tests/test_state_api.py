@@ -246,6 +246,21 @@ def test_coverage_scope_inputs_are_normalized(client: TestClient, project_id: st
     assert updated.json()["parameter"] == "id"
 
 
+def test_coverage_update_resolves_credential_name_identity(client: TestClient, project_id: str) -> None:
+    eid = _entity(client, project_id, entity_type="endpoint", name="https://app.test/api/users")["entity"]["id"]
+    cred = _entity(
+        client, project_id, entity_type="credential", name="alice@example.test", attributes={"verified": True}
+    )["entity"]
+    response = client.put(
+        f"/projects/{project_id}/state/coverage/{eid}/web/sqli",
+        json={"status": "not_vulnerable", "identity_id": " alice@example.test ", "http_method": " get "},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["identity_id"] == cred["id"]
+    assert body["http_method"] == "GET"
+
+
 def test_coverage_seed_raises_priority_without_overwriting_status(
     client: TestClient, project_id: str
 ) -> None:
