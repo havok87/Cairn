@@ -278,6 +278,17 @@ def test_upsert_endpoint_clears_module_and_removes_relation(client: TestClient, 
     ]
 
 
+def test_upsert_entity_trims_content_type_metadata(client: TestClient, project_id: str) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/media/logo",
+        attributes={"content_type": "  image/png; charset=binary  "},
+    )["entity"]
+    assert entity["attributes"]["content_type"] == "image/png; charset=binary"
+
+
 def test_upsert_endpoint_accepts_string_surface_lists(client: TestClient, project_id: str) -> None:
     entity = _entity(
         client,

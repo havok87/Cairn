@@ -241,6 +241,11 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
         attributes = {}
     else:
         attributes = dict(attributes)
+    for attr_key, attr_value in list(attributes.items()):
+        if str(attr_key).lower() in ("content_type", "content-type", "mime_type", "mime-type") and isinstance(attr_value, str):
+            stripped = attr_value.strip()
+            if stripped:
+                attributes[attr_key] = stripped
     if key[0] == "endpoint":
         for field in ("methods", "params"):
             raw_value = attributes.get(field)

@@ -100,6 +100,11 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
                 normalized[field] = value
             else:
                 normalized.pop(field, None)
+    for attr_key, attr_value in list(normalized.items()):
+        if str(attr_key).lower() in ("content_type", "content-type", "mime_type", "mime-type") and isinstance(attr_value, str):
+            stripped = attr_value.strip()
+            if stripped:
+                normalized[attr_key] = stripped
     verified = normalized.get("verified")
     if isinstance(verified, str):
         lowered = verified.strip().lower()
