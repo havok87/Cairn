@@ -129,10 +129,14 @@ def normalize_endpoint_url(url: str) -> str:
             except ValueError:
                 host = hostport[: bracket_end + 1]
             suffix = hostport[bracket_end + 1 :]
-            if suffix in (":80", ":443"):
-                port = suffix[1:]
-                if (scheme == "http" and port == "80") or (scheme == "https" and port == "443"):
+            if suffix.startswith(":") and suffix[1:].isdigit():
+                port_number = int(suffix[1:])
+                if (scheme == "http" and port_number == 80) or (
+                    scheme == "https" and port_number == 443
+                ):
                     suffix = ""
+                else:
+                    suffix = f":{port_number}"
             hostport = host + suffix
         else:
             host, sep, port = hostport.rpartition(":")
@@ -142,10 +146,13 @@ def normalize_endpoint_url(url: str) -> str:
                     host = host.encode("idna").decode("ascii")
                 except (UnicodeError, ValueError):
                     pass
-                if (scheme == "http" and port == "80") or (scheme == "https" and port == "443"):
+                port_number = int(port)
+                if (scheme == "http" and port_number == 80) or (
+                    scheme == "https" and port_number == 443
+                ):
                     hostport = host
                 else:
-                    hostport = f"{host}:{port}"
+                    hostport = f"{host}:{port_number}"
             else:
                 hostport = hostport.rstrip(".")
                 try:

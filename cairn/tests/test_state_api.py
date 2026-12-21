@@ -150,6 +150,19 @@ def test_credential_blank_verified_clears_previous_value(client: TestClient, pro
     assert "verified" not in cleared["attributes"]
 
 
+def test_upsert_endpoint_canonicalizes_numeric_port_spellings(client: TestClient, project_id: str) -> None:
+    cases = {
+        "https://app.test:0443/api": "https://app.test/api",
+        "http://app.test:080/health": "http://app.test/health",
+        "http://[2001:db8::1]:080/": "http://[2001:db8::1]/",
+        "https://app.test:08443/login": "https://app.test:8443/login",
+        "http://[2001:db8::1]:08443/login": "http://[2001:db8::1]:8443/login",
+    }
+    for raw_name, expected in cases.items():
+        entity = _entity(client, project_id, entity_type="endpoint", name=raw_name)["entity"]
+        assert entity["name"] == expected
+
+
 def test_upsert_entity_ignores_non_string_methods_and_params(client: TestClient, project_id: str) -> None:
     entity = _entity(
         client,
