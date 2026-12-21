@@ -302,12 +302,17 @@ def test_upsert_entity_merges_response_header_maps(client: TestClient, project_i
         project_id,
         entity_type="endpoint",
         name="https://app.test/api/headers",
-        attributes={"headers": {"X-Content-Type-Options": "nosniff"}},
+        attributes={
+            "headers": {
+                "X-Content-Type-Options": "nosniff",
+                "content-type": "text/html",
+            }
+        },
     )["entity"]
     assert merged["attributes"]["headers"] == {
-        "Content-Type": "application/json",
         "X-Frame-Options": "DENY",
         "X-Content-Type-Options": "nosniff",
+        "content-type": "text/html",
     }
 
 
