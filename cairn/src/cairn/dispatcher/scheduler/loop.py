@@ -584,8 +584,11 @@ class DispatcherLoop:
         signature = (
             summary.total,
             summary.untested,
+            summary.queued,
+            summary.testing,
             summary.error,
             len(state.entities),
+            len(state.relations),
             len(project.hints),
             policy.updated_at,
         )

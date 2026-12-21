@@ -423,6 +423,39 @@ def test_resetting_errored_cell_resumes_stalled_controller(
     assert _tick(loop) == 1
 
 
+def test_adding_relation_resumes_stalled_controller(
+    tmp_path, live_server, monkeypatch, close_loops
+) -> None:
+    loop = _loop(
+        tmp_path,
+        live_server,
+        monkeypatch,
+        mode="v2",
+        probe=_probe("invalid_json"),
+        controller={"stagnation_rounds": 1},
+        max_project_workers=1,
+    )
+    close_loops.append(loop)
+    project_id = _origin(live_server, "10.0.0.1 10.0.0.2")
+
+    assert _tick(loop) == 1
+    assert _tick(loop) == 0
+
+    state = _state(live_server, project_id)
+    hosts = [e for e in state.entities if e.entity_type == "host"]
+    assert len(hosts) == 2
+    response = live_server.http.post(
+        f"/projects/{project_id}/state/relations",
+        json={
+            "from_entity_id": hosts[0].id,
+            "to_entity_id": hosts[1].id,
+            "relation_type": "adjacent_to",
+        },
+    )
+    assert response.status_code == 201, response.text
+    assert _tick(loop) == 1
+
+
 def test_urgent_exploit_follow_up_runs_even_above_threshold(
     tmp_path, live_server, monkeypatch, close_loops
 ) -> None:
