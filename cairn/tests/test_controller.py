@@ -514,6 +514,23 @@ def test_probe_prompt_truncates_long_result_summaries() -> None:
     assert details.endswith("…")
 
 
+def test_probe_prompt_caps_related_entities() -> None:
+    target = ENTITIES[0]
+    entities = [target] + [_entity(f"x{i:03d}", "endpoint", f"https://app.test/p{i}") for i in range(1, 70)]
+    relations = [
+        EntityRelation(
+            from_entity_id=target.id,
+            to_entity_id=f"x{i:03d}",
+            relation_type="discovered_from",
+            created_at=NOW,
+        )
+        for i in range(1, 70)
+    ]
+    state = SystemState(entities=entities, relations=relations, coverage=[])
+    known = json.loads(probe_prompt_replacements(target, "web/xss", "do it", state)["known_state"])
+    assert len(known["related_entities"]) == 50
+
+
 # --- config ---
 
 
