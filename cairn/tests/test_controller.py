@@ -290,6 +290,9 @@ def test_normalize_endpoint_url_lowercases_scheme_and_host_preserves_path() -> N
     assert normalize_endpoint_url("https://app.example.com:8443/API/Login") == (
         "https://app.example.com:8443/API/Login"
     )
+    assert normalize_endpoint_url("https://app.example.com./API/Login") == (
+        "https://app.example.com/API/Login"
+    )
 
 
 def test_origin_entities() -> None:
