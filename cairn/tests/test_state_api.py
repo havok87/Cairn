@@ -289,6 +289,28 @@ def test_upsert_entity_trims_content_type_metadata(client: TestClient, project_i
     assert entity["attributes"]["content_type"] == "image/png; charset=binary"
 
 
+def test_upsert_entity_merges_response_header_maps(client: TestClient, project_id: str) -> None:
+    _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/headers",
+        attributes={"headers": {"Content-Type": "application/json", "X-Frame-Options": "DENY"}},
+    )
+    merged = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/headers",
+        attributes={"headers": {"X-Content-Type-Options": "nosniff"}},
+    )["entity"]
+    assert merged["attributes"]["headers"] == {
+        "Content-Type": "application/json",
+        "X-Frame-Options": "DENY",
+        "X-Content-Type-Options": "nosniff",
+    }
+
+
 def test_upsert_endpoint_accepts_string_surface_lists(client: TestClient, project_id: str) -> None:
     entity = _entity(
         client,

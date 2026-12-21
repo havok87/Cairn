@@ -254,6 +254,8 @@ def upsert_entity(
     for key, value in incoming_attributes.items():
         if key in ("methods", "params") and isinstance(value, list) and isinstance(merged.get(key), list):
             merged[key] = sorted({str(item) for item in [*merged[key], *value] if str(item).strip()})
+        elif key in ("headers", "response_headers") and isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = {**merged[key], **value}
         else:
             merged[key] = value
     for field in clear_keys:
