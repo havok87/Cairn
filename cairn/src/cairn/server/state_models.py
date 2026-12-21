@@ -323,6 +323,13 @@ class InventoryEndpoint(BaseModel):
     def trim_url(cls, value: Any) -> Any:
         return value.strip() if isinstance(value, str) else value
 
+    @field_validator("module", mode="before")
+    @classmethod
+    def clean_module(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        return value.strip() or None
+
 
 class InventoryCredential(BaseModel):
     name: str = Field(min_length=1)
@@ -333,6 +340,13 @@ class InventoryCredential(BaseModel):
     @classmethod
     def trim_name(cls, value: Any) -> Any:
         return value.strip() if isinstance(value, str) else value
+
+    @field_validator("role", mode="before")
+    @classmethod
+    def clean_role(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        return value.strip() or None
 
 
 class ImportInventoryRequest(BaseModel):

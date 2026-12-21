@@ -797,10 +797,10 @@ def test_import_inventory_seeds_modules_methods_params_and_sets_basis(
                     "url": "https://app.test/api/invoices?id=1",
                     "methods": ["GET", "POST"],
                     "params": ["id", "currency"],
-                    "module": "billing",
+                    "module": " billing ",
                 }
             ],
-            "credentials": [{"name": "alice@app.test", "role": "user"}],
+            "credentials": [{"name": "alice@app.test", "role": " user "}],
         },
     )
     assert response.status_code == 200, response.text
@@ -815,6 +815,7 @@ def test_import_inventory_seeds_modules_methods_params_and_sets_basis(
     assert ("module", "billing") in entities
     assert ("endpoint", "https://app.test/api/invoices") in entities
     assert ("credential", "alice@app.test") in entities
+    assert entities[("credential", "alice@app.test")]["attributes"]["role"] == "user"
     cred_id = entities[("credential", "alice@app.test")]["id"]
     ep_id = entities[("endpoint", "https://app.test/api/invoices")]["id"]
     mod_id = entities[("module", "billing")]["id"]
