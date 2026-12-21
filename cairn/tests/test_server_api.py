@@ -185,6 +185,7 @@ def test_settings_and_export_are_backed_by_the_same_database(client: TestClient)
     assert exported.status_code == 200
     assert "origin: starting point" in exported.text
     assert "goal: finish" in exported.text
+    assert client.get(f"/projects/{project_id}/export?format=YAML").status_code == 200
     assert client.get(f"/projects/{project_id}/export?format=invalid").status_code == 400
 
 

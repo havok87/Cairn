@@ -154,6 +154,7 @@ def _export_timeline(conn, project_id: str) -> str:
 
 @router.get("/projects/{project_id}/export")
 def export_project(project_id: str, format: str = "yaml"):
+    format = format.strip().lower()
     if format not in ("yaml", "timeline"):
         raise HTTPException(400, "Supported formats: yaml, timeline")
 
