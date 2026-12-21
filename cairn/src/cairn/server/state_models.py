@@ -203,6 +203,11 @@ class SeedCoverageItem(BaseModel):
     parameter: str = ""
     priority: float = Field(default=0.5, ge=0.0, le=1.0)
 
+    @field_validator("target_entity_id", mode="before")
+    @classmethod
+    def strip_target_entity_id(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
+
     @field_validator("technique", mode="before")
     @classmethod
     def normalize_technique(cls, value: Any) -> Any:

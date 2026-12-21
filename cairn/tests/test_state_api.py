@@ -664,7 +664,7 @@ def test_coverage_scope_inputs_are_normalized(client: TestClient, project_id: st
         json={
             "cells": [
                 {
-                    "target_entity_id": eid,
+                    "target_entity_id": f" {eid} ",
                     "technique": " web/sqli ",
                     "identity_id": " anon ",
                     "http_method": " get ",
@@ -673,6 +673,7 @@ def test_coverage_scope_inputs_are_normalized(client: TestClient, project_id: st
             ]
         },
     ).json()[0]
+    assert seeded["target_entity_id"] == eid
     assert seeded["technique"] == "web/sqli"
     assert seeded["identity_id"] == "anon"
     assert seeded["http_method"] == "GET"
