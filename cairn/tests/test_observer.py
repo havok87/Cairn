@@ -337,6 +337,21 @@ def test_observe_best_effort_logs_and_returns_none_on_failure(live_server, caplo
     assert "observer failed" in caplog.text
 
 
+def test_extraction_normalizes_endpoint_methods_and_params() -> None:
+    raw = _wrapped(
+        description="found search",
+        entities=[
+            {
+                "type": "endpoint",
+                "name": "https://app.test/search?q=1",
+                "attributes": {"methods": ["post", " get ", "POST"], "params": [" q ", "sort", "q"]},
+            }
+        ],
+    )
+    [entity] = extract_observation(raw).entities
+    assert entity.attributes == {"methods": ["GET", "POST"], "params": ["q", "sort"]}
+
+
 def test_structured_endpoint_url_is_normalized() -> None:
     raw = _wrapped(
         description="found search",
