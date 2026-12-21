@@ -77,10 +77,21 @@ def completion_report(
     reason: str,
     *,
     coverage_basis: CoverageBasis = "discovered",
+    policy: EngagementPolicy | None = None,
 ) -> tuple[str, list[str]]:
     """Completion description plus the fact ids it rests on (vulnerable findings first)."""
     names = {entity.id: f"{entity.entity_type} {entity.name}" for entity in state.entities}
-    findings = [cell for cell in state.coverage if cell.status == "vulnerable"]
+    entities_by_id = {entity.id: entity for entity in state.entities}
+
+    def allowed(cell) -> bool:
+        if policy is None:
+            return True
+        entity = entities_by_id.get(cell.target_entity_id)
+        if entity is None or not in_scope(policy, entity.name):
+            return False
+        return technique_allowed(policy, cell.technique) and technique_weight(policy, cell.technique) > 0
+
+    findings = [cell for cell in state.coverage if cell.status == "vulnerable" and allowed(cell)]
     basis_label = (
         "inventory-backed"
         if coverage_basis == "inventory"
@@ -110,6 +121,6 @@ def completion_report(
         sources = [
             cell.source_fact_id
             for cell in state.coverage
-            if cell.source_fact_id and cell.status == "not_vulnerable"
+            if cell.source_fact_id and cell.status == "not_vulnerable" and allowed(cell)
         ][:10]
     return "\n".join(lines), list(dict.fromkeys(sources)) or ["origin"]

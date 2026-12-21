@@ -650,6 +650,7 @@ class DispatcherLoop:
                 scoped_summary,
                 assessment.reason,
                 coverage_basis=dashboard.coverage_basis,
+                policy=policy.policy,
             )
             response = self.client.complete(project_id, sources, description, PROBE_INTENT_CREATOR)
             if not response.ok:

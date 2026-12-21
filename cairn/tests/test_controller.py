@@ -308,6 +308,23 @@ def test_default_threshold_is_exhaustive() -> None:
     assert cfg.runtime.controller.coverage_threshold == 1.0
 
 
+def test_completion_report_respects_policy_scope_and_blocks() -> None:
+    in_scope_vuln = _cell("e001", "web/sqli", status="vulnerable").model_copy(
+        update={"source_fact_id": "f_in"}
+    )
+    out_scope_vuln = _cell("e002", "recon/port_scan", status="vulnerable").model_copy(
+        update={"source_fact_id": "f_out"}
+    )
+    state = SystemState(entities=ENTITIES, relations=[], coverage=[in_scope_vuln, out_scope_vuln])
+    policy = EngagementPolicy(scope=["https://app.test/*"])
+    description, sources = completion_report(
+        state, _summary(vulnerable=1), "done", policy=policy
+    )
+    assert "web/sqli on endpoint https://app.test/login" in description
+    assert "10.0.0.5" not in description
+    assert sources == ["f_in"]
+
+
 def test_completion_report_states_coverage_basis() -> None:
     state = SystemState(entities=ENTITIES, relations=[], coverage=[_cell("e002", "recon/port_scan", status="not_vulnerable")])
     discovered_desc, _ = completion_report(state, _summary(not_vulnerable=1), "done", coverage_basis="discovered")
