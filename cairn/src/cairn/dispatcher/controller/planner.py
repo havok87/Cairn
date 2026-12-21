@@ -37,6 +37,7 @@ CIDR_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}/\d{1,2}\b")
 IPV6_SERVICE_RE = re.compile(r"\[([0-9A-Fa-f:.]+)\]:(\d{1,5})\b")
 IPV6_CIDR_RE = re.compile(r"(?<![0-9A-Za-z:])([0-9A-Fa-f:]+/\d{1,3})(?![0-9A-Za-z:])")
 BRACKETED_IPV6_RE = re.compile(r"\[([0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*)\]")
+BARE_IPV6_RE = re.compile(r"(?<![0-9A-Za-z:])([0-9A-Fa-f]*:[0-9A-Fa-f:]+)(?![0-9A-Za-z:])")
 HOST_PORT_RE = re.compile(
     r"\b((?:(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3})"
     r"|(?:(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})):(\d{1,5})\b",
@@ -327,6 +328,14 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
         ("host", _canonical_host(m.group(0))) for m in IPV4_RE.finditer(remaining)
     )
     remaining = IPV4_RE.sub(" ", remaining)
+    for match in BARE_IPV6_RE.finditer(remaining):
+        try:
+            address = ipaddress.ip_address(match.group(1))
+        except ValueError:
+            continue
+        if address.version == 6:
+            found.append(("host", str(address)))
+    remaining = BARE_IPV6_RE.sub(" ", remaining)
     for match in DOMAIN_RE.finditer(remaining):
         domain = match.group(0).lower()
         tld = domain.rsplit(".", 1)[-1]

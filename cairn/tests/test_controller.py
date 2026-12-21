@@ -407,6 +407,12 @@ def test_origin_entities_ignore_filename_like_host_port_tokens() -> None:
     assert origin_entities("Do not treat config.yaml:8080 or notes.md:443 as services") == []
 
 
+def test_origin_entities_parse_bare_ipv6_hosts() -> None:
+    assert origin_entities("Assess 2001:0DB8::0002 and 12:30:45") == [
+        ("host", "2001:db8::2")
+    ]
+
+
 def test_origin_entities() -> None:
     origin = (
         "Assess 10.0.0.0/24, https://app.example.com/login?next=/home#top. and 192.168.1.10; "
