@@ -145,6 +145,11 @@ def upsert_entity(
         The stored entity and whether it was newly created.
     """
     now = utcnow()
+    raw_incoming_module = body.attributes.get("module") if isinstance(body.attributes, dict) else None
+    clear_module = isinstance(body.attributes, dict) and "module" in body.attributes and (
+        raw_incoming_module is None
+        or (isinstance(raw_incoming_module, str) and not raw_incoming_module.strip())
+    )
     incoming_attributes = _normalize_surface_attributes(body.attributes)
     entity_name = body.name.strip()
     if body.entity_type == "domain":
@@ -228,6 +233,8 @@ def upsert_entity(
             merged[key] = sorted({str(item) for item in [*merged[key], *value] if str(item).strip()})
         else:
             merged[key] = value
+    if clear_module:
+        merged.pop("module", None)
     confidence = max(float(row["confidence"]), float(body.confidence))
     conn.execute(
         "UPDATE entities SET attributes = ?, confidence = ?,"

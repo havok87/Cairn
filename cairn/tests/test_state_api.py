@@ -222,6 +222,30 @@ def test_upsert_endpoint_trims_module_attribute(client: TestClient, project_id: 
     assert any(e["entity_type"] == "module" and e["name"] == "billing" for e in state["entities"])
 
 
+def test_upsert_endpoint_clears_module_and_removes_relation(client: TestClient, project_id: str) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/billing",
+        attributes={"module": "billing"},
+    )["entity"]
+    cleared = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/billing",
+        attributes={"module": "  "},
+    )["entity"]
+    assert cleared["id"] == endpoint["id"]
+    assert "module" not in cleared["attributes"]
+    state = client.get(f"/projects/{project_id}/state").json()
+    assert not [
+        r for r in state["relations"]
+        if r["from_entity_id"] == endpoint["id"] and r["relation_type"] == "belongs_to"
+    ]
+
+
 def test_upsert_endpoint_with_module_creates_module_relation(
     client: TestClient, project_id: str
 ) -> None:
