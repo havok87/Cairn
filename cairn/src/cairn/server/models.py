@@ -104,7 +104,7 @@ class CreateProjectRequest(BaseModel):
         unique: list[CreateHintInline] = []
         seen: set[tuple[str, str]] = set()
         for hint in value:
-            key = (hint.content, hint.creator)
+            key = (hint.content.casefold(), hint.creator)
             if key in seen:
                 continue
             seen.add(key)

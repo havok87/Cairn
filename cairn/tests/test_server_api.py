@@ -84,6 +84,7 @@ def test_create_project_deduplicates_inline_hints(client: TestClient) -> None:
             "hints": [
                 {"content": "check login", "creator": "human"},
                 {"content": " check login ", "creator": "human"},
+                {"content": "CHECK LOGIN", "creator": "human"},
                 {"content": "check login", "creator": "other"},
             ],
         },
