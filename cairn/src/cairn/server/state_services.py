@@ -93,6 +93,22 @@ def _merge_header_map(existing: dict[str, Any], incoming: dict[str, Any]) -> dic
     return merged
 
 
+def _coerce_header_map(value: Any) -> dict[str, Any] | None:
+    if isinstance(value, dict):
+        return _merge_header_map({}, value)
+    if isinstance(value, list):
+        parsed_headers: dict[str, Any] = {}
+        for header_item in value:
+            if not isinstance(header_item, str) or ":" not in header_item:
+                continue
+            header_name, header_value = header_item.split(":", 1)
+            header_name = header_name.strip()
+            if header_name:
+                parsed_headers[header_name] = header_value.strip()
+        return _merge_header_map({}, parsed_headers)
+    return None
+
+
 KNOWN_ATTRIBUTE_KEYS = frozenset({
     "methods", "params", "module", "headers", "response_headers",
     "content_type", "content-type", "mime_type", "mime-type",
@@ -135,25 +151,17 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             else:
                 normalized.pop(attr_key, None)
     for header_field in ("headers", "response_headers"):
-        header_map = normalized.get(header_field)
-        if isinstance(header_map, list):
-            parsed_headers: dict[str, Any] = {}
-            for header_item in header_map:
-                if not isinstance(header_item, str) or ":" not in header_item:
-                    continue
-                header_name, header_value = header_item.split(":", 1)
-                header_name = header_name.strip()
-                if not header_name:
-                    continue
-                for existing_name in list(parsed_headers):
-                    if existing_name.lower() == header_name.lower():
-                        parsed_headers.pop(existing_name)
-                parsed_headers[header_name] = header_value.strip()
-            if parsed_headers:
-                header_map = parsed_headers
-                normalized[header_field] = header_map
-        if isinstance(header_map, dict):
-            normalized[header_field] = _merge_header_map({}, header_map)
+        coerced = _coerce_header_map(normalized.get(header_field))
+        if coerced is not None:
+            normalized[header_field] = coerced
+    response_map = normalized.get("response")
+    if isinstance(response_map, dict):
+        cleaned_response = dict(response_map)
+        for header_field in ("headers", "response_headers"):
+            coerced = _coerce_header_map(cleaned_response.get(header_field))
+            if coerced is not None:
+                cleaned_response[header_field] = coerced
+        normalized["response"] = cleaned_response
     verified = normalized.get("verified")
     if isinstance(verified, str):
         lowered = verified.strip().lower()

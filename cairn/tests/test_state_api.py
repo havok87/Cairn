@@ -422,7 +422,7 @@ def test_upsert_entity_merges_nested_response_headers(client: TestClient, projec
         attributes={
             "response": {
                 "status": 200,
-                "headers": {"Content-Type": "text/html", "X-A": "1"},
+                "headers": {" Content-Type ": " text/html ", "X-A": "1"},
             }
         },
     )
@@ -434,7 +434,7 @@ def test_upsert_entity_merges_nested_response_headers(client: TestClient, projec
         attributes={
             "response": {
                 "status": 304,
-                "headers": {"content-type": "application/json"},
+                "headers": {"content-type": " application/json "},
             }
         },
     )["entity"]
