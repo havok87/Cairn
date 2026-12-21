@@ -318,11 +318,21 @@ class InventoryEndpoint(BaseModel):
     module: str | None = None
     attributes: dict[str, Any] = Field(default_factory=dict)
 
+    @field_validator("url", mode="before")
+    @classmethod
+    def trim_url(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
+
 
 class InventoryCredential(BaseModel):
     name: str = Field(min_length=1)
     role: str | None = None
     attributes: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def trim_name(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
 
 
 class ImportInventoryRequest(BaseModel):

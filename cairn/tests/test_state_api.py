@@ -658,6 +658,19 @@ def test_coverage_cells_scoped_by_method_and_parameter(client: TestClient, proje
     assert by_scope == {("GET", "q"): "not_vulnerable", ("POST", "filter"): "untested"}
 
 
+def test_inventory_rejects_blank_endpoint_url_and_credential_name(client: TestClient, project_id: str) -> None:
+    endpoint = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={"endpoints": [{"url": "   "}]},
+    )
+    assert endpoint.status_code == 422
+    credential = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={"credentials": [{"name": "   "}]},
+    )
+    assert credential.status_code == 422
+
+
 def test_import_inventory_limits_static_asset_coverage(client: TestClient, project_id: str) -> None:
     response = client.post(
         f"/projects/{project_id}/state/inventory",
