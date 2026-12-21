@@ -213,6 +213,8 @@ def upsert_entity(
             pass
     elif body.entity_type == "host":
         entity_name = entity_name.lower().rstrip(".") or entity_name.lower()
+        if entity_name.startswith("[") and entity_name.endswith("]") and ":" in entity_name:
+            entity_name = entity_name[1:-1]
     elif body.entity_type == "service":
         import re
 

@@ -99,6 +99,15 @@ def test_upsert_entity_canonicalizes_host_names(client: TestClient, project_id: 
     )
     assert duplicate["created"] is False
     assert duplicate["entity"]["id"] == host["id"]
+    ipv6 = _entity(
+        client, project_id, entity_type="host", name="[2001:DB8::1]"
+    )["entity"]
+    assert ipv6["name"] == "2001:db8::1"
+    plain_ipv6 = _entity(
+        client, project_id, entity_type="host", name="2001:db8::1"
+    )
+    assert plain_ipv6["created"] is False
+    assert plain_ipv6["entity"]["id"] == ipv6["id"]
 
 
 def test_upsert_entity_creates_then_merges_attributes(client: TestClient, project_id: str) -> None:
