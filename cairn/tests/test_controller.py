@@ -150,6 +150,7 @@ def test_static_asset_detection_uses_declared_content_type() -> None:
         "https://app.test/asset", {"content_type": "application/manifest+json"}
     )
     assert is_static_asset("https://app.test/downloads/archive.tar.gz")
+    assert is_static_asset("https://app.test/media/clip.webm")
     assert is_static_asset(
         "https://app.test/asset",
         {"response": {"headers": {"content-type": "text/css"}}},
