@@ -661,6 +661,7 @@ def import_inventory(
             attrs["role"] = cred.role
         ent = _add("credential", cred.name.strip(), attrs)
         if ent.id in cred_entities:
+            cred_entities[ent.id] = ent
             continue
         cred_entities[ent.id] = ent
         cells_to_seed.extend(SeedCoverageItem.model_validate(c) for c in coverage_seed(ent.id, "credential", 1.0))
