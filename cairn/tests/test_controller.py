@@ -362,6 +362,9 @@ def test_normalize_endpoint_url_lowercases_scheme_and_host_preserves_path() -> N
     assert normalize_endpoint_url("**https://app.example.com/Path**") == (
         "https://app.example.com/Path"
     )
+    assert normalize_endpoint_url("https://*.example.com/Path") == (
+        "https://*.example.com/Path"
+    )
 
 
 def test_origin_entities_strip_markdown_backticks_around_urls() -> None:
