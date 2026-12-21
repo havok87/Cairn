@@ -105,11 +105,25 @@ def normalize_endpoint_url(url: str) -> str:
         hostport = hostport.lower()
         if not at:
             userinfo, hostport = "", hostport
-        hostport = hostport.rstrip(".")
-        if scheme == "http" and hostport.endswith(":80"):
-            hostport = hostport[:-3]
-        elif scheme == "https" and hostport.endswith(":443"):
-            hostport = hostport[:-4]
+        if hostport.startswith("[") and "]" in hostport:
+            bracket_end = hostport.index("]")
+            host = hostport[: bracket_end + 1]
+            suffix = hostport[bracket_end + 1 :]
+            if suffix in (":80", ":443"):
+                port = suffix[1:]
+                if (scheme == "http" and port == "80") or (scheme == "https" and port == "443"):
+                    suffix = ""
+            hostport = host + suffix
+        else:
+            host, sep, port = hostport.rpartition(":")
+            if sep and port.isdigit():
+                host = host.rstrip(".")
+                if (scheme == "http" and port == "80") or (scheme == "https" and port == "443"):
+                    hostport = host
+                else:
+                    hostport = f"{host}:{port}"
+            else:
+                hostport = hostport.rstrip(".")
         authority = f"{userinfo}@{hostport}" if at else hostport
         clean = f"{scheme}://{authority}{slash}{path}"
     return clean
