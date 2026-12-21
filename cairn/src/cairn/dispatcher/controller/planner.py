@@ -318,6 +318,8 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
     remaining = BRACKETED_IPV6_RE.sub(" ", remaining)
     for match in HOST_PORT_RE.finditer(remaining):
         host = _canonical_host(match.group(1))
+        if not IPV4_RE.fullmatch(host) and host.rsplit(".", 1)[-1] in NON_DOMAIN_EXTENSIONS:
+            continue
         port = int(match.group(2))
         if 1 <= port <= 65535:
             found.append(("service", f"{host}:{port}/tcp"))
@@ -367,6 +369,8 @@ def origin_relations(
     remaining = BRACKETED_IPV6_RE.sub(" ", remaining)
     for match in HOST_PORT_RE.finditer(remaining):
         host = _canonical_host(match.group(1))
+        if not IPV4_RE.fullmatch(host) and host.rsplit(".", 1)[-1] in NON_DOMAIN_EXTENSIONS:
+            continue
         port = int(match.group(2))
         if not 1 <= port <= 65535:
             continue

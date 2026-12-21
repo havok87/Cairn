@@ -403,6 +403,10 @@ def test_origin_entities_parse_ipv6_cidr_networks() -> None:
     ]
 
 
+def test_origin_entities_ignore_filename_like_host_port_tokens() -> None:
+    assert origin_entities("Do not treat config.yaml:8080 or notes.md:443 as services") == []
+
+
 def test_origin_entities() -> None:
     origin = (
         "Assess 10.0.0.0/24, https://app.example.com/login?next=/home#top. and 192.168.1.10; "
