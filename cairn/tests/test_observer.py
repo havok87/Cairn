@@ -76,6 +76,32 @@ def test_extractor_trims_module_and_credential_metadata() -> None:
     }
 
 
+def test_extracted_duplicate_entities_merge_response_headers() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/a",
+                    "attributes": {"headers": {"Content-Type": "text/html", "X-A": "1"}},
+                },
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/a",
+                    "attributes": {"headers": {"content-type": "application/json"}},
+                },
+            ],
+        )
+    )
+    report = detect_innovations(obs, _state())
+    [innovation] = [i for i in report.innovations if i.kind == "new_entity"]
+    assert innovation.details["attributes"]["headers"] == {
+        "X-A": "1",
+        "content-type": "application/json",
+    }
+
+
 def test_relative_endpoint_query_params_are_normalized() -> None:
     obs = extract_observation(
         json.dumps(

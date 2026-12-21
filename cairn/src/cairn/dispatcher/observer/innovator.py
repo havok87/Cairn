@@ -107,6 +107,19 @@ def _detect_entities(
                             if str(item).strip()
                         }
                     )
+                elif (
+                    attr_key in ("headers", "response_headers")
+                    and isinstance(attr_value, dict)
+                    and isinstance(existing.attributes.get(attr_key), dict)
+                ):
+                    merged_headers = dict(existing.attributes[attr_key])
+                    for header_name, header_value in attr_value.items():
+                        lowered = str(header_name).lower()
+                        for existing_name in list(merged_headers):
+                            if str(existing_name).lower() == lowered:
+                                merged_headers.pop(existing_name)
+                        merged_headers[header_name] = header_value
+                    existing.attributes[attr_key] = merged_headers
                 else:
                     existing.attributes[attr_key] = attr_value
             existing.confidence = max(existing.confidence, entity.confidence)
