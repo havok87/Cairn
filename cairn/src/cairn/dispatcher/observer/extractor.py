@@ -60,6 +60,13 @@ def _content_type_values(
             continue
         if depth < 2 and lowered in nested_keys and isinstance(value, dict):
             candidates.extend(_content_type_values(value, depth=depth + 1))
+        elif depth < 2 and lowered in nested_keys and isinstance(value, list):
+            for item in value:
+                if not isinstance(item, str) or ":" not in item:
+                    continue
+                header_name, header_value = item.split(":", 1)
+                if header_name.strip().lower() in content_type_keys:
+                    candidates.append(header_value.strip())
     return candidates
 
 
@@ -256,6 +263,19 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
         attributes = {}
     else:
         attributes = dict(attributes)
+    for header_field in ("headers", "response_headers"):
+        raw_headers = attributes.get(header_field)
+        if isinstance(raw_headers, list):
+            parsed_headers: dict[str, str] = {}
+            for item in raw_headers:
+                if not isinstance(item, str) or ":" not in item:
+                    continue
+                header_name, header_value = item.split(":", 1)
+                header_name = header_name.strip()
+                if header_name:
+                    parsed_headers[header_name] = header_value.strip()
+            if parsed_headers:
+                attributes[header_field] = parsed_headers
     for attr_key, attr_value in list(attributes.items()):
         if str(attr_key).lower() in ("content_type", "content-type", "mime_type", "mime-type") and isinstance(attr_value, str):
             stripped = attr_value.strip()

@@ -107,6 +107,18 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
                 normalized[attr_key] = stripped
     for header_field in ("headers", "response_headers"):
         header_map = normalized.get(header_field)
+        if isinstance(header_map, list):
+            parsed_headers: dict[str, Any] = {}
+            for item in header_map:
+                if not isinstance(item, str) or ":" not in item:
+                    continue
+                header_name, header_value = item.split(":", 1)
+                header_name = header_name.strip()
+                if header_name:
+                    parsed_headers[header_name] = header_value.strip()
+            if parsed_headers:
+                header_map = parsed_headers
+                normalized[header_field] = header_map
         if isinstance(header_map, dict):
             deduped: dict[str, Any] = {}
             for header_name, header_value in header_map.items():
