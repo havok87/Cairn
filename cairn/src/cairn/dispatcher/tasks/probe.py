@@ -102,15 +102,11 @@ def _execute(probe: _Probe) -> str:
             _abandon(probe, retry=True, summary="worker unhealthy")
             return "unhealthy"
 
-    state = probe.client.get_system_state(probe.project_id)
     probe_hints: list[str] = []
-    try:
-        project = probe.client.get_project(probe.project_id)
-        probe_hints.extend(hint.content for hint in project.hints)
-    except Exception:
-        LOG.exception("probe failed to load project hints project=%s", probe.project_id)
+    state = None
     try:
         dashboard = probe.client.get_dashboard(probe.project_id, observations=10)
+        state = dashboard.state
         for observation in dashboard.recent_observations:
             if not isinstance(observation.structured, dict):
                 continue
@@ -118,7 +114,14 @@ def _execute(probe: _Probe) -> str:
             if isinstance(follow_ups, list):
                 probe_hints.extend(item for item in follow_ups if isinstance(item, str) and item.strip())
     except Exception:
-        LOG.debug("probe failed to load follow-up hints project=%s", probe.project_id)
+        LOG.debug("probe failed to load dashboard context project=%s", probe.project_id)
+    if state is None:
+        state = probe.client.get_system_state(probe.project_id)
+    try:
+        project = probe.client.get_project(probe.project_id)
+        probe_hints.extend(hint.content for hint in project.hints)
+    except Exception:
+        LOG.exception("probe failed to load project hints project=%s", probe.project_id)
     replacements = probe_prompt_replacements(
         probe.command.target,
         probe.command.technique,
