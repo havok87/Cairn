@@ -44,6 +44,8 @@ def probe_prompt_replacements(
     http_method: str = "",
     parameter: str = "",
     hints: list[str] | None = None,
+    origin: str = "",
+    goal: str = "",
 ) -> dict[str, str]:
     """Prompt context for one probe: target, scope, neighbours, credentials, and prior coverage."""
     neighbour_ids: dict[str, str] = {}
@@ -102,6 +104,8 @@ def probe_prompt_replacements(
                 "http_method": http_method,
                 "parameter": parameter,
             },
+            "origin": origin,
+            "goal": goal,
             "hints": [item for item in (hints or []) if isinstance(item, str) and item.strip()],
             "known_credentials": credentials,
             "related_entities": neighbours,

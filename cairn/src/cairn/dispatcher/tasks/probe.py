@@ -117,9 +117,14 @@ def _execute(probe: _Probe) -> str:
         LOG.debug("probe failed to load dashboard context project=%s", probe.project_id)
     if state is None:
         state = probe.client.get_system_state(probe.project_id)
+    origin = ""
+    goal = ""
     try:
         project = probe.client.get_project(probe.project_id)
         probe_hints.extend(hint.content for hint in project.hints)
+        facts = {fact.id: fact.description for fact in project.facts}
+        origin = facts.get("origin", "")
+        goal = facts.get("goal", "")
     except Exception:
         LOG.exception("probe failed to load project hints project=%s", probe.project_id)
     replacements = probe_prompt_replacements(
@@ -131,6 +136,8 @@ def _execute(probe: _Probe) -> str:
         http_method=probe.command.http_method,
         parameter=probe.command.parameter,
         hints=list(dict.fromkeys(probe_hints)),
+        origin=origin,
+        goal=goal,
     )
     prompt = render_prompt(load_prompt(probe.config.runtime.prompt_group, "probe.md"), replacements)
     execute = probe.driver.build_execute(probe.worker, prompt, probe.driver.prepare_session())
