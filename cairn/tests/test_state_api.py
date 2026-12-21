@@ -533,7 +533,7 @@ def test_upsert_entity_normalizes_case_variant_response_map(client: TestClient, 
         attributes={
             "Response": {
                 "status": 200,
-                "headers": {" Content-Type ": " text/html "},
+                "Headers": {" Content-Type ": " text/html "},
             }
         },
     )["entity"]

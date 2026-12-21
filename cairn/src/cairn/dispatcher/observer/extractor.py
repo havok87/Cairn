@@ -352,6 +352,11 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     response_map = attributes.get("response")
     if isinstance(response_map, dict):
         cleaned_response = dict(response_map)
+        for response_key in list(cleaned_response):
+            lowered_key = str(response_key).strip().lower()
+            if lowered_key in ("headers", "response_headers") and response_key != lowered_key:
+                value = cleaned_response.pop(response_key)
+                cleaned_response.setdefault(lowered_key, value)
         for header_field in ("headers", "response_headers"):
             raw_headers = cleaned_response.get(header_field)
             if isinstance(raw_headers, list):
