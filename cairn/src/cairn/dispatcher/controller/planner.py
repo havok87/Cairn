@@ -78,6 +78,37 @@ class ProbeCommand:
         return f"[probe {self.technique}{suffix}] {self.target.entity_type} {self.target.name}"
 
 
+def _endpoint_hosts(endpoints: list[Entity]) -> set[tuple[str, int | None]]:
+    hosts: set[tuple[str, int | None]] = set()
+    for entity in endpoints:
+        if entity.entity_type != "endpoint" or "://" not in entity.name:
+            continue
+        try:
+            parsed = urlsplit(entity.name)
+            hostname = (parsed.hostname or "").lower()
+            port = parsed.port
+        except ValueError:
+            continue
+        if not hostname:
+            continue
+        if port is None:
+            port = 443 if parsed.scheme.lower() == "https" else 80
+        hosts.add((hostname, port))
+    return hosts
+
+
+def _service_is_covered(service_name: str, endpoint_hosts: set[tuple[str, int | None]]) -> bool:
+    target = service_name.split("/", 1)[0].strip().lower()
+    if ":" not in target:
+        return False
+    host, _, raw_port = target.rpartition(":")
+    try:
+        port = int(raw_port)
+    except ValueError:
+        return False
+    return (host, port) in endpoint_hosts
+
+
 def plan_probes(
     gaps: list[CoverageCell],
     entities: list[Entity],
@@ -122,6 +153,7 @@ def plan_probes(
             attempted_by_technique[cell.technique] = attempted_by_technique.get(cell.technique, 0) + 1
             attempted_by_target[cell.target_entity_id] = attempted_by_target.get(cell.target_entity_id, 0) + 1
     has_credentials = any(entity.entity_type == "credential" for entity in entities)
+    endpoint_hosts = _endpoint_hosts(entities)
     hint_text = "\n".join(hints).lower()
     commands: list[ProbeCommand] = []
     for cell in gaps:
@@ -130,6 +162,12 @@ def plan_probes(
         if entity is None or key in in_flight:
             continue
         if not in_scope(policy, entity.name) or not technique_allowed(policy, cell.technique):
+            continue
+        if (
+            entity.entity_type == "service"
+            and cell.technique == "web/content_discovery"
+            and _service_is_covered(entity.name, endpoint_hosts)
+        ):
             continue
         score = cell.priority * technique_weight(policy, cell.technique)
         score *= _hint_boost(hint_text, entity, cell.technique)

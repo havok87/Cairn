@@ -162,6 +162,24 @@ def test_plan_deprioritizes_static_asset_targets() -> None:
     assert commands[0].target.id == "e002"
 
 
+def test_plan_skips_service_content_discovery_when_endpoint_covers_host_port() -> None:
+    entities = [
+        _entity("e001", "service", "10.0.0.5:80/tcp"),
+        _entity("e002", "endpoint", "http://10.0.0.5/"),
+        _entity("e003", "service", "10.0.0.6:443/tcp"),
+    ]
+    gaps = [
+        _scoped_cell("e001", "web/content_discovery", priority=0.7),
+        _scoped_cell("e002", "web/sqli", priority=0.6),
+        _scoped_cell("e003", "web/content_discovery", priority=0.7),
+    ]
+    commands = plan_probes(gaps, entities, EngagementPolicy(), [], set(), 9)
+    assert [(c.target.id, c.technique) for c in commands] == [
+        ("e003", "web/content_discovery"),
+        ("e002", "web/sqli"),
+    ]
+
+
 def test_unknown_technique_gets_generic_guidance() -> None:
     [command] = plan_probes([_cell("e001", "custom/thing")], ENTITIES, EngagementPolicy(), [], set(), 1)
     assert command.guidance == "Apply custom/thing to the target."
