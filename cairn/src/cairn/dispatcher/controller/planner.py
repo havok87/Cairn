@@ -250,6 +250,14 @@ def _guidance(technique: str) -> str:
     return known.guidance
 
 
+def _canonical_host(host: str) -> str:
+    cleaned = host.lower().strip("[]")
+    try:
+        return str(ipaddress.ip_address(cleaned))
+    except ValueError:
+        return cleaned
+
+
 def _service_name(host: str, port: int) -> str:
     host = host.lower()
     try:
@@ -299,21 +307,23 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
             found.append(("service", _service_name(parsed.hostname, port)))
     remaining = URL_RE.sub(" ", remaining)
     for match in IPV6_SERVICE_RE.finditer(remaining):
-        host = match.group(1).lower()
+        host = _canonical_host(match.group(1))
         port = int(match.group(2))
         if 1 <= port <= 65535:
             found.append(("service", _service_name(host, port)))
             found.append(("host", host))
     remaining = IPV6_SERVICE_RE.sub(" ", remaining)
     for match in BRACKETED_IPV6_RE.finditer(remaining):
-        found.append(("host", match.group(1).lower()))
+        found.append(("host", _canonical_host(match.group(1))))
     remaining = BRACKETED_IPV6_RE.sub(" ", remaining)
     for match in HOST_PORT_RE.finditer(remaining):
-        host = match.group(1).lower()
+        host = _canonical_host(match.group(1))
         port = int(match.group(2))
         if 1 <= port <= 65535:
             found.append(("service", f"{host}:{port}/tcp"))
-    found.extend(("host", m.group(0)) for m in IPV4_RE.finditer(remaining))
+    found.extend(
+        ("host", _canonical_host(m.group(0))) for m in IPV4_RE.finditer(remaining)
+    )
     remaining = IPV4_RE.sub(" ", remaining)
     for match in DOMAIN_RE.finditer(remaining):
         domain = match.group(0).lower()
@@ -346,7 +356,7 @@ def origin_relations(
             relations.append((("endpoint", target_name), ("service", service), "served_by"))
     remaining = URL_RE.sub(" ", remaining)
     for match in IPV6_SERVICE_RE.finditer(remaining):
-        host = match.group(1).lower()
+        host = _canonical_host(match.group(1))
         port = int(match.group(2))
         if not 1 <= port <= 65535:
             continue
@@ -356,7 +366,7 @@ def origin_relations(
     remaining = IPV6_SERVICE_RE.sub(" ", remaining)
     remaining = BRACKETED_IPV6_RE.sub(" ", remaining)
     for match in HOST_PORT_RE.finditer(remaining):
-        host = match.group(1).lower()
+        host = _canonical_host(match.group(1))
         port = int(match.group(2))
         if not 1 <= port <= 65535:
             continue

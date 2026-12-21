@@ -470,7 +470,7 @@ def test_origin_entities_brackets_ipv6_service_hosts() -> None:
 
 
 def test_origin_entities_and_relations_parse_bracketed_ipv6_services() -> None:
-    origin = "Assess [2001:db8::1]:8443 and [2001:db8::2]"
+    origin = "Assess [2001:0DB8::0001]:8443 and [2001:0DB8::0002]"
     assert origin_entities(origin) == [
         ("service", "[2001:db8::1]:8443/tcp"),
         ("host", "2001:db8::1"),
