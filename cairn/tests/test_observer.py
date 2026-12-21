@@ -379,6 +379,28 @@ def test_repeat_negative_is_noise() -> None:
     assert report.innovations == [] and report.suppressed == []
 
 
+def test_duplicate_technique_results_in_one_observation_are_suppressed() -> None:
+    raw = _wrapped(
+        description="d",
+        entities=[{"type": "endpoint", "name": "https://app.test/a"}],
+        techniques_applied=[
+            {
+                "target": {"type": "endpoint", "name": "https://app.test/a"},
+                "technique": "web/sqli",
+                "result": "not_vulnerable",
+            },
+            {
+                "target": {"type": "endpoint", "name": "https://app.test/a"},
+                "technique": "web/sqli",
+                "result": "not_vulnerable",
+            },
+        ],
+    )
+    report = detect_innovations(extract_observation(raw), _state())
+    coverage = [i for i in report.innovations if i.entity_key == ("endpoint", "https://app.test/a") and i.kind != "new_entity"]
+    assert len(coverage) == 1
+
+
 def test_technique_without_target_uses_default_target() -> None:
     state = _state([_entity("e001", "endpoint", "/a")], [_cell("e001", "web/sqli", "testing")])
     [innovation] = detect_innovations(_technique_obs("not_vulnerable"), state, default_target_id="e001").innovations

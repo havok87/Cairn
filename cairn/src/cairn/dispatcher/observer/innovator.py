@@ -59,7 +59,7 @@ def detect_innovations(
     observed_keys = _detect_entities(extracted.entities, ids_by_key, attributes_by_key, report)
     known_keys = set(ids_by_key) | observed_keys
     _detect_relations(extracted.relations, state, ids_by_key, known_keys, report)
-    status_by_cell = {
+    status_by_cell: dict[tuple[object, str, str, str, str], str] = {
         (c.target_entity_id, c.technique, c.identity_id, c.http_method, c.parameter): c.status
         for c in state.coverage
     }
@@ -195,14 +195,13 @@ def _detect_coverage(
     identity_id: str,
     http_method: str,
     parameter: str,
-    status_by_cell: dict[tuple[str, str, str, str, str], str],
+    status_by_cell: dict[tuple[object, str, str, str, str], str],
     report: InnovationReport,
 ) -> None:
     key, entity_id = target
-    previous = (
-        status_by_cell.get((entity_id, result.technique, identity_id, http_method, parameter))
-        if entity_id
-        else None
+    cell_target: object = entity_id if entity_id else key
+    previous = status_by_cell.get(
+        (cell_target, result.technique, identity_id, http_method, parameter)
     )
     scope_parts = [identity_id]
     if http_method:
@@ -233,4 +232,7 @@ def _detect_coverage(
                 "details": result.details,
             },
         )
+    )
+    status_by_cell[(cell_target, result.technique, identity_id, http_method, parameter)] = (
+        result.result
     )
