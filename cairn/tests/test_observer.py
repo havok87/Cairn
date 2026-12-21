@@ -112,6 +112,24 @@ def test_extractor_normalizes_wrapped_endpoint_url_without_query() -> None:
     assert obs.entities[0].name == "https://app.example.com/Path"
 
 
+def test_extractor_header_lists_deduplicate_header_names_case_insensitively() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/h",
+                    "attributes": {
+                        "headers": ["Content-Type: text/html", "content-type: application/json"]
+                    },
+                }
+            ],
+        )
+    )
+    assert obs.entities[0].attributes["headers"] == {"content-type": "application/json"}
+
+
 def test_relative_endpoint_query_params_are_normalized() -> None:
     obs = extract_observation(
         json.dumps(

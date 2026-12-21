@@ -109,13 +109,17 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
         header_map = normalized.get(header_field)
         if isinstance(header_map, list):
             parsed_headers: dict[str, Any] = {}
-            for item in header_map:
-                if not isinstance(item, str) or ":" not in item:
+            for header_item in header_map:
+                if not isinstance(header_item, str) or ":" not in header_item:
                     continue
-                header_name, header_value = item.split(":", 1)
+                header_name, header_value = header_item.split(":", 1)
                 header_name = header_name.strip()
-                if header_name:
-                    parsed_headers[header_name] = header_value.strip()
+                if not header_name:
+                    continue
+                for existing_name in list(parsed_headers):
+                    if existing_name.lower() == header_name.lower():
+                        parsed_headers.pop(existing_name)
+                parsed_headers[header_name] = header_value.strip()
             if parsed_headers:
                 header_map = parsed_headers
                 normalized[header_field] = header_map

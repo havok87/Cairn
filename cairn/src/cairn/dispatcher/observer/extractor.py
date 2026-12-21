@@ -290,13 +290,17 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
         raw_headers = attributes.get(header_field)
         if isinstance(raw_headers, list):
             parsed_headers: dict[str, str] = {}
-            for item in raw_headers:
-                if not isinstance(item, str) or ":" not in item:
+            for header_item in raw_headers:
+                if not isinstance(header_item, str) or ":" not in header_item:
                     continue
-                header_name, header_value = item.split(":", 1)
+                header_name, header_value = header_item.split(":", 1)
                 header_name = header_name.strip()
-                if header_name:
-                    parsed_headers[header_name] = header_value.strip()
+                if not header_name:
+                    continue
+                for existing_name in list(parsed_headers):
+                    if existing_name.lower() == header_name.lower():
+                        parsed_headers.pop(existing_name)
+                parsed_headers[header_name] = header_value.strip()
             if parsed_headers:
                 attributes[header_field] = parsed_headers
     for attr_key, attr_value in list(attributes.items()):
