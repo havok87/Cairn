@@ -54,7 +54,7 @@ def _content_type_values(
     nested_keys = ("headers", "response_headers", "response")
     candidates: list[object] = []
     for key, value in attributes.items():
-        lowered = str(key).lower()
+        lowered = str(key).strip().lower()
         if lowered in content_type_keys:
             candidates.append(value)
             continue

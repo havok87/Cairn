@@ -300,6 +300,17 @@ def test_upsert_entity_deduplicates_case_variant_headers_on_create(client: TestC
     assert entity["attributes"]["headers"] == {"content-type": "application/json"}
 
 
+def test_upsert_entity_trims_header_names_and_values(client: TestClient, project_id: str) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/headers-trim",
+        attributes={"headers": {" Content-Type ": "  text/css  "}},
+    )["entity"]
+    assert entity["attributes"]["headers"] == {"Content-Type": "text/css"}
+
+
 def test_upsert_entity_merges_response_header_maps(client: TestClient, project_id: str) -> None:
     _entity(
         client,

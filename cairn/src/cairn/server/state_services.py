@@ -110,11 +110,15 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
         if isinstance(header_map, dict):
             deduped: dict[str, Any] = {}
             for header_name, header_value in header_map.items():
-                lowered = str(header_name).lower()
+                clean_name = str(header_name).strip()
+                if not clean_name:
+                    continue
+                clean_value = header_value.strip() if isinstance(header_value, str) else header_value
+                lowered = clean_name.lower()
                 for existing_name in list(deduped):
                     if str(existing_name).lower() == lowered:
                         deduped.pop(existing_name)
-                deduped[header_name] = header_value
+                deduped[clean_name] = clean_value
             normalized[header_field] = deduped
     verified = normalized.get("verified")
     if isinstance(verified, str):
