@@ -464,7 +464,18 @@ def _resolve_identity_id(conn: sqlite3.Connection, project_id: str, identity_id:
         "SELECT id FROM entities WHERE project_id = ? AND entity_type = 'credential' AND name = ?",
         (project_id, identity_id),
     ).fetchone()
-    return credential["id"] if credential is not None else identity_id
+    if credential is not None:
+        return credential["id"]
+    username_matches = []
+    for row in conn.execute(
+        "SELECT id, attributes FROM entities WHERE project_id = ? AND entity_type = 'credential' ORDER BY length(id), id",
+        (project_id,),
+    ):
+        attributes = json.loads(row["attributes"] or "{}")
+        username = attributes.get("username") if isinstance(attributes, dict) else None
+        if isinstance(username, str) and username.strip() == identity_id:
+            username_matches.append(row["id"])
+    return username_matches[0] if len(username_matches) == 1 else identity_id
 
 
 def seed_coverage(

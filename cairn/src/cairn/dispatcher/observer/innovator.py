@@ -70,6 +70,21 @@ def detect_innovations(
     credential_ids_by_name = {
         e.name: e.id for e in state.entities if e.entity_type == "credential"
     }
+    credential_ids_by_username: dict[str, str] = {}
+    ambiguous_usernames: set[str] = set()
+    for entity in state.entities:
+        if entity.entity_type != "credential":
+            continue
+        username = entity.attributes.get("username")
+        if not isinstance(username, str) or not username.strip():
+            continue
+        key = username.strip()
+        if key in credential_ids_by_username:
+            ambiguous_usernames.add(key)
+        else:
+            credential_ids_by_username[key] = entity.id
+    for key in ambiguous_usernames:
+        credential_ids_by_username.pop(key, None)
 
     observed_keys = _detect_entities(extracted.entities, ids_by_key, attributes_by_key, report)
     known_keys = set(ids_by_key) | observed_keys
@@ -85,7 +100,10 @@ def detect_innovations(
             continue
         identity_id = result.identity_id or default_identity_id
         if identity_id != "anonymous" and identity_id not in entity_ids:
-            identity_id = credential_ids_by_name.get(identity_id, identity_id)
+            identity_id = credential_ids_by_name.get(
+                identity_id,
+                credential_ids_by_username.get(identity_id, identity_id),
+            )
         http_method = result.http_method if result.http_method is not None else default_http_method
         parameter = result.parameter if result.parameter is not None else default_parameter
         _detect_coverage(result, target, identity_id, http_method, parameter, status_by_cell, report)
