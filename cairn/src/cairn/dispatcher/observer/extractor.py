@@ -22,6 +22,7 @@ RESULT_ALIASES: dict[str, str] = {
 }
 TEXT_FALLBACK_CONFIDENCE = 0.5
 MAX_EXTRACTED_FOLLOW_UPS = 25
+MAX_EXTRACTED_FOLLOW_UP_CHARS = 1000
 IPV4_RE = re.compile(r"\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b")
 URL_RE = re.compile(r"\bhttps?://[^\s\"'<>)\]`]+", re.IGNORECASE)
 
@@ -189,6 +190,8 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         if not isinstance(item, str):
             continue
         follow_up = item.strip()
+        if len(follow_up) > MAX_EXTRACTED_FOLLOW_UP_CHARS:
+            follow_up = follow_up[: MAX_EXTRACTED_FOLLOW_UP_CHARS - 1].rstrip() + "\u2026"
         key = follow_up.casefold()
         if not follow_up or key in seen_follow_ups:
             continue

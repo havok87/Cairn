@@ -167,6 +167,15 @@ def test_extracted_follow_ups_are_deduplicated_and_capped() -> None:
     assert len(obs.follow_ups) == 25
 
 
+def test_extracted_follow_up_text_is_truncated() -> None:
+    obs = extract_observation(
+        _wrapped(description="d", entities=[], follow_up_suggestions=["x" * 2000])
+    )
+    assert len(obs.follow_ups) == 1
+    assert len(obs.follow_ups[0]) == 1000
+    assert obs.follow_ups[0].endswith("\u2026")
+
+
 def test_malformed_items_are_skipped_with_warnings() -> None:
     raw = json.dumps(
         {
