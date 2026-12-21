@@ -180,7 +180,7 @@ def plan_probes(
             score *= STATIC_ASSET_WEIGHT
         if (
             cell.technique == "web/content_discovery"
-            and entity.attributes.get("discovery_source") == "exploit"
+            and entity.attributes.get("discovery_source") in ("exploit", "finding")
         ):
             score *= EXPLOIT_ENDPOINT_DISCOVERY_WEIGHT
         if cell.identity_id != "anonymous":

@@ -203,6 +203,26 @@ def test_plan_deprioritizes_content_discovery_on_exploit_revealed_endpoints() ->
     assert commands[0].target.id == "e002"
 
 
+def test_plan_deprioritizes_content_discovery_on_finding_revealed_endpoints() -> None:
+    entities = [
+        Entity(
+            id="e001",
+            entity_type="endpoint",
+            name="https://app.test/console",
+            attributes={"discovery_source": "finding"},
+            created_at=NOW,
+            updated_at=NOW,
+        ),
+        _entity("e002", "endpoint", "https://app.test/api/users"),
+    ]
+    gaps = [
+        _scoped_cell("e001", "web/content_discovery", priority=0.6),
+        _scoped_cell("e002", "web/content_discovery", priority=0.6),
+    ]
+    commands = plan_probes(gaps, entities, EngagementPolicy(), [], set(), 2)
+    assert commands[0].target.id == "e002"
+
+
 def test_unknown_technique_gets_generic_guidance() -> None:
     [command] = plan_probes([_cell("e001", "custom/thing")], ENTITIES, EngagementPolicy(), [], set(), 1)
     assert command.guidance == "Apply custom/thing to the target."
