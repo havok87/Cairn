@@ -101,7 +101,7 @@ def _apply(
         entity_type, name = innovation.entity_key
         confidence = float(innovation.details["confidence"])
         attributes = dict(innovation.details["attributes"])
-        if innovation.kind == "new_entity" and entity_type == "endpoint" and from_finding:
+        if innovation.kind == "new_entity" and entity_type in ("endpoint", "service") and from_finding:
             attributes.setdefault("discovery_source", "exploit" if from_exploit else "finding")
         entity, created = client.upsert_entity(
             project_id,

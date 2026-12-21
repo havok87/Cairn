@@ -514,7 +514,10 @@ def test_only_new_endpoints_receive_finding_discovery_source(live_server) -> Non
 
     revealed = _wrapped(
         description="escalated endpoint",
-        entities=[{"type": "endpoint", "name": "https://app.test/admin"}],
+        entities=[
+            {"type": "endpoint", "name": "https://app.test/admin"},
+            {"type": "service", "name": "app.test:8443/tcp"},
+        ],
         techniques_applied=[
             {
                 "target": {"type": "endpoint", "name": "https://app.test/items"},
@@ -528,6 +531,8 @@ def test_only_new_endpoints_receive_finding_discovery_source(live_server) -> Non
     state = client.get_system_state(pid)
     admin = next(e for e in state.entities if e.name == "https://app.test/admin")
     assert admin.attributes["discovery_source"] == "exploit"
+    service = next(e for e in state.entities if e.name == "app.test:8443/tcp")
+    assert service.attributes["discovery_source"] == "exploit"
 
 
 def test_endpoint_methods_and_params_expand_surface_cells(live_server) -> None:
