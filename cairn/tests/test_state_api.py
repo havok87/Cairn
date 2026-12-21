@@ -408,7 +408,7 @@ def test_policy_lists_and_weight_keys_are_normalized(client: TestClient, project
     response = client.put(
         f"/projects/{project_id}/state/policy",
         json={
-            "scope": [" *ginandjuice.shop* ", " *ginandjuice.shop* ", " ", ""],
+            "scope": [" *ginandjuice.shop* ", " *GINANDJUICE.shop* ", " ", ""],
             "allowed_categories": [" WEB ", "", "web"],
             "blocked_techniques": [" Web/XSS ", "web/xss"],
             "weights": {" WEB ": 2.0, " ": 3.0},

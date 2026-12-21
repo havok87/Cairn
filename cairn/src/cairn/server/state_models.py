@@ -91,11 +91,18 @@ class EngagementPolicy(BaseModel):
     @classmethod
     def clean_policy_scope(cls, value: Any) -> Any:
         if isinstance(value, list):
-            return list(
-                dict.fromkeys(
-                    item.strip() for item in value if isinstance(item, str) and item.strip()
-                )
-            )
+            cleaned: list[str] = []
+            seen: set[str] = set()
+            for item in value:
+                if not isinstance(item, str):
+                    continue
+                pattern = item.strip()
+                key = pattern.casefold()
+                if not pattern or key in seen:
+                    continue
+                seen.add(key)
+                cleaned.append(pattern)
+            return cleaned
         return value
 
     @field_validator("blocked_techniques", mode="before")
