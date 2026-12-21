@@ -91,21 +91,37 @@ class EngagementPolicy(BaseModel):
     @classmethod
     def clean_policy_scope(cls, value: Any) -> Any:
         if isinstance(value, list):
-            return [item.strip() for item in value if isinstance(item, str) and item.strip()]
+            return list(
+                dict.fromkeys(
+                    item.strip() for item in value if isinstance(item, str) and item.strip()
+                )
+            )
         return value
 
     @field_validator("blocked_techniques", mode="before")
     @classmethod
     def clean_blocked_techniques(cls, value: Any) -> Any:
         if isinstance(value, list):
-            return [item.strip().lower() for item in value if isinstance(item, str) and item.strip()]
+            return list(
+                dict.fromkeys(
+                    item.strip().lower()
+                    for item in value
+                    if isinstance(item, str) and item.strip()
+                )
+            )
         return value
 
     @field_validator("allowed_categories", mode="before")
     @classmethod
     def clean_allowed_categories(cls, value: Any) -> Any:
         if isinstance(value, list):
-            return [item.strip().lower() for item in value if isinstance(item, str) and item.strip()]
+            return list(
+                dict.fromkeys(
+                    item.strip().lower()
+                    for item in value
+                    if isinstance(item, str) and item.strip()
+                )
+            )
         return value
 
     @field_validator("weights", mode="before")
