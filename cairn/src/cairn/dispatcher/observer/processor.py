@@ -103,6 +103,8 @@ def _apply(
         )
         ids_by_key[innovation.entity_key] = entity.id
         innovation.entity_id = entity.id
+        if entity_type == "endpoint":
+            _ensure_module_link(client, project_id, entity, fact_id)
         if created:
             result.new_entity_ids.append(entity.id)
             if entity_type == "endpoint":
@@ -194,3 +196,22 @@ def _apply(
         )
         if follow_ons:
             client.seed_coverage(project_id, follow_ons)
+
+
+def _ensure_module_link(client: CairnClient, project_id: str, endpoint, fact_id: str | None) -> None:
+    """Materialize an endpoint's declared module as a module entity + belongs_to relation."""
+    module_name = endpoint.attributes.get("module")
+    if not isinstance(module_name, str) or not module_name.strip():
+        return
+    module_entity, _ = client.upsert_entity(
+        project_id,
+        "module",
+        module_name.strip(),
+        {},
+        confidence=endpoint.confidence,
+        source_fact_id=fact_id,
+    )
+    try:
+        client.create_relation(project_id, endpoint.id, module_entity.id, "belongs_to")
+    except Exception:
+        LOG.exception("observer failed to link endpoint=%s to module=%s", endpoint.id, module_name)

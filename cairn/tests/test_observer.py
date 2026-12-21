@@ -259,6 +259,32 @@ def test_processor_updates_state_and_seeds_coverage(live_server) -> None:
     assert again.new_entity_ids == []
 
 
+def test_processor_materializes_endpoint_module_relation(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    raw = _wrapped(
+        description="found endpoint",
+        entities=[
+            {
+                "type": "endpoint",
+                "name": "https://app.test/api/users",
+                "attributes": {"methods": ["GET"], "module": "users"},
+            }
+        ],
+    )
+    process_worker_output(client, pid, "w1", raw, intent_id="i001", fact_id="f001")
+    state = client.get_system_state(pid)
+    by_key = {(e.entity_type, e.name): e for e in state.entities}
+    assert ("module", "users") in by_key
+    endpoint = by_key[("endpoint", "https://app.test/api/users")]
+    module = by_key[("module", "users")]
+    assert any(
+        r.from_entity_id == endpoint.id
+        and r.to_entity_id == module.id
+        and r.relation_type == "belongs_to"
+        for r in state.relations
+    )
+
+
 def test_observe_best_effort_logs_and_returns_none_on_failure(live_server, caplog) -> None:
     result = observe_best_effort(
         live_server.client, "proj_404", "w1", "text", intent_id=None, fact_id=None
