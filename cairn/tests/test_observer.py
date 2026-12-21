@@ -150,6 +150,19 @@ def test_extracted_duplicate_entities_merge_nested_response_headers() -> None:
     }
 
 
+def test_extractor_normalizes_wrapped_relative_endpoint_paths() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {"type": "endpoint", "name": " `/api/orders` "},
+                {"type": "endpoint", "name": "\"/api/orders\""},
+            ],
+        )
+    )
+    assert [e.name for e in obs.entities] == ["/api/orders", "/api/orders"]
+
+
 def test_extractor_normalizes_wrapped_endpoint_url_without_query() -> None:
     obs = extract_observation(
         _wrapped(
