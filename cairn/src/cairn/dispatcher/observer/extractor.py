@@ -25,7 +25,10 @@ MAX_EXTRACTED_FOLLOW_UPS = 25
 MAX_EXTRACTED_FOLLOW_UP_CHARS = 1000
 MAX_EXTRACTED_WARNINGS = 50
 IPV4_RE = re.compile(r"\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b")
-URL_RE = re.compile(r"\bhttps?://[^\s\"'<>)\]`]+", re.IGNORECASE)
+URL_RE = re.compile(
+    r"\bhttps?://(?:\[[0-9A-Fa-f:.]+\]|[^\s\"'<>)\]`]+)[^\s\"'<>)\]`]*",
+    re.IGNORECASE,
+)
 
 EntityKey = tuple[str, str]
 

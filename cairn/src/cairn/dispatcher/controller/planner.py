@@ -247,6 +247,13 @@ def _guidance(technique: str) -> str:
     return known.guidance
 
 
+def _service_name(host: str, port: int) -> str:
+    host = host.lower()
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    return f"{host}:{port}/tcp"
+
+
 def origin_entities(origin: str) -> list[tuple[str, str]]:
     """Entities a human named in the project origin, used to seed an empty System State."""
     found: list[tuple[str, str]] = []
@@ -272,7 +279,7 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
             parsed = None
             port = None
         if parsed is not None and parsed.hostname and port is not None and 1 <= port <= 65535:
-            found.append(("service", f"{parsed.hostname.lower()}:{port}/tcp"))
+            found.append(("service", _service_name(parsed.hostname, port)))
     remaining = URL_RE.sub(" ", remaining)
     for match in HOST_PORT_RE.finditer(remaining):
         host = match.group(1).lower()
@@ -308,7 +315,7 @@ def origin_relations(
             parsed = None
             port = None
         if parsed is not None and parsed.hostname and port is not None and 1 <= port <= 65535:
-            service = f"{parsed.hostname.lower()}:{port}/tcp"
+            service = _service_name(parsed.hostname, port)
             relations.append((("endpoint", target_name), ("service", service), "served_by"))
     remaining = URL_RE.sub(" ", remaining)
     for match in HOST_PORT_RE.finditer(remaining):

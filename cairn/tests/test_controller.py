@@ -432,6 +432,21 @@ def test_origin_relations_for_services_and_explicit_ports() -> None:
     ]
 
 
+def test_origin_entities_brackets_ipv6_service_hosts() -> None:
+    origin = "Check https://[2001:db8::1]:8443/login"
+    assert origin_entities(origin) == [
+        ("endpoint", "https://[2001:db8::1]:8443/login"),
+        ("service", "[2001:db8::1]:8443/tcp"),
+    ]
+    assert origin_relations(origin) == [
+        (
+            ("endpoint", "https://[2001:db8::1]:8443/login"),
+            ("service", "[2001:db8::1]:8443/tcp"),
+            "served_by",
+        )
+    ]
+
+
 def test_origin_endpoint_attributes_extracts_url_params() -> None:
     origin = (
         "Assess https://app.test/login?user=1&next=/home and "
