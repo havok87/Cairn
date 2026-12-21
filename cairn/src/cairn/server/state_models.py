@@ -181,6 +181,11 @@ class CreateRelationRequest(BaseModel):
     to_entity_id: str
     relation_type: str = Field(min_length=1)
 
+    @field_validator("relation_type", mode="before")
+    @classmethod
+    def normalize_relation_type(cls, value: Any) -> Any:
+        return value.strip().lower() if isinstance(value, str) else value
+
 
 class UpdateCoverageRequest(BaseModel):
     status: CoverageStatus

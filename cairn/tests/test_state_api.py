@@ -164,6 +164,21 @@ def test_upsert_endpoint_normalizes_url_query_params(client: TestClient, project
     assert second["entity"]["attributes"]["params"] == ["page", "q", "role"]
 
 
+
+def test_create_relation_normalizes_type(client: TestClient, project_id: str) -> None:
+    source = _entity(client, project_id, entity_type="endpoint", name="https://app.test/a")["entity"]
+    target = _entity(client, project_id, entity_type="service", name="app.test:443/tcp")["entity"]
+    response = client.post(
+        f"/projects/{project_id}/state/relations",
+        json={
+            "from_entity_id": source["id"],
+            "to_entity_id": target["id"],
+            "relation_type": " served_by ",
+        },
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["relation_type"] == "served_by"
+
 def test_upsert_endpoint_with_module_creates_module_relation(
     client: TestClient, project_id: str
 ) -> None:
