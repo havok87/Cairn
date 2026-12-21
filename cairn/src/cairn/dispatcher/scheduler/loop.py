@@ -596,7 +596,9 @@ class DispatcherLoop:
                 raw_follow_ups = obs.structured.get("follow_ups")
                 if isinstance(raw_follow_ups, list):
                     hints.extend(item for item in raw_follow_ups if isinstance(item, str) and item.strip())
-        all_commands = plan_probes(gaps, state.entities, policy.policy, hints, in_flight, len(gaps))
+        all_commands = plan_probes(
+            gaps, state.entities, policy.policy, hints, in_flight, len(gaps), coverage=state.coverage
+        )
         scoped_summary = policy_coverage_summary(state, policy.policy) if state.coverage else summary
         urgent_plannable = sum(1 for c in all_commands if c.technique.startswith("exploit/"))
         discovery_pending = sum(1 for c in all_commands if c.technique in DISCOVERY_TECHNIQUES)

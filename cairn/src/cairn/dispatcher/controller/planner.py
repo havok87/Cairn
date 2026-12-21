@@ -10,6 +10,8 @@ from cairn.dispatcher.observer.extractor import IPV4_RE, URL_RE, normalize_endpo
 from cairn.server.state_models import CoverageCell, EngagementPolicy, Entity
 
 HINT_BOOST = 1.5
+IDENTITY_SCOPE_WEIGHT = 0.5
+PENDING_ANONYMOUS_WEIGHT = 0.25
 CIDR_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}/\d{1,2}\b")
 DOMAIN_RE = re.compile(r"\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\b", re.IGNORECASE)
 NON_DOMAIN_EXTENSIONS = frozenset({
@@ -58,15 +60,27 @@ def plan_probes(
     hints: list[str],
     in_flight: set[ProbeKey],
     limit: int,
+    coverage: list[CoverageCell] | None = None,
 ) -> list[ProbeCommand]:
     """Rank untested coverage cells into probe commands.
 
     Score is the cell priority scaled by policy weight and boosted when a human hint mentions the
-    entity, the technique or its category. Cells outside scope, blocked by policy, scored zero or
-    already in flight are skipped.
+    entity, the technique or its category. With the full coverage map, a diminishing-returns
+    factor spreads probes across techniques, and authenticated variants are deferred until the
+    anonymous baseline for the same target/technique is concluded. Cells outside scope, blocked
+    by policy, scored zero or already in flight are skipped.
     """
     if limit <= 0:
         return []
+    attempted_by_technique: dict[str, int] = {}
+    pending_anonymous: set[tuple[str, str]] = set()
+    if coverage is not None:
+        for cell in coverage:
+            if cell.status == "untested":
+                if cell.identity_id == "anonymous":
+                    pending_anonymous.add((cell.target_entity_id, cell.technique))
+                continue
+            attempted_by_technique[cell.technique] = attempted_by_technique.get(cell.technique, 0) + 1
     by_id = {entity.id: entity for entity in entities}
     hint_text = "\n".join(hints).lower()
     commands: list[ProbeCommand] = []
@@ -79,6 +93,12 @@ def plan_probes(
             continue
         score = cell.priority * technique_weight(policy, cell.technique)
         score *= _hint_boost(hint_text, entity, cell.technique)
+        if coverage is not None:
+            score /= 1.0 + attempted_by_technique.get(cell.technique, 0)
+            if cell.identity_id != "anonymous":
+                score *= IDENTITY_SCOPE_WEIGHT
+                if (cell.target_entity_id, cell.technique) in pending_anonymous:
+                    score *= PENDING_ANONYMOUS_WEIGHT
         if score <= 0:
             continue
         identity = by_id.get(cell.identity_id) if cell.identity_id != "anonymous" else None
