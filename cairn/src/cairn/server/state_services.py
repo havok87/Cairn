@@ -95,6 +95,13 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
                 normalized[field] = value
             else:
                 normalized.pop(field, None)
+    verified = normalized.get("verified")
+    if isinstance(verified, str):
+        lowered = verified.strip().lower()
+        if lowered in ("true", "yes", "1"):
+            normalized["verified"] = True
+        elif lowered in ("false", "no", "0"):
+            normalized["verified"] = False
     return normalized
 
 

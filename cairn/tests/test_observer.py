@@ -55,7 +55,12 @@ def test_extractor_trims_module_and_credential_metadata() -> None:
                 {
                     "type": "credential",
                     "name": "alice@example.test",
-                    "attributes": {"username": " alice ", "password": " secret ", "role": " admin "},
+                    "attributes": {
+                        "username": " alice ",
+                        "password": " secret ",
+                        "role": " admin ",
+                        "verified": " FALSE ",
+                    },
                 },
             ],
         )
@@ -67,6 +72,7 @@ def test_extractor_trims_module_and_credential_metadata() -> None:
         "username": "alice",
         "password": " secret ",
         "role": "admin",
+        "verified": False,
     }
 
 

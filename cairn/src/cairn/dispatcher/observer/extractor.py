@@ -269,6 +269,13 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             value = attributes.get(field)
             if isinstance(value, str):
                 attributes[field] = value.strip()
+        verified = attributes.get("verified")
+        if isinstance(verified, str):
+            lowered = verified.strip().lower()
+            if lowered in ("true", "yes", "1"):
+                attributes["verified"] = True
+            elif lowered in ("false", "no", "0"):
+                attributes["verified"] = False
     if not isinstance(confidence, (int, float)) or not 0.0 <= confidence <= 1.0:
         confidence = 1.0
     observation.entities.append(EntityObservation(key[0], key[1], attributes, float(confidence)))
