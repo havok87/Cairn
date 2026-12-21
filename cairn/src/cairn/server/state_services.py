@@ -291,6 +291,9 @@ def upsert_entity(
                 if parsed is not None:
                     host = f"[{parsed}]" if parsed.version == 6 else str(parsed)
                 else:
+                    host = host.rstrip(".").lower()
+                    if not host:
+                        raise HTTPException(422, "service host must not be blank")
                     try:
                         host = host.encode("idna").decode("ascii")
                     except (UnicodeError, ValueError):

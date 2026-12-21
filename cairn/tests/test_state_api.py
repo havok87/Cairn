@@ -361,6 +361,29 @@ def test_upsert_service_canonicalizes_ip_literals(client: TestClient, project_id
     assert duplicate["created"] is False
     assert duplicate["entity"]["id"] == first["id"]
 
+def test_upsert_service_strips_trailing_dot_from_host(client: TestClient, project_id: str) -> None:
+    first = _entity(
+        client,
+        project_id,
+        entity_type="service",
+        name="App.Example.Test.:443/TCP",
+    )["entity"]
+    assert first["name"] == "app.example.test:443/tcp"
+    duplicate = _entity(
+        client,
+        project_id,
+        entity_type="service",
+        name="app.example.test:443/tcp",
+    )
+    assert duplicate["created"] is False
+    assert duplicate["entity"]["id"] == first["id"]
+    blank = client.post(
+        f"/projects/{project_id}/state/entities",
+        json={"entity_type": "service", "name": ".:443/tcp"},
+    )
+    assert blank.status_code == 422
+
+
 def test_upsert_endpoint_clears_module_and_removes_relation(client: TestClient, project_id: str) -> None:
     endpoint = _entity(
         client,
