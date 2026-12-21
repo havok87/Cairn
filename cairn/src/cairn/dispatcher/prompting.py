@@ -55,9 +55,10 @@ def normalize_hints(hints: list[str], *, limit: int = MAX_PROBE_HINTS) -> list[s
         if not isinstance(item, str):
             continue
         hint = _truncate_text(item.strip(), MAX_HINT_CHARS)
-        if not hint or hint in seen_hints:
+        key = hint.casefold()
+        if not hint or key in seen_hints:
             continue
-        seen_hints.add(hint)
+        seen_hints.add(key)
         clean_hints.append(hint)
         if len(clean_hints) >= limit:
             break
