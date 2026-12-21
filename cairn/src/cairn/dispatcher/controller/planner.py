@@ -12,7 +12,8 @@ from cairn.server.state_models import CoverageCell, EngagementPolicy, Entity
 HINT_BOOST = 1.5
 IDENTITY_SCOPE_WEIGHT = 0.5
 PENDING_ANONYMOUS_WEIGHT = 0.25
-DISCOVERY_BOOST = 1.5
+DISCOVERY_BOOST = 1.75
+EXPLOIT_BOOST = 2.0
 TARGET_DIMINISHING = 0.5
 CREDENTIAL_BOOST = 1.25
 CREDENTIAL_TECHNIQUES = frozenset({
@@ -105,7 +106,9 @@ def plan_probes(
             continue
         score = cell.priority * technique_weight(policy, cell.technique)
         score *= _hint_boost(hint_text, entity, cell.technique)
-        if coverage is not None and not cell.technique.startswith("exploit/"):
+        if cell.technique.startswith("exploit/"):
+            score *= EXPLOIT_BOOST
+        elif coverage is not None:
             score /= 1.0 + attempted_by_technique.get(cell.technique, 0)
             score /= 1.0 + TARGET_DIMINISHING * attempted_by_target.get(cell.target_entity_id, 0)
             if (
