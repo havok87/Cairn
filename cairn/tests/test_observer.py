@@ -42,6 +42,27 @@ def _cell(entity_id: str, technique: str, status: str) -> CoverageCell:
 # --- extractor ---
 
 
+def test_relative_endpoint_query_params_are_normalized() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "/cart?item=1&qty=2#top",
+                        "attributes": {},
+                        "confidence": 0.9,
+                    }
+                ],
+            }
+        )
+    )
+    entity = obs.entities[0]
+    assert entity.key == ("endpoint", "/cart")
+    assert entity.attributes["params"] == ["item", "qty"]
+
+
 def test_extracted_technique_id_is_normalized_to_lowercase() -> None:
     obs = extract_observation(
         json.dumps(

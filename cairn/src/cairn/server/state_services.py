@@ -154,7 +154,9 @@ def upsert_entity(
             pass
     elif body.entity_type == "service":
         entity_name = entity_name.lower()
-    if body.entity_type == "endpoint" and entity_name.lower().startswith(("http://", "https://")):
+    if body.entity_type == "endpoint" and (
+        entity_name.lower().startswith(("http://", "https://")) or "?" in entity_name or "#" in entity_name
+    ):
         from cairn.dispatcher.observer.extractor import extract_url_params, normalize_endpoint_url
 
         url_params = extract_url_params(entity_name)
@@ -549,9 +551,9 @@ def import_inventory(
 
     endpoint_records: list[tuple[Entity, list[str], list[str]]] = []
     for ep in body.endpoints:
-        url = normalize_endpoint_url(ep.url) if ep.url.lower().startswith(("http://", "https://")) else ep.url.strip()
+        url = normalize_endpoint_url(ep.url)
         methods = sorted({m.strip().upper() for m in ep.methods if m.strip()})
-        url_params = extract_url_params(ep.url) if ep.url.lower().startswith(("http://", "https://")) else []
+        url_params = extract_url_params(ep.url)
         params = sorted({p.strip() for p in ep.params if p.strip()} | set(url_params))
         attrs = dict(ep.attributes)
         if methods:
