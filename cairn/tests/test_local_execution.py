@@ -282,6 +282,17 @@ def test_shipped_local_example_config_is_valid() -> None:
     assert config.local.completed_action == "keep"
 
 
+def test_ginandjuice_optimum_config_is_valid() -> None:
+    config = DispatchConfig.load(REPO_ROOT / "dispatch.local.v2.ginandjuice.yaml")
+
+    assert config.runtime.execution == "local"
+    assert config.runtime.dispatch_mode == "v2"
+    assert config.tasks.probe is not None
+    workers = {worker.name: worker for worker in config.workers}
+    assert workers["local-codex"].env["CODEX_PROFILE"] == "local-tf"
+    assert workers["local-pi"].type == "pi"
+
+
 # --------------------------------------------------------------------------- startup CLI check
 
 

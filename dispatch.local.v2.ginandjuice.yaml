@@ -1,0 +1,83 @@
+# Optimum local-only CyberRadix (Cairn v2) configuration for an authorized
+# assessment of the Gin & Juice Shop: origin https://ginandjuice.shop/
+#
+# Prerequisites (both host CLIs use the local TensorFold model server):
+#   1. Codex profile ~/.codex/local-tf.config.toml points at
+#      http://gx10-ec31.local:8888/v1 (model DeepSeek-V4.1-Flash-1214,
+#      wire_api = "responses", web_search = "disabled").
+#   2. Pi host provider ~/.pi/agent/models.json exposes local-tf ->
+#      http://gx10-ec31.local:8888/v1 (model DeepSeek-V4.1-Flash-1214).
+#   3. Server running on 127.0.0.1:8000: `uv run --project cairn cairn serve`
+#
+# Create the project with:
+#   POST /projects
+#   {"title": "Gin & Juice Shop security assessment",
+#    "origin": "https://ginandjuice.shop/",
+#    "goal": "Perform an authorized security assessment of the Gin & Juice Shop at
+#             https://ginandjuice.shop/: enumerate its attack surface, identify and
+#             confirm its vulnerabilities, and demonstrate administrator access.",
+#    "bootstrap_enabled": false}
+#
+# Then lock scope and convergence policy:
+#   PUT /projects/<id>/state/policy
+#   {"scope": ["*ginandjuice.shop*"], "coverage_threshold": 0.8}
+#
+# Run:
+#   uv run --project cairn cairn dispatch --config dispatch.local.v2.ginandjuice.yaml
+
+server: "http://127.0.0.1:8000"
+
+runtime:
+  execution: local
+  worker_healthcheck: disabled
+  dispatch_mode: "v2"
+  observer_enabled: true
+  controller:
+    # Convergence stops once the scoped coverage map is sufficiently explored;
+    # 1.0 would require exhaustive coverage and is impractical for a real web app.
+    coverage_threshold: 0.8
+    # Pause only after repeated genuine failures; honest inconclusive probe
+    # answers (result=error) no longer count toward this streak.
+    stagnation_rounds: 8
+  max_workers: 4
+  max_running_projects: 1
+  max_project_workers: 4
+  interval: 3
+  healthcheck_timeout: 15
+  prompt_group: "default"
+
+tasks:
+  bootstrap:
+    timeout: 180
+    conclude_timeout: 60
+  reason:
+    timeout: 90
+    max_intents: 2
+  explore:
+    timeout: 180
+    conclude_timeout: 60
+  probe:
+    # Local model probes often perform several HTTP checks; allow enough time.
+    timeout: 180
+    conclude_timeout: 60
+
+local:
+  # workspace_root: "/data/cairn-runs"
+  completed_action: keep
+
+workers:
+  - name: "local-codex"
+    type: "codex"
+    task_types: [bootstrap, reason, explore, probe]
+    max_running: 2
+    priority: 0
+    env:
+      CODEX_PROFILE: "local-tf"
+
+  - name: "local-pi"
+    type: "pi"
+    task_types: [bootstrap, reason, explore, probe]
+    max_running: 2
+    priority: 1
+    env:
+      PI_REASONING_LEVEL: "low"
