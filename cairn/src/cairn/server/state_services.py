@@ -222,9 +222,21 @@ def upsert_entity(
         except ValueError:
             pass
     elif body.entity_type == "service":
+        import ipaddress
         import re
 
         entity_name = re.sub(r"\s*/\s*", "/", re.sub(r"\s*:\s*", ":", entity_name.lower()))
+        hostport, slash, proto = entity_name.partition("/")
+        if ":" in hostport:
+            host, _, port = hostport.rpartition(":")
+            raw_host = host.strip("[]") if host.startswith("[") and host.endswith("]") else host
+            try:
+                parsed = ipaddress.ip_address(raw_host)
+            except ValueError:
+                parsed = None
+            if parsed is not None:
+                host = f"[{parsed}]" if parsed.version == 6 else str(parsed)
+                entity_name = f"{host}:{port}{slash}{proto}"
     candidate_name = entity_name.strip("`\"'<>*\u201c\u201d\u2018\u2019")
     if body.entity_type == "endpoint" and (
         candidate_name.lower().startswith(("http://", "https://")) or "?" in entity_name or "#" in entity_name

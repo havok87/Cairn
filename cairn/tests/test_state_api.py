@@ -282,6 +282,25 @@ def test_upsert_credential_clears_role_and_username(client: TestClient, project_
     assert "username" not in cleared["attributes"]
 
 
+
+
+def test_upsert_service_canonicalizes_ip_literals(client: TestClient, project_id: str) -> None:
+    first = _entity(
+        client,
+        project_id,
+        entity_type="service",
+        name="[2001:0DB8::1] : 8443 / TCP",
+    )["entity"]
+    assert first["name"] == "[2001:db8::1]:8443/tcp"
+    duplicate = _entity(
+        client,
+        project_id,
+        entity_type="service",
+        name="[2001:db8::1]:8443/tcp",
+    )
+    assert duplicate["created"] is False
+    assert duplicate["entity"]["id"] == first["id"]
+
 def test_upsert_endpoint_clears_module_and_removes_relation(client: TestClient, project_id: str) -> None:
     endpoint = _entity(
         client,
