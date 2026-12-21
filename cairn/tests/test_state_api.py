@@ -110,6 +110,13 @@ def test_upsert_entity_canonicalizes_host_names(client: TestClient, project_id: 
     assert plain_ipv6["entity"]["id"] == ipv6["id"]
 
 
+def test_upsert_domain_canonicalizes_idna(client: TestClient, project_id: str) -> None:
+    domain = _entity(
+        client, project_id, entity_type="domain", name="BÜCHER.Example "
+    )["entity"]
+    assert domain["name"] == "xn--bcher-kva.example"
+
+
 def test_upsert_entity_creates_then_merges_attributes(client: TestClient, project_id: str) -> None:
     first = _entity(client, project_id, entity_type="host", name="10.0.0.1", attributes={"os": "linux"})
     assert first["created"] is True

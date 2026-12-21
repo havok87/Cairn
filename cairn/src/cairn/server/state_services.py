@@ -224,6 +224,10 @@ def upsert_entity(
         entity_name = entity_name.lower().rstrip(".")
         if not entity_name:
             raise HTTPException(422, "domain name must not be blank")
+        try:
+            entity_name = entity_name.encode("idna").decode("ascii")
+        except (UnicodeError, ValueError):
+            pass
     elif body.entity_type == "network":
         import ipaddress
 
