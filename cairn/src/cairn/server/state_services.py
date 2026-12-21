@@ -687,6 +687,8 @@ def import_inventory(
     endpoint_records: dict[str, tuple[Entity, list[str], list[str]]] = {}
     for ep in body.endpoints:
         url = normalize_endpoint_url(ep.url)
+        if not url:
+            raise HTTPException(422, "inventory endpoint url must not be blank after normalization")
         methods = sorted({m.strip().upper() for m in ep.methods if m.strip()})
         url_params = extract_url_params(ep.url)
         params = sorted({p.strip() for p in ep.params if p.strip()} | set(url_params))

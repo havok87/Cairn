@@ -866,6 +866,15 @@ def test_import_inventory_accepts_string_methods_and_params(client: TestClient, 
     assert ep["attributes"]["params"] == ["id", "q"]
 
 
+def test_inventory_rejects_endpoint_url_blank_after_normalization(client: TestClient, project_id: str) -> None:
+    for bad_url in ("`", ".", "<>"):
+        response = client.post(
+            f"/projects/{project_id}/state/inventory",
+            json={"endpoints": [{"url": bad_url}]},
+        )
+        assert response.status_code == 422, (bad_url, response.status_code, response.text)
+
+
 def test_import_inventory_limits_static_asset_coverage(client: TestClient, project_id: str) -> None:
     response = client.post(
         f"/projects/{project_id}/state/inventory",
