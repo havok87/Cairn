@@ -58,6 +58,19 @@ def test_policy_rejects_non_finite_weights() -> None:
         EngagementPolicy(weights={"web": "nan"})
 
 
+def test_plan_sorts_large_target_ids_numerically() -> None:
+    entities = [
+        _entity("e1000", "endpoint", "https://app.test/a"),
+        _entity("e999", "endpoint", "https://app.test/b"),
+    ]
+    gaps = [
+        _scoped_cell("e1000", "web/sqli", priority=0.5),
+        _scoped_cell("e999", "web/sqli", priority=0.5),
+    ]
+    commands = plan_probes(gaps, entities, EngagementPolicy(), [], set(), 2)
+    assert [c.target.id for c in commands] == ["e999", "e1000"]
+
+
 def test_plan_orders_by_priority_and_respects_limit() -> None:
     gaps = [_cell("e001", "web/xss", 0.4), _cell("e001", "web/sqli", 0.6), _cell("e002", "recon/port_scan", 0.9)]
     commands = plan_probes(gaps, ENTITIES, EngagementPolicy(), [], set(), limit=2)
