@@ -442,3 +442,64 @@ def test_v2_config_requires_probe_task_and_worker() -> None:
 def test_probe_prompts_validate_for_shipped_groups() -> None:
     validate_prompt_resources("default", "v2")
     validate_prompt_resources("mock", "hybrid")
+
+
+def test_observe_accepts_scope_specialized_result(live_server) -> None:
+    from types import SimpleNamespace
+
+    from cairn.dispatcher.controller.planner import ProbeCommand
+    from cairn.dispatcher.tasks import probe as probe_task
+
+    client, pid = live_server.client, live_server.project_id
+    endpoint, _ = client.upsert_entity(
+        pid, "endpoint", "https://app.test/api/users", {"methods": ["GET"], "params": ["id"]}
+    )
+    client.seed_coverage(
+        pid,
+        [
+            {
+                "target_entity_id": endpoint.id,
+                "technique": "web/sqli",
+                "identity_id": "anonymous",
+                "http_method": "",
+                "parameter": "",
+                "priority": 0.6,
+            }
+        ],
+    )
+    command = ProbeCommand(endpoint, "web/sqli", "test", 0.6)
+    fake_probe = SimpleNamespace(
+        client=client,
+        project_id=pid,
+        worker=SimpleNamespace(name="w1"),
+        intent_id=None,
+        command=command,
+        label="probe",
+    )
+    raw = json.dumps(
+        {
+            "accepted": True,
+            "data": {
+                "description": "tested",
+                "techniques_applied": [
+                    {
+                        "target": endpoint.id,
+                        "technique": "web/sqli",
+                        "identity_id": "anonymous",
+                        "http_method": "GET",
+                        "parameter": "id",
+                        "result": "not_vulnerable",
+                        "details": "tested",
+                    }
+                ],
+            },
+        }
+    )
+    assert probe_task._observe(fake_probe, raw, None) == "success"
+    state = client.get_system_state(pid)
+    statuses = {
+        (c.technique, c.identity_id, c.http_method, c.parameter): c.status
+        for c in state.coverage
+    }
+    assert statuses[("web/sqli", "anonymous", "", "")] == "not_vulnerable"
+    assert statuses[("web/sqli", "anonymous", "GET", "id")] == "not_vulnerable"
