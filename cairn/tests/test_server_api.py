@@ -101,6 +101,25 @@ def test_update_project_status_normalizes_case_and_whitespace() -> None:
     assert UpdateProjectStatusRequest(status="ACTIVE").status == "active"
 
 
+def test_project_hints_keep_creation_order_with_same_timestamp(client: TestClient) -> None:
+    response = client.post(
+        "/projects",
+        json={
+            "title": "ordered hints",
+            "origin": "10.0.0.1",
+            "goal": "assess",
+            "hints": [
+                {"content": "first hint", "creator": "human"},
+                {"content": "second hint", "creator": "human"},
+            ],
+        },
+    )
+    assert response.status_code == 201, response.text
+    pid = response.json()["project"]["id"]
+    fetched = client.get(f"/projects/{pid}").json()
+    assert [h["content"] for h in fetched["hints"]] == ["first hint", "second hint"]
+
+
 def test_intent_and_complete_requests_deduplicate_fact_ids() -> None:
     intent = CreateIntentRequest.model_validate(
         {"from": [" f002 ", "f002", "f001"], "description": "d", "creator": "c"}
