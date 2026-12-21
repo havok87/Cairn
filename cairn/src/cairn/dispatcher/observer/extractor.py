@@ -156,7 +156,8 @@ def endpoint_canonical_key(url: str) -> str:
 
 def extract_url_params(url: str) -> list[str]:
     """Extract sorted unique query parameter names from a URL, if any."""
-    query = urlsplit(url.strip().rstrip(".,;:")).query
+    cleaned = url.strip().strip("`\"'<>*\u201c\u201d\u2018\u2019").rstrip(".,;:*")
+    query = urlsplit(cleaned).query
     if not query:
         return []
     return sorted({k.strip() for k in parse_qs(query, keep_blank_values=True) if k.strip()})

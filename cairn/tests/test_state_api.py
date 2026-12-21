@@ -259,6 +259,14 @@ def test_upsert_endpoint_normalizes_url_query_params(client: TestClient, project
         name=" `https://app.test/clean` ",
     )["entity"]
     assert wrapped["name"] == "https://app.test/clean"
+    wrapped_flag = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name=" `https://app.test/flags?debug` ",
+    )["entity"]
+    assert wrapped_flag["name"] == "https://app.test/flags"
+    assert wrapped_flag["attributes"]["params"] == ["debug"]
 
 
 
