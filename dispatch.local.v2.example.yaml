@@ -65,6 +65,9 @@ local:
 #   all_proxy: "http://127.0.0.1:7897"
 
 # No API keys needed — the host CLIs are used as-is. Per-worker `env:` overrides common_env.
+# Host CLI profile/reasoning controls (local mode):
+#   codex env CODEX_PROFILE: "local-tf"  -> selects $CODEX_HOME/local-tf.config.toml
+#   pi    env PI_THINKING: "off"         -> passes `pi --thinking off`
 workers:
   - name: "local-claude"
     type: "claudecode"
@@ -77,9 +80,13 @@ workers:
   #   task_types: [explore, probe]
   #   max_running: 1
   #   priority: 1
+  #   env:
+  #     CODEX_PROFILE: "local-tf"
 
   # - name: "local-pi"
   #   type: "pi"
   #   task_types: [reason, probe]
   #   max_running: 1
   #   priority: 2
+  #   env:
+  #     PI_THINKING: "off"
