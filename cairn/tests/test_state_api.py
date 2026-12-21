@@ -222,6 +222,27 @@ def test_upsert_endpoint_trims_module_attribute(client: TestClient, project_id: 
     assert any(e["entity_type"] == "module" and e["name"] == "billing" for e in state["entities"])
 
 
+def test_upsert_credential_clears_role_and_username(client: TestClient, project_id: str) -> None:
+    cred = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="bob@app.test",
+        attributes={"role": " admin ", "username": " bob "},
+    )["entity"]
+    assert cred["attributes"] == {"role": "admin", "username": "bob"}
+    cleared = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="bob@app.test",
+        attributes={"role": "   ", "username": None},
+    )["entity"]
+    assert cleared["id"] == cred["id"]
+    assert "role" not in cleared["attributes"]
+    assert "username" not in cleared["attributes"]
+
+
 def test_upsert_endpoint_clears_module_and_removes_relation(client: TestClient, project_id: str) -> None:
     endpoint = _entity(
         client,

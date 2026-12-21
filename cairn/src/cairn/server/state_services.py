@@ -88,12 +88,13 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
         normalized["params"] = sorted(
             {str(item).strip() for item in normalized["params"] if str(item).strip()}
         )
-    if isinstance(normalized.get("module"), str):
-        module = normalized["module"].strip()
-        if module:
-            normalized["module"] = module
-        else:
-            normalized.pop("module", None)
+    for field in ("module", "role", "username"):
+        if isinstance(normalized.get(field), str):
+            value = normalized[field].strip()
+            if value:
+                normalized[field] = value
+            else:
+                normalized.pop(field, None)
     return normalized
 
 
@@ -145,11 +146,14 @@ def upsert_entity(
         The stored entity and whether it was newly created.
     """
     now = utcnow()
-    raw_incoming_module = body.attributes.get("module") if isinstance(body.attributes, dict) else None
-    clear_module = isinstance(body.attributes, dict) and "module" in body.attributes and (
-        raw_incoming_module is None
-        or (isinstance(raw_incoming_module, str) and not raw_incoming_module.strip())
-    )
+    clear_keys = set()
+    if isinstance(body.attributes, dict):
+        for field in ("module", "role", "username"):
+            if field not in body.attributes:
+                continue
+            raw_value = body.attributes.get(field)
+            if raw_value is None or (isinstance(raw_value, str) and not raw_value.strip()):
+                clear_keys.add(field)
     incoming_attributes = _normalize_surface_attributes(body.attributes)
     entity_name = body.name.strip()
     if body.entity_type == "domain":
@@ -235,8 +239,8 @@ def upsert_entity(
             merged[key] = sorted({str(item) for item in [*merged[key], *value] if str(item).strip()})
         else:
             merged[key] = value
-    if clear_module:
-        merged.pop("module", None)
+    for field in clear_keys:
+        merged.pop(field, None)
     confidence = max(float(row["confidence"]), float(body.confidence))
     conn.execute(
         "UPDATE entities SET attributes = ?, confidence = ?,"

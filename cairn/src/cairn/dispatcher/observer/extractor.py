@@ -267,7 +267,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     elif key[0] == "credential":
         for field in ("role", "username"):
             value = attributes.get(field)
-            if isinstance(value, str) and value.strip():
+            if isinstance(value, str):
                 attributes[field] = value.strip()
     if not isinstance(confidence, (int, float)) or not 0.0 <= confidence <= 1.0:
         confidence = 1.0
