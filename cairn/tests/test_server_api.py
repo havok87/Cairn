@@ -5,7 +5,7 @@ import pytest
 
 from cairn.server import db
 from cairn.server.app import app
-from cairn.server.models import CompleteRequest, CreateIntentRequest
+from cairn.server.models import CompleteRequest, CreateIntentRequest, UpdateProjectStatusRequest
 
 
 @pytest.fixture
@@ -94,6 +94,11 @@ def test_create_project_deduplicates_inline_hints(client: TestClient) -> None:
         ("check login", "human"),
         ("check login", "other"),
     ]
+
+
+def test_update_project_status_normalizes_case_and_whitespace() -> None:
+    assert UpdateProjectStatusRequest(status=" STOPPED ").status == "stopped"
+    assert UpdateProjectStatusRequest(status="ACTIVE").status == "active"
 
 
 def test_intent_and_complete_requests_deduplicate_fact_ids() -> None:
