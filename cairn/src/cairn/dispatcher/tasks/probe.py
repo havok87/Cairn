@@ -103,12 +103,22 @@ def _execute(probe: _Probe) -> str:
             return "unhealthy"
 
     state = probe.client.get_system_state(probe.project_id)
+    probe_hints: list[str] = []
     try:
         project = probe.client.get_project(probe.project_id)
-        project_hints = [hint.content for hint in project.hints]
+        probe_hints.extend(hint.content for hint in project.hints)
     except Exception:
         LOG.exception("probe failed to load project hints project=%s", probe.project_id)
-        project_hints = []
+    try:
+        dashboard = probe.client.get_dashboard(probe.project_id, observations=10)
+        for observation in dashboard.recent_observations:
+            if not isinstance(observation.structured, dict):
+                continue
+            follow_ups = observation.structured.get("follow_ups")
+            if isinstance(follow_ups, list):
+                probe_hints.extend(item for item in follow_ups if isinstance(item, str) and item.strip())
+    except Exception:
+        LOG.debug("probe failed to load follow-up hints project=%s", probe.project_id)
     replacements = probe_prompt_replacements(
         probe.command.target,
         probe.command.technique,
@@ -117,7 +127,7 @@ def _execute(probe: _Probe) -> str:
         identity_id=probe.command.identity_id,
         http_method=probe.command.http_method,
         parameter=probe.command.parameter,
-        hints=project_hints,
+        hints=list(dict.fromkeys(probe_hints)),
     )
     prompt = render_prompt(load_prompt(probe.config.runtime.prompt_group, "probe.md"), replacements)
     execute = probe.driver.build_execute(probe.worker, prompt, probe.driver.prepare_session())
