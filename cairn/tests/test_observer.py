@@ -146,6 +146,31 @@ def test_duplicate_entities_in_one_observation_are_merged() -> None:
     assert innovation.details == {"attributes": {"a": 1, "b": 2}, "confidence": 0.9}
 
 
+def test_duplicate_endpoint_methods_and_params_are_unioned() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/api/users",
+                        "attributes": {"methods": ["GET"], "params": ["id"]},
+                    },
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/api/users",
+                        "attributes": {"methods": ["POST"], "params": ["role"]},
+                    },
+                ],
+            }
+        )
+    )
+    [innovation] = detect_innovations(obs, _state()).innovations
+    assert innovation.details["attributes"]["methods"] == ["GET", "POST"]
+    assert innovation.details["attributes"]["params"] == ["id", "role"]
+
+
 def test_low_confidence_entity_is_suppressed() -> None:
     obs = extract_observation(
         json.dumps({"description": "d", "entities": [{"type": "host", "name": "h", "confidence": 0.1}]})

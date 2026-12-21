@@ -88,7 +88,21 @@ def _detect_entities(
                 entity.entity_type, entity.name, dict(entity.attributes), entity.confidence
             )
         else:
-            existing.attributes.update(entity.attributes)
+            for attr_key, attr_value in entity.attributes.items():
+                if (
+                    attr_key in ("methods", "params")
+                    and isinstance(attr_value, list)
+                    and isinstance(existing.attributes.get(attr_key), list)
+                ):
+                    existing.attributes[attr_key] = sorted(
+                        {
+                            str(item)
+                            for item in [*existing.attributes[attr_key], *attr_value]
+                            if str(item).strip()
+                        }
+                    )
+                else:
+                    existing.attributes[attr_key] = attr_value
             existing.confidence = max(existing.confidence, entity.confidence)
 
     for key, entity in merged.items():
