@@ -242,6 +242,11 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     else:
         attributes = dict(attributes)
     if key[0] == "endpoint":
+        for field in ("methods", "params"):
+            raw_value = attributes.get(field)
+            if isinstance(raw_value, str):
+                parts = raw_value.replace(";", ",").split(",") if ("," in raw_value or ";" in raw_value) else raw_value.split()
+                attributes[field] = [part.strip() for part in parts if part.strip()]
         if isinstance(item.get("name"), str):
             url_params = extract_url_params(item["name"])
             if url_params:

@@ -80,6 +80,11 @@ def get_entity_or_404(conn: sqlite3.Connection, project_id: str, entity_id: str)
 
 def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
     normalized = dict(attributes)
+    for field in ("methods", "params"):
+        raw_value = normalized.get(field)
+        if isinstance(raw_value, str):
+            parts = raw_value.replace(";", ",").split(",") if ("," in raw_value or ";" in raw_value) else raw_value.split()
+            normalized[field] = [part.strip() for part in parts if part.strip()]
     if isinstance(normalized.get("methods"), list):
         normalized["methods"] = sorted(
             {str(item).strip().upper() for item in normalized["methods"] if str(item).strip()}

@@ -278,6 +278,18 @@ def test_upsert_endpoint_clears_module_and_removes_relation(client: TestClient, 
     ]
 
 
+def test_upsert_endpoint_accepts_string_surface_lists(client: TestClient, project_id: str) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/string-lists",
+        attributes={"methods": "get; post", "params": "id, q"},
+    )["entity"]
+    assert entity["attributes"]["methods"] == ["GET", "POST"]
+    assert entity["attributes"]["params"] == ["id", "q"]
+
+
 def test_upsert_endpoint_with_module_creates_module_relation(
     client: TestClient, project_id: str
 ) -> None:

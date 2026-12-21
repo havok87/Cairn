@@ -139,6 +139,24 @@ def test_extracts_structured_v2_payload() -> None:
     assert obs.warnings == []
 
 
+def test_extractor_accepts_string_methods_and_params_attributes() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/api/items",
+                    "attributes": {"methods": "GET, POST", "params": "id q"},
+                }
+            ],
+        )
+    )
+    endpoint = obs.entities[0]
+    assert endpoint.attributes["methods"] == ["GET", "POST"]
+    assert endpoint.attributes["params"] == ["id", "q"]
+
+
 def test_extracted_follow_ups_are_deduplicated_and_capped() -> None:
     suggestions = ["", "  check ssh  ", "CHECK SSH"] + [f"next {i}" for i in range(40)]
     obs = extract_observation(
