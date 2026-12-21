@@ -376,7 +376,7 @@ def update_coverage(
 ) -> CoverageCell:
     get_entity_or_404(conn, project_id, target_entity_id)
     now = utcnow()
-    technique = technique.strip()
+    technique = technique.strip().lower()
     identity_id = body.identity_id.strip()
     http_method = body.http_method.strip().upper()
     parameter = body.parameter.strip()

@@ -340,6 +340,16 @@ def test_coverage_seed_resolves_credential_name_identity(client: TestClient, pro
     assert cell["parameter"] == "id"
 
 
+def test_coverage_seed_normalizes_technique_id(client: TestClient, project_id: str) -> None:
+    eid = _entity(client, project_id, entity_type="endpoint", name="https://app.test/api/z")["entity"]["id"]
+    response = client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={"cells": [{"target_entity_id": eid, "technique": " WEB/SQLi "}]},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()[0]["technique"] == "web/sqli"
+
+
 def test_coverage_seed_raises_priority_without_overwriting_status(
     client: TestClient, project_id: str
 ) -> None:

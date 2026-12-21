@@ -42,6 +42,21 @@ def _cell(entity_id: str, technique: str, status: str) -> CoverageCell:
 # --- extractor ---
 
 
+def test_extracted_technique_id_is_normalized_to_lowercase() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {"technique": " Web/SQLi ", "result": "NOT VULNERABLE"}
+                ],
+            }
+        )
+    )
+    assert obs.techniques[0].technique == "web/sqli"
+    assert obs.techniques[0].result == "not_vulnerable"
+
+
 def test_extracts_structured_v2_payload() -> None:
     raw = _wrapped(
         description="ssh open",

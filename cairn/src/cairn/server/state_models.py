@@ -156,7 +156,12 @@ class SeedCoverageItem(BaseModel):
     parameter: str = ""
     priority: float = Field(default=0.5, ge=0.0, le=1.0)
 
-    @field_validator("technique", "identity_id", mode="before")
+    @field_validator("technique", mode="before")
+    @classmethod
+    def normalize_technique(cls, value: Any) -> Any:
+        return value.strip().lower() if isinstance(value, str) else value
+
+    @field_validator("identity_id", mode="before")
     @classmethod
     def strip_required_scope_text(cls, value: Any) -> Any:
         return value.strip() if isinstance(value, str) else value

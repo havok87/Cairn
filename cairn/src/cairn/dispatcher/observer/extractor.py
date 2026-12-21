@@ -261,7 +261,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
     parameter = raw_param.strip() if isinstance(raw_param, str) and raw_param.strip() else None
     observation.techniques.append(
         TechniqueResult(
-            technique=technique.strip(),
+            technique=technique.strip().lower(),
             result=result,
             details=details if isinstance(details, str) else str(details),
             target_id=target if isinstance(target, str) and target else None,
