@@ -133,10 +133,19 @@ def probe_prompt_replacements(
             c for c in target_cells if c.status in ("vulnerable", "error")
         ]
         important_ids = {id(c) for c in important[:MAX_TARGET_RESULTS]}
-        remaining = [
-            c for c in reversed(target_cells) if id(c) not in important_ids
-        ]
-        keep_ids = important_ids | {id(c) for c in remaining[: max(0, MAX_TARGET_RESULTS - len(important_ids))]}
+        remaining = sorted(
+            (
+                (cell, index)
+                for index, cell in enumerate(target_cells)
+                if id(cell) not in important_ids
+            ),
+            key=lambda item: (item[0].updated_at, item[1]),
+            reverse=True,
+        )
+        keep_ids = important_ids | {
+            id(cell)
+            for cell, _ in remaining[: max(0, MAX_TARGET_RESULTS - len(important_ids))]
+        }
         target_cells = [c for c in target_cells if id(c) in keep_ids]
     tested = [
         {
