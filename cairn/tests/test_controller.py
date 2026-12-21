@@ -777,6 +777,35 @@ def test_probe_prompt_caps_known_credentials_putting_unverified_last() -> None:
     assert all(c["id"] != "c059" for c in credentials)
 
 
+def test_probe_prompt_prioritizes_structural_neighbours_when_capping() -> None:
+    target = ENTITIES[0]
+    entities = [target] + [
+        _entity(f"x{i:03d}", "endpoint", f"https://app.test/p{i}") for i in range(1, 70)
+    ]
+    service = _entity("svc001", "service", "app.test:443/tcp")
+    entities.append(service)
+    relations = [
+        EntityRelation(
+            from_entity_id=target.id,
+            to_entity_id=f"x{i:03d}",
+            relation_type="discovered_from",
+            created_at=NOW,
+        )
+        for i in range(1, 70)
+    ]
+    relations.append(
+        EntityRelation(
+            from_entity_id=target.id,
+            to_entity_id=service.id,
+            relation_type="served_by",
+            created_at=NOW,
+        )
+    )
+    state = SystemState(entities=entities, relations=relations, coverage=[])
+    known = json.loads(probe_prompt_replacements(target, "web/xss", "do it", state)["known_state"])
+    assert any(item["id"] == service.id for item in known["related_entities"])
+
+
 # --- config ---
 
 

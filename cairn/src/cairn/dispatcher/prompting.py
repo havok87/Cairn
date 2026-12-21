@@ -97,7 +97,12 @@ def probe_prompt_replacements(
         }
         for e in state.entities
         if e.id in neighbour_ids
-    ][:MAX_RELATED_ENTITIES]
+    ]
+    if len(neighbours) > MAX_RELATED_ENTITIES:
+        neighbours.sort(
+            key=lambda item: 1 if str(item["relation"]).startswith("discovered_from") else 0
+        )
+    neighbours = neighbours[:MAX_RELATED_ENTITIES]
     credential_entities = [e for e in state.entities if e.entity_type == "credential"]
     if len(credential_entities) > MAX_PROMPT_CREDENTIALS:
         verified = [
