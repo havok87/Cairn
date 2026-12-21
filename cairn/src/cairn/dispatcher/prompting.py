@@ -7,6 +7,7 @@ from typing import Any
 from cairn.server.state_models import Entity, SystemState
 
 MAX_PROBE_HINTS = 25
+MAX_HINT_CHARS = 1000
 MAX_TARGET_RESULTS = 25
 MAX_RESULT_SUMMARY_CHARS = 400
 MAX_RELATED_ENTITIES = 50
@@ -53,7 +54,7 @@ def normalize_hints(hints: list[str], *, limit: int = MAX_PROBE_HINTS) -> list[s
     for item in hints:
         if not isinstance(item, str):
             continue
-        hint = item.strip()
+        hint = _truncate_text(item.strip(), MAX_HINT_CHARS)
         if not hint or hint in seen_hints:
             continue
         seen_hints.add(hint)

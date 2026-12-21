@@ -436,6 +436,10 @@ def test_completion_report_cites_vulnerabilities() -> None:
 def test_normalize_hints_trims_dedupes_and_caps() -> None:
     hints = ["  focus login  ", "", "   ", "focus login", "web/sqli", "second", "third"]
     assert normalize_hints(hints, limit=3) == ["focus login", "web/sqli", "second"]
+    long_hint = normalize_hints(["z" * 2000])
+    assert len(long_hint) == 1
+    assert len(long_hint[0]) == 1000
+    assert long_hint[0].endswith("\u2026")
 
 
 def test_validate_probe_payload() -> None:
