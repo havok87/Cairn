@@ -53,6 +53,7 @@ def process_worker_output(
     ids_by_key: dict[EntityKey, str] = {(e.entity_type, e.name): e.id for e in state.entities}
 
     result = ObservationResult(observation.id, extracted, report.innovations, report.suppressed)
+    from_exploit = any(technique.technique.startswith("exploit/") for technique in extracted.techniques)
     for innovation in report.innovations:
         _apply(
             client,
@@ -62,6 +63,7 @@ def process_worker_output(
             innovation,
             ids_by_key,
             result,
+            from_exploit=from_exploit,
         )
 
     structured = extracted.to_dict()
@@ -88,16 +90,21 @@ def _apply(
     innovation: Innovation,
     ids_by_key: dict[EntityKey, str],
     result: ObservationResult,
+    *,
+    from_exploit: bool = False,
 ) -> None:
     if innovation.kind in ("new_entity", "attribute_update"):
         assert innovation.entity_key is not None
         entity_type, name = innovation.entity_key
         confidence = float(innovation.details["confidence"])
+        attributes = dict(innovation.details["attributes"])
+        if entity_type == "endpoint" and from_exploit:
+            attributes.setdefault("discovery_source", "exploit")
         entity, created = client.upsert_entity(
             project_id,
             entity_type,
             name,
-            innovation.details["attributes"],
+            attributes,
             confidence=confidence,
             source_fact_id=fact_id,
         )

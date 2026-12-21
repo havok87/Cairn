@@ -31,6 +31,7 @@ CREDENTIAL_TECHNIQUES = frozenset({
     "auth/credential_reuse",
 })
 STATIC_ASSET_WEIGHT = 0.15
+EXPLOIT_ENDPOINT_DISCOVERY_WEIGHT = 0.25
 UNVERIFIED_IDENTITY_WEIGHT = 0.25
 CIDR_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}/\d{1,2}\b")
 HOST_PORT_RE = re.compile(
@@ -177,6 +178,11 @@ def plan_probes(
             and not cell.technique.startswith("exploit/")
         ):
             score *= STATIC_ASSET_WEIGHT
+        if (
+            cell.technique == "web/content_discovery"
+            and entity.attributes.get("discovery_source") == "exploit"
+        ):
+            score *= EXPLOIT_ENDPOINT_DISCOVERY_WEIGHT
         if cell.identity_id != "anonymous":
             identity_entity = by_id.get(cell.identity_id)
             if (
