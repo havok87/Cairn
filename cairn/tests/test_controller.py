@@ -244,6 +244,14 @@ def test_origin_endpoint_attributes_extracts_url_params() -> None:
     }
 
 
+def test_origin_deduplicates_trailing_slash_endpoint_variants() -> None:
+    origin = "Assess https://app.test/catalog?page=1 and https://app.test/catalog/?sort=asc"
+    assert origin_entities(origin) == [("endpoint", "https://app.test/catalog")]
+    assert origin_endpoint_attributes(origin) == {
+        "https://app.test/catalog": {"params": ["page", "sort"]}
+    }
+
+
 def test_coverage_seed_scales_by_confidence() -> None:
     cells = coverage_seed("e001", "host", 0.5)
     assert [c["technique"] for c in cells] == [t.id for t in applicable_techniques("host")]

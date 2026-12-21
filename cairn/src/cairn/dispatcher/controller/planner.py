@@ -9,6 +9,7 @@ from cairn.dispatcher.controller.techniques import DISCOVERY_TECHNIQUES, TECHNIQ
 from cairn.dispatcher.observer.extractor import (
     IPV4_RE,
     URL_RE,
+    endpoint_canonical_key,
     extract_url_params,
     is_static_asset,
     normalize_endpoint_url,
@@ -197,8 +198,14 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
         except ValueError:
             continue
     remaining = CIDR_RE.sub(" ", origin)
-    urls = [normalize_endpoint_url(m.group(0)) for m in URL_RE.finditer(remaining)]
-    found.extend(("endpoint", url) for url in urls)
+    seen_endpoints: set[str] = set()
+    for match in URL_RE.finditer(remaining):
+        url = normalize_endpoint_url(match.group(0))
+        canonical = endpoint_canonical_key(url)
+        if canonical in seen_endpoints:
+            continue
+        seen_endpoints.add(canonical)
+        found.append(("endpoint", url))
     remaining = URL_RE.sub(" ", remaining)
     found.extend(("host", m.group(0)) for m in IPV4_RE.finditer(remaining))
     remaining = IPV4_RE.sub(" ", remaining)
@@ -214,13 +221,16 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
 def origin_endpoint_attributes(origin: str) -> dict[str, dict[str, object]]:
     """Attributes (query parameter names) for endpoint URLs named in the origin."""
     attrs: dict[str, dict[str, object]] = {}
+    first_name_by_canonical: dict[str, str] = {}
     for match in URL_RE.finditer(origin):
         raw_url = match.group(0)
         name = normalize_endpoint_url(raw_url)
+        canonical = endpoint_canonical_key(name)
+        target = first_name_by_canonical.setdefault(canonical, name)
         params = extract_url_params(raw_url)
         if not params:
             continue
-        merged = set(attrs.get(name, {}).get("params", []))  # type: ignore[arg-type]
+        merged = set(attrs.get(target, {}).get("params", []))  # type: ignore[arg-type]
         merged.update(params)
-        attrs.setdefault(name, {})["params"] = sorted(merged)
+        attrs.setdefault(target, {})["params"] = sorted(merged)
     return attrs

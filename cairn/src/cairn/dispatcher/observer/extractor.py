@@ -43,6 +43,11 @@ def normalize_endpoint_url(url: str) -> str:
     return url.strip().rstrip(".,;:").split("?", 1)[0].split("#", 1)[0]
 
 
+def endpoint_canonical_key(url: str) -> str:
+    """Comparison key that treats /path and /path/ as the same endpoint."""
+    return url.rstrip("/") or url
+
+
 def extract_url_params(url: str) -> list[str]:
     """Extract sorted unique query parameter names from a URL, if any."""
     query = urlsplit(url.strip().rstrip(".,;:")).query
