@@ -118,6 +118,8 @@ def test_project_hints_keep_creation_order_with_same_timestamp(client: TestClien
     pid = response.json()["project"]["id"]
     fetched = client.get(f"/projects/{pid}").json()
     assert [h["content"] for h in fetched["hints"]] == ["first hint", "second hint"]
+    exported = client.get(f"/projects/{pid}/export?format=yaml").text
+    assert exported.index("first hint") < exported.index("second hint")
 
 
 def test_intent_and_complete_requests_deduplicate_fact_ids() -> None:
