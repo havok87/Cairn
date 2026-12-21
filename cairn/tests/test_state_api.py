@@ -397,6 +397,15 @@ def test_upsert_endpoint_accepts_string_surface_lists(client: TestClient, projec
     assert entity["attributes"]["params"] == ["id", "q"]
 
 
+def test_upsert_endpoint_rejects_blank_after_normalization(client: TestClient, project_id: str) -> None:
+    for bad_name in ("`", ".", "<>"):
+        response = client.post(
+            f"/projects/{project_id}/state/entities",
+            json={"entity_type": "endpoint", "name": bad_name, "attributes": {}},
+        )
+        assert response.status_code == 422, (bad_name, response.status_code, response.text)
+
+
 def test_upsert_endpoint_with_module_creates_module_relation(
     client: TestClient, project_id: str
 ) -> None:
