@@ -34,6 +34,8 @@ STATIC_ASSET_WEIGHT = 0.15
 EXPLOIT_ENDPOINT_DISCOVERY_WEIGHT = 0.25
 UNVERIFIED_IDENTITY_WEIGHT = 0.25
 CIDR_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}/\d{1,2}\b")
+IPV6_SERVICE_RE = re.compile(r"\[([0-9A-Fa-f:.]+)\]:(\d{1,5})\b")
+BRACKETED_IPV6_RE = re.compile(r"\[([0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*)\]")
 HOST_PORT_RE = re.compile(
     r"\b((?:(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3})"
     r"|(?:(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})):(\d{1,5})\b",
@@ -281,6 +283,16 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
         if parsed is not None and parsed.hostname and port is not None and 1 <= port <= 65535:
             found.append(("service", _service_name(parsed.hostname, port)))
     remaining = URL_RE.sub(" ", remaining)
+    for match in IPV6_SERVICE_RE.finditer(remaining):
+        host = match.group(1).lower()
+        port = int(match.group(2))
+        if 1 <= port <= 65535:
+            found.append(("service", _service_name(host, port)))
+            found.append(("host", host))
+    remaining = IPV6_SERVICE_RE.sub(" ", remaining)
+    for match in BRACKETED_IPV6_RE.finditer(remaining):
+        found.append(("host", match.group(1).lower()))
+    remaining = BRACKETED_IPV6_RE.sub(" ", remaining)
     for match in HOST_PORT_RE.finditer(remaining):
         host = match.group(1).lower()
         port = int(match.group(2))
@@ -318,6 +330,16 @@ def origin_relations(
             service = _service_name(parsed.hostname, port)
             relations.append((("endpoint", target_name), ("service", service), "served_by"))
     remaining = URL_RE.sub(" ", remaining)
+    for match in IPV6_SERVICE_RE.finditer(remaining):
+        host = match.group(1).lower()
+        port = int(match.group(2))
+        if not 1 <= port <= 65535:
+            continue
+        relations.append(
+            (("service", _service_name(host, port)), ("host", host), "runs_on")
+        )
+    remaining = IPV6_SERVICE_RE.sub(" ", remaining)
+    remaining = BRACKETED_IPV6_RE.sub(" ", remaining)
     for match in HOST_PORT_RE.finditer(remaining):
         host = match.group(1).lower()
         port = int(match.group(2))

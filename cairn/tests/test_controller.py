@@ -447,6 +447,22 @@ def test_origin_entities_brackets_ipv6_service_hosts() -> None:
     ]
 
 
+def test_origin_entities_and_relations_parse_bracketed_ipv6_services() -> None:
+    origin = "Assess [2001:db8::1]:8443 and [2001:db8::2]"
+    assert origin_entities(origin) == [
+        ("service", "[2001:db8::1]:8443/tcp"),
+        ("host", "2001:db8::1"),
+        ("host", "2001:db8::2"),
+    ]
+    assert origin_relations(origin) == [
+        (
+            ("service", "[2001:db8::1]:8443/tcp"),
+            ("host", "2001:db8::1"),
+            "runs_on",
+        )
+    ]
+
+
 def test_origin_endpoint_attributes_extracts_url_params() -> None:
     origin = (
         "Assess https://app.test/login?user=1&next=/home and "
