@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import HTTPException
 
@@ -320,6 +321,14 @@ def upsert_entity(
             incoming_attributes["params"] = sorted(merged_params)
         if not entity_name:
             raise HTTPException(422, "endpoint name must not be blank after normalization")
+    if body.entity_type == "endpoint" and entity_name.lower().startswith(("http://", "https://")):
+        try:
+            parsed_endpoint = urlsplit(entity_name)
+            _ = parsed_endpoint.port
+        except ValueError as exc:
+            raise HTTPException(422, f"endpoint URL is malformed: {exc}") from exc
+        if not parsed_endpoint.hostname:
+            raise HTTPException(422, "endpoint URL host must not be blank")
     row = conn.execute(
         "SELECT * FROM entities WHERE project_id = ? AND entity_type = ? AND name = ?",
         (project_id, body.entity_type, entity_name),

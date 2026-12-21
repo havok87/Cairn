@@ -549,6 +549,15 @@ def test_upsert_endpoint_rejects_blank_after_normalization(client: TestClient, p
 
 
 
+def test_upsert_endpoint_rejects_absolute_urls_without_valid_host(client: TestClient, project_id: str) -> None:
+    for bad_name in ("http://", "https:///path", "http://app.test:99999/", "http://[bad/"):
+        response = client.post(
+            f"/projects/{project_id}/state/entities",
+            json={"entity_type": "endpoint", "name": bad_name, "attributes": {}},
+        )
+        assert response.status_code == 422, (bad_name, response.status_code, response.text)
+
+
 def test_upsert_rejects_blank_normalized_domain_and_host_names(client: TestClient, project_id: str) -> None:
     domain = client.post(
         f"/projects/{project_id}/state/entities",
