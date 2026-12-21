@@ -369,6 +369,14 @@ def test_upsert_entity_trims_content_type_metadata(client: TestClient, project_i
         attributes={"content_type": "  image/png; charset=binary  "},
     )["entity"]
     assert entity["attributes"]["content_type"] == "image/png; charset=binary"
+    cleared = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/media/logo",
+        attributes={"content_type": "   "},
+    )["entity"]
+    assert "content_type" not in cleared["attributes"]
 
 
 def test_upsert_entity_deduplicates_case_variant_headers_on_create(client: TestClient, project_id: str) -> None:

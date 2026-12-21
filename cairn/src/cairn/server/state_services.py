@@ -117,6 +117,8 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             stripped = attr_value.strip()
             if stripped:
                 normalized[attr_key] = stripped
+            else:
+                normalized.pop(attr_key, None)
     for header_field in ("headers", "response_headers"):
         header_map = normalized.get(header_field)
         if isinstance(header_map, list):
@@ -208,7 +210,15 @@ def upsert_entity(
     now = utcnow()
     clear_keys = set()
     if isinstance(body.attributes, dict):
-        for field in ("module", "role", "username"):
+        for field in (
+            "module",
+            "role",
+            "username",
+            "content_type",
+            "content-type",
+            "mime_type",
+            "mime-type",
+        ):
             if field not in body.attributes:
                 continue
             raw_value = body.attributes.get(field)
