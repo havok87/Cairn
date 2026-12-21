@@ -436,6 +436,10 @@ def test_origin_entities_parse_unicode_domains_with_idna() -> None:
     ]
 
 
+def test_origin_entities_reject_invalid_bracketed_ipv6_tokens() -> None:
+    assert origin_entities("Check [dead:beef]:80 and [bad:1]") == []
+
+
 def test_origin_entities() -> None:
     origin = (
         "Assess 10.0.0.0/24, https://app.example.com/login?next=/home#top. and 192.168.1.10; "

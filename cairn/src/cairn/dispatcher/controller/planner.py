@@ -325,14 +325,25 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
             found.append(("service", _service_name(parsed.hostname, port)))
     remaining = URL_RE.sub(" ", remaining)
     for match in IPV6_SERVICE_RE.finditer(remaining):
-        host = _canonical_host(match.group(1))
+        try:
+            address = ipaddress.ip_address(match.group(1))
+        except ValueError:
+            continue
+        if address.version != 6:
+            continue
+        host = str(address)
         port = int(match.group(2))
         if 1 <= port <= 65535:
             found.append(("service", _service_name(host, port)))
             found.append(("host", host))
     remaining = IPV6_SERVICE_RE.sub(" ", remaining)
     for match in BRACKETED_IPV6_RE.finditer(remaining):
-        found.append(("host", _canonical_host(match.group(1))))
+        try:
+            address = ipaddress.ip_address(match.group(1))
+        except ValueError:
+            continue
+        if address.version == 6:
+            found.append(("host", str(address)))
     remaining = BRACKETED_IPV6_RE.sub(" ", remaining)
     for match in HOST_PORT_RE.finditer(remaining):
         host = _canonical_host(match.group(1))
@@ -388,7 +399,13 @@ def origin_relations(
             relations.append((("endpoint", target_name), ("service", service), "served_by"))
     remaining = URL_RE.sub(" ", remaining)
     for match in IPV6_SERVICE_RE.finditer(remaining):
-        host = _canonical_host(match.group(1))
+        try:
+            address = ipaddress.ip_address(match.group(1))
+        except ValueError:
+            continue
+        if address.version != 6:
+            continue
+        host = str(address)
         port = int(match.group(2))
         if not 1 <= port <= 65535:
             continue
