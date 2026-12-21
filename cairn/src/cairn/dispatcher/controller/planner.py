@@ -14,6 +14,13 @@ IDENTITY_SCOPE_WEIGHT = 0.5
 PENDING_ANONYMOUS_WEIGHT = 0.25
 DISCOVERY_BOOST = 1.5
 TARGET_DIMINISHING = 0.5
+CREDENTIAL_BOOST = 1.25
+CREDENTIAL_TECHNIQUES = frozenset({
+    "auth/default_credentials",
+    "web/sqli",
+    "vuln/known_cve",
+    "auth/credential_reuse",
+})
 CIDR_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}/\d{1,2}\b")
 DOMAIN_RE = re.compile(r"\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\b", re.IGNORECASE)
 NON_DOMAIN_EXTENSIONS = frozenset({
@@ -86,6 +93,7 @@ def plan_probes(
             attempted_by_technique[cell.technique] = attempted_by_technique.get(cell.technique, 0) + 1
             attempted_by_target[cell.target_entity_id] = attempted_by_target.get(cell.target_entity_id, 0) + 1
     by_id = {entity.id: entity for entity in entities}
+    has_credentials = any(entity.entity_type == "credential" for entity in entities)
     hint_text = "\n".join(hints).lower()
     commands: list[ProbeCommand] = []
     for cell in gaps:
@@ -100,6 +108,12 @@ def plan_probes(
         if coverage is not None and not cell.technique.startswith("exploit/"):
             score /= 1.0 + attempted_by_technique.get(cell.technique, 0)
             score /= 1.0 + TARGET_DIMINISHING * attempted_by_target.get(cell.target_entity_id, 0)
+            if (
+                not has_credentials
+                and cell.identity_id == "anonymous"
+                and cell.technique in CREDENTIAL_TECHNIQUES
+            ):
+                score *= CREDENTIAL_BOOST
             if cell.identity_id == "anonymous" and cell.technique in DISCOVERY_TECHNIQUES:
                 score *= DISCOVERY_BOOST
             if cell.identity_id != "anonymous":
