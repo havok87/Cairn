@@ -41,9 +41,17 @@ STATIC_CONTENT_TYPE_PREFIXES = (
 def _has_static_content_type(attributes: dict[str, object] | None) -> bool:
     if not attributes:
         return False
+    content_type_keys = ("content_type", "content-type", "mime_type", "mime-type")
+    candidates: list[object] = []
     for key, value in attributes.items():
-        if str(key).lower() not in ("content_type", "content-type", "mime_type", "mime-type"):
-            continue
+        lowered = str(key).lower()
+        if lowered in content_type_keys:
+            candidates.append(value)
+        elif lowered in ("headers", "response_headers") and isinstance(value, dict):
+            for header, header_value in value.items():
+                if str(header).lower() in content_type_keys:
+                    candidates.append(header_value)
+    for value in candidates:
         if not isinstance(value, str):
             continue
         content_type = value.split(";", 1)[0].strip().lower()

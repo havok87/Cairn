@@ -131,6 +131,9 @@ def test_static_asset_detection_uses_declared_content_type() -> None:
     assert is_static_asset("https://app.test/asset", {"content_type": "image/png; charset=binary"})
     assert is_static_asset("https://app.test/asset", {"content-type": "text/css"})
     assert is_static_asset("https://app.test/asset", {"mime_type": "application/javascript"})
+    assert is_static_asset(
+        "https://app.test/asset", {"headers": {"Content-Type": "font/woff2"}}
+    )
     assert not is_static_asset("https://app.test/api/users", {"content_type": "application/json"})
     assert not is_static_asset("https://app.test/api/users", {"content_type": "text/html"})
 
