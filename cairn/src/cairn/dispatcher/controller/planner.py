@@ -5,13 +5,14 @@ import re
 from dataclasses import dataclass
 
 from cairn.dispatcher.controller.policy import in_scope, technique_allowed, technique_weight
-from cairn.dispatcher.controller.techniques import TECHNIQUE_REGISTRY
+from cairn.dispatcher.controller.techniques import DISCOVERY_TECHNIQUES, TECHNIQUE_REGISTRY
 from cairn.dispatcher.observer.extractor import IPV4_RE, URL_RE, normalize_endpoint_url
 from cairn.server.state_models import CoverageCell, EngagementPolicy, Entity
 
 HINT_BOOST = 1.5
 IDENTITY_SCOPE_WEIGHT = 0.5
 PENDING_ANONYMOUS_WEIGHT = 0.25
+DISCOVERY_BOOST = 1.5
 CIDR_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}/\d{1,2}\b")
 DOMAIN_RE = re.compile(r"\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\b", re.IGNORECASE)
 NON_DOMAIN_EXTENSIONS = frozenset({
@@ -95,6 +96,8 @@ def plan_probes(
         score *= _hint_boost(hint_text, entity, cell.technique)
         if coverage is not None:
             score /= 1.0 + attempted_by_technique.get(cell.technique, 0)
+            if cell.identity_id == "anonymous" and cell.technique in DISCOVERY_TECHNIQUES:
+                score *= DISCOVERY_BOOST
             if cell.identity_id != "anonymous":
                 score *= IDENTITY_SCOPE_WEIGHT
                 if (cell.target_entity_id, cell.technique) in pending_anonymous:
