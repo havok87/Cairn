@@ -289,7 +289,7 @@ def test_upsert_service_canonicalizes_ip_literals(client: TestClient, project_id
         client,
         project_id,
         entity_type="service",
-        name="[2001:0DB8::1] : 8443 / TCP",
+        name="[2001:0DB8::1] : 08443 / TCP",
     )["entity"]
     assert first["name"] == "[2001:db8::1]:8443/tcp"
     duplicate = _entity(

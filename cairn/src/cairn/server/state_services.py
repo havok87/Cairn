@@ -229,13 +229,17 @@ def upsert_entity(
         hostport, slash, proto = entity_name.partition("/")
         if ":" in hostport:
             host, _, port = hostport.rpartition(":")
-            raw_host = host.strip("[]") if host.startswith("[") and host.endswith("]") else host
-            try:
-                parsed = ipaddress.ip_address(raw_host)
-            except ValueError:
-                parsed = None
-            if parsed is not None:
-                host = f"[{parsed}]" if parsed.version == 6 else str(parsed)
+            bracketed_v6 = host.startswith("[") and host.endswith("]")
+            if bracketed_v6 or ":" not in host:
+                raw_host = host.strip("[]") if bracketed_v6 else host
+                try:
+                    parsed = ipaddress.ip_address(raw_host)
+                except ValueError:
+                    parsed = None
+                if parsed is not None:
+                    host = f"[{parsed}]" if parsed.version == 6 else str(parsed)
+                if port.isdigit():
+                    port = str(int(port))
                 entity_name = f"{host}:{port}{slash}{proto}"
     candidate_name = entity_name.strip("`\"'<>*\u201c\u201d\u2018\u2019")
     if body.entity_type == "endpoint" and (
