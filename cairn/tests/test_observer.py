@@ -105,6 +105,16 @@ def test_extracts_structured_v2_payload() -> None:
     assert obs.warnings == []
 
 
+def test_extracted_follow_ups_are_deduplicated_and_capped() -> None:
+    suggestions = ["", "  check ssh  ", "check ssh"] + [f"next {i}" for i in range(40)]
+    obs = extract_observation(
+        _wrapped(description="d", entities=[], follow_up_suggestions=suggestions)
+    )
+    assert obs.follow_ups[0] == "check ssh"
+    assert obs.follow_ups.count("check ssh") == 1
+    assert len(obs.follow_ups) == 25
+
+
 def test_malformed_items_are_skipped_with_warnings() -> None:
     raw = json.dumps(
         {

@@ -21,6 +21,7 @@ RESULT_ALIASES: dict[str, str] = {
     "inconclusive": "error",
 }
 TEXT_FALLBACK_CONFIDENCE = 0.5
+MAX_EXTRACTED_FOLLOW_UPS = 25
 IPV4_RE = re.compile(r"\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b")
 URL_RE = re.compile(r"\bhttps?://[^\s\"'<>)\]]+", re.IGNORECASE)
 
@@ -171,9 +172,17 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         _add_relation(observation, item)
     for item in _list(data, "techniques_applied", observation.warnings):
         _add_technique(observation, item)
+    seen_follow_ups: set[str] = set()
     for item in _list(data, "follow_up_suggestions", observation.warnings):
-        if isinstance(item, str) and item.strip():
-            observation.follow_ups.append(item.strip())
+        if not isinstance(item, str):
+            continue
+        follow_up = item.strip()
+        if not follow_up or follow_up in seen_follow_ups:
+            continue
+        seen_follow_ups.add(follow_up)
+        observation.follow_ups.append(follow_up)
+        if len(observation.follow_ups) >= MAX_EXTRACTED_FOLLOW_UPS:
+            break
     return observation
 
 
