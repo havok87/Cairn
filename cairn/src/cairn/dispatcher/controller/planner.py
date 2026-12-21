@@ -13,6 +13,7 @@ HINT_BOOST = 1.5
 IDENTITY_SCOPE_WEIGHT = 0.5
 PENDING_ANONYMOUS_WEIGHT = 0.25
 DISCOVERY_BOOST = 1.5
+TARGET_DIMINISHING = 0.5
 CIDR_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}/\d{1,2}\b")
 DOMAIN_RE = re.compile(r"\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\b", re.IGNORECASE)
 NON_DOMAIN_EXTENSIONS = frozenset({
@@ -74,6 +75,7 @@ def plan_probes(
     if limit <= 0:
         return []
     attempted_by_technique: dict[str, int] = {}
+    attempted_by_target: dict[str, int] = {}
     pending_anonymous: set[tuple[str, str]] = set()
     if coverage is not None:
         for cell in coverage:
@@ -82,6 +84,7 @@ def plan_probes(
                     pending_anonymous.add((cell.target_entity_id, cell.technique))
                 continue
             attempted_by_technique[cell.technique] = attempted_by_technique.get(cell.technique, 0) + 1
+            attempted_by_target[cell.target_entity_id] = attempted_by_target.get(cell.target_entity_id, 0) + 1
     by_id = {entity.id: entity for entity in entities}
     hint_text = "\n".join(hints).lower()
     commands: list[ProbeCommand] = []
@@ -96,6 +99,7 @@ def plan_probes(
         score *= _hint_boost(hint_text, entity, cell.technique)
         if coverage is not None:
             score /= 1.0 + attempted_by_technique.get(cell.technique, 0)
+            score /= 1.0 + TARGET_DIMINISHING * attempted_by_target.get(cell.target_entity_id, 0)
             if cell.identity_id == "anonymous" and cell.technique in DISCOVERY_TECHNIQUES:
                 score *= DISCOVERY_BOOST
             if cell.identity_id != "anonymous":
