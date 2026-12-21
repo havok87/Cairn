@@ -535,6 +535,23 @@ def test_observation_lifecycle_and_dashboard(client: TestClient, project_id: str
     assert dashboard["summary"]["total"] == 0
 
 
+def test_observation_request_trims_worker_and_intent_fields(client: TestClient, project_id: str) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/observations",
+        json={"worker_name": " w2 ", "intent_id": "   ", "raw_text": "  data  "},
+    )
+    assert response.status_code == 201, response.text
+    obs = response.json()
+    assert obs["worker_name"] == "w2"
+    assert obs["intent_id"] is None
+    assert obs["raw_text"] == "  data  "
+    bad = client.post(
+        f"/projects/{project_id}/state/observations",
+        json={"worker_name": "   ", "raw_text": "data"},
+    )
+    assert bad.status_code == 422
+
+
 def test_processing_unknown_observation_is_404(client: TestClient, project_id: str) -> None:
     response = client.post(
         f"/projects/{project_id}/state/observations/o404/processed",

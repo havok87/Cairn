@@ -276,6 +276,30 @@ class CreateObservationRequest(BaseModel):
     intent_id: str | None = None
     raw_text: str
 
+    @field_validator("worker_name", mode="before")
+    @classmethod
+    def clean_worker_name(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            cleaned = value.strip()
+            if not cleaned:
+                raise ValueError("worker_name must not be blank")
+            return cleaned
+        return value
+
+    @field_validator("intent_id", mode="before")
+    @classmethod
+    def clean_intent_id(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return value.strip() or None
+        return value
+
+    @field_validator("raw_text", mode="before")
+    @classmethod
+    def require_raw_text(cls, value: Any) -> Any:
+        if isinstance(value, str) and not value.strip():
+            raise ValueError("raw_text must not be blank")
+        return value
+
 
 class ProcessObservationRequest(BaseModel):
     structured: dict[str, Any]
