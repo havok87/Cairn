@@ -271,13 +271,26 @@ def create_relation(
     )
 
 
+def _resolve_identity_id(conn: sqlite3.Connection, project_id: str, identity_id: str) -> str:
+    if identity_id == "anonymous":
+        return identity_id
+    credential = conn.execute(
+        "SELECT id FROM entities WHERE project_id = ? AND entity_type = 'credential' AND name = ?",
+        (project_id, identity_id),
+    ).fetchone()
+    return credential["id"] if credential is not None else identity_id
+
+
 def seed_coverage(
     conn: sqlite3.Connection, project_id: str, cells: list[SeedCoverageItem]
 ) -> list[CoverageCell]:
     """Add untested cells; existing cells keep their status but take the max priority."""
     now = utcnow()
+    resolved_cells: list[tuple[SeedCoverageItem, str]] = []
     for cell in cells:
         get_entity_or_404(conn, project_id, cell.target_entity_id)
+        identity_id = _resolve_identity_id(conn, project_id, cell.identity_id)
+        resolved_cells.append((cell, identity_id))
         conn.execute(
             "INSERT INTO coverage_cells"
             " (project_id, target_entity_id, technique, identity_id, http_method, parameter,"
@@ -289,7 +302,7 @@ def seed_coverage(
                 project_id,
                 cell.target_entity_id,
                 cell.technique,
-                cell.identity_id,
+                identity_id,
                 cell.http_method,
                 cell.parameter,
                 cell.priority,
@@ -298,9 +311,15 @@ def seed_coverage(
         )
     return [
         get_coverage_cell(
-            conn, project_id, c.target_entity_id, c.technique, c.identity_id, c.http_method, c.parameter
+            conn,
+            project_id,
+            cell.target_entity_id,
+            cell.technique,
+            identity_id,
+            cell.http_method,
+            cell.parameter,
         )
-        for c in cells
+        for cell, identity_id in resolved_cells
     ]
 
 
@@ -348,13 +367,7 @@ def update_coverage(
     identity_id = body.identity_id.strip()
     http_method = body.http_method.strip().upper()
     parameter = body.parameter.strip()
-    if identity_id != "anonymous":
-        credential = conn.execute(
-            "SELECT id FROM entities WHERE project_id = ? AND entity_type = 'credential' AND name = ?",
-            (project_id, identity_id),
-        ).fetchone()
-        if credential is not None:
-            identity_id = credential["id"]
+    identity_id = _resolve_identity_id(conn, project_id, identity_id)
     existing = conn.execute(
         "SELECT * FROM coverage_cells WHERE project_id = ? AND target_entity_id = ?"
         " AND technique = ? AND identity_id = ? AND http_method = ? AND parameter = ?",

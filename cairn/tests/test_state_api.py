@@ -261,6 +261,30 @@ def test_coverage_update_resolves_credential_name_identity(client: TestClient, p
     assert body["http_method"] == "GET"
 
 
+def test_coverage_seed_resolves_credential_name_identity(client: TestClient, project_id: str) -> None:
+    eid = _entity(client, project_id, entity_type="endpoint", name="https://app.test/api/orders")["entity"]["id"]
+    cred = _entity(client, project_id, entity_type="credential", name="bob@example.test")["entity"]
+    response = client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={
+            "cells": [
+                {
+                    "target_entity_id": eid,
+                    "technique": "web/sqli",
+                    "identity_id": " bob@example.test ",
+                    "http_method": " post ",
+                    "parameter": " id ",
+                }
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    cell = response.json()[0]
+    assert cell["identity_id"] == cred["id"]
+    assert cell["http_method"] == "POST"
+    assert cell["parameter"] == "id"
+
+
 def test_coverage_seed_raises_priority_without_overwriting_status(
     client: TestClient, project_id: str
 ) -> None:
