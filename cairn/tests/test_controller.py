@@ -146,6 +146,9 @@ def test_static_asset_detection_uses_declared_content_type() -> None:
     assert is_static_asset("https://app.test/static/module", {"content_type": "application/wasm"})
     assert is_static_asset("https://app.test/static/module.wasm")
     assert is_static_asset("https://app.test/asset", {"content_type": "application/zip"})
+    assert is_static_asset(
+        "https://app.test/asset", {"content_type": "application/manifest+json"}
+    )
     assert is_static_asset("https://app.test/downloads/archive.tar.gz")
     assert is_static_asset(
         "https://app.test/asset",
