@@ -178,7 +178,7 @@ def test_upsert_endpoint_normalizes_url_query_params(client: TestClient, project
         client,
         project_id,
         entity_type="endpoint",
-        name="https://app.test/search?q=test&role=admin#top",
+        name=" `https://app.test/search?q=test&role=admin#top` ",
         attributes={"methods": [" get "]},
     )["entity"]
     assert first["name"] == "https://app.test/search"
