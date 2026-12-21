@@ -104,9 +104,11 @@ def _execute(probe: _Probe) -> str:
 
     probe_hints: list[str] = []
     state = None
+    policy = None
     try:
         dashboard = probe.client.get_dashboard(probe.project_id, observations=10)
         state = dashboard.state
+        policy = dashboard.policy.policy
         for observation in dashboard.recent_observations:
             if not isinstance(observation.structured, dict):
                 continue
@@ -138,6 +140,7 @@ def _execute(probe: _Probe) -> str:
         hints=list(dict.fromkeys(probe_hints)),
         origin=origin,
         goal=goal,
+        policy=policy,
     )
     prompt = render_prompt(load_prompt(probe.config.runtime.prompt_group, "probe.md"), replacements)
     execute = probe.driver.build_execute(probe.worker, prompt, probe.driver.prepare_session())

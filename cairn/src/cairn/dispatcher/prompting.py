@@ -4,7 +4,7 @@ import json
 from importlib import resources
 from typing import Any
 
-from cairn.server.state_models import Entity, SystemState
+from cairn.server.state_models import EngagementPolicy, Entity, SystemState
 
 MAX_PROBE_HINTS = 25
 MAX_HINT_CHARS = 1000
@@ -76,6 +76,7 @@ def probe_prompt_replacements(
     hints: list[str] | None = None,
     origin: str = "",
     goal: str = "",
+    policy: EngagementPolicy | None = None,
 ) -> dict[str, str]:
     """Prompt context for one probe: target, scope, neighbours, credentials, and prior coverage."""
     neighbour_ids: dict[str, str] = {}
@@ -159,6 +160,7 @@ def probe_prompt_replacements(
             },
             "origin": origin,
             "goal": goal,
+            "policy": policy.model_dump() if policy is not None else None,
             "hints": clean_hints,
             "known_credentials": credentials,
             "related_entities": neighbours,
