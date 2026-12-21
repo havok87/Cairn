@@ -330,7 +330,8 @@ def seed_coverage(
             " status, priority, updated_at)"
             " VALUES (?, ?, ?, ?, ?, ?, 'untested', ?, ?)"
             " ON CONFLICT (project_id, target_entity_id, technique, identity_id, http_method, parameter)"
-            " DO UPDATE SET priority = MAX(coverage_cells.priority, excluded.priority)",
+            " DO UPDATE SET priority = MAX(coverage_cells.priority, excluded.priority),"
+            " updated_at = excluded.updated_at",
             (
                 project_id,
                 cell.target_entity_id,
