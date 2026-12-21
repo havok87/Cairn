@@ -164,7 +164,9 @@ def upsert_entity(
         except ValueError:
             pass
     elif body.entity_type == "service":
-        entity_name = entity_name.lower()
+        import re
+
+        entity_name = re.sub(r"\s*/\s*", "/", re.sub(r"\s*:\s*", ":", entity_name.lower()))
     if body.entity_type == "endpoint" and (
         entity_name.lower().startswith(("http://", "https://")) or "?" in entity_name or "#" in entity_name
     ):
