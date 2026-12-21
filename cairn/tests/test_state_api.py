@@ -496,6 +496,28 @@ def test_empty_coverage_summary(client: TestClient, project_id: str) -> None:
     assert summary["total"] == 0
 
 
+def test_create_relation_trims_entity_ids(client: TestClient, project_id: str) -> None:
+    source = _entity(client, project_id, entity_type="endpoint", name="https://app.test/src")["entity"]
+    target = _entity(client, project_id, entity_type="service", name="app.test:8080/tcp")["entity"]
+    response = client.post(
+        f"/projects/{project_id}/state/relations",
+        json={
+            "from_entity_id": f" {source['id']} ",
+            "to_entity_id": f" {target['id']} ",
+            "relation_type": "served_by",
+        },
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["from_entity_id"] == source["id"]
+    assert body["to_entity_id"] == target["id"]
+    blank = client.post(
+        f"/projects/{project_id}/state/relations",
+        json={"from_entity_id": "  ", "to_entity_id": target["id"], "relation_type": "x"},
+    )
+    assert blank.status_code == 422
+
+
 def test_relation_requires_existing_entities(client: TestClient, project_id: str) -> None:
     host = _entity(client, project_id, entity_type="host", name="h")["entity"]["id"]
     svc = _entity(client, project_id, entity_type="service", name="h:22/ssh")["entity"]["id"]

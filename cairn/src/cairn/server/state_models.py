@@ -222,9 +222,14 @@ class SeedCoverageRequest(BaseModel):
 
 
 class CreateRelationRequest(BaseModel):
-    from_entity_id: str
-    to_entity_id: str
+    from_entity_id: str = Field(min_length=1)
+    to_entity_id: str = Field(min_length=1)
     relation_type: str = Field(min_length=1)
+
+    @field_validator("from_entity_id", "to_entity_id", mode="before")
+    @classmethod
+    def trim_entity_ids(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
 
     @field_validator("relation_type", mode="before")
     @classmethod
