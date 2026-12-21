@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 EntityType = Literal["host", "service", "endpoint", "credential", "domain", "network", "module"]
 CoverageStatus = Literal["untested", "queued", "testing", "vulnerable", "not_vulnerable", "error"]
@@ -121,6 +121,21 @@ class SeedCoverageItem(BaseModel):
     parameter: str = ""
     priority: float = Field(default=0.5, ge=0.0, le=1.0)
 
+    @field_validator("technique", "identity_id", mode="before")
+    @classmethod
+    def strip_required_scope_text(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("http_method", mode="before")
+    @classmethod
+    def normalize_http_method(cls, value: Any) -> Any:
+        return value.strip().upper() if isinstance(value, str) else value
+
+    @field_validator("parameter", mode="before")
+    @classmethod
+    def strip_parameter(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
+
 
 class SeedCoverageRequest(BaseModel):
     cells: list[SeedCoverageItem]
@@ -141,6 +156,21 @@ class UpdateCoverageRequest(BaseModel):
     worker_name: str | None = None
     result_summary: str | None = None
     source_fact_id: str | None = None
+
+    @field_validator("identity_id", mode="before")
+    @classmethod
+    def strip_identity_id(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("http_method", mode="before")
+    @classmethod
+    def normalize_http_method(cls, value: Any) -> Any:
+        return value.strip().upper() if isinstance(value, str) else value
+
+    @field_validator("parameter", mode="before")
+    @classmethod
+    def strip_parameter(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
 
 
 class CreateObservationRequest(BaseModel):

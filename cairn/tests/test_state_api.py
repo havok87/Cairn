@@ -172,6 +172,41 @@ def test_state_on_missing_project_is_404(client: TestClient) -> None:
     assert client.get("/projects/proj_999/state").status_code == 404
 
 
+def test_coverage_scope_inputs_are_normalized(client: TestClient, project_id: str) -> None:
+    eid = _entity(client, project_id, entity_type="endpoint", name="/api/normalize")["entity"]["id"]
+    seeded = client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={
+            "cells": [
+                {
+                    "target_entity_id": eid,
+                    "technique": " web/sqli ",
+                    "identity_id": " anon ",
+                    "http_method": " get ",
+                    "parameter": " id ",
+                }
+            ]
+        },
+    ).json()[0]
+    assert seeded["technique"] == "web/sqli"
+    assert seeded["identity_id"] == "anon"
+    assert seeded["http_method"] == "GET"
+    assert seeded["parameter"] == "id"
+
+    updated = client.put(
+        f"/projects/{project_id}/state/coverage/{eid}/web/sqli",
+        json={
+            "status": "not_vulnerable",
+            "identity_id": " anon ",
+            "http_method": " get ",
+            "parameter": " id ",
+        },
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["http_method"] == "GET"
+    assert updated.json()["parameter"] == "id"
+
+
 def test_coverage_seed_raises_priority_without_overwriting_status(
     client: TestClient, project_id: str
 ) -> None:
