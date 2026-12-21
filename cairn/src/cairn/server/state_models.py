@@ -86,6 +86,31 @@ class EngagementPolicy(BaseModel):
     weights: dict[str, Annotated[float, Field(ge=0.0)]] = Field(default_factory=dict)
     coverage_threshold: float | None = Field(default=None, gt=0.0, le=1.0)
 
+    @field_validator("scope", "blocked_techniques", mode="before")
+    @classmethod
+    def clean_policy_lists(cls, value: Any) -> Any:
+        if isinstance(value, list):
+            return [item.strip() for item in value if isinstance(item, str) and item.strip()]
+        return value
+
+    @field_validator("allowed_categories", mode="before")
+    @classmethod
+    def clean_allowed_categories(cls, value: Any) -> Any:
+        if isinstance(value, list):
+            return [item.strip() for item in value if isinstance(item, str) and item.strip()]
+        return value
+
+    @field_validator("weights", mode="before")
+    @classmethod
+    def clean_weight_keys(cls, value: Any) -> Any:
+        if isinstance(value, dict):
+            return {
+                str(key).strip(): weight
+                for key, weight in value.items()
+                if str(key).strip()
+            }
+        return value
+
 
 class ProjectPolicy(BaseModel):
     policy: EngagementPolicy

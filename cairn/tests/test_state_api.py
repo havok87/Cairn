@@ -168,6 +168,24 @@ def test_entity_rejects_unknown_type(client: TestClient, project_id: str) -> Non
     assert response.status_code == 422
 
 
+def test_policy_lists_and_weight_keys_are_normalized(client: TestClient, project_id: str) -> None:
+    response = client.put(
+        f"/projects/{project_id}/state/policy",
+        json={
+            "scope": [" *ginandjuice.shop* ", " ", ""],
+            "allowed_categories": [" web ", ""],
+            "blocked_techniques": [" web/xss "],
+            "weights": {" web ": 2.0, " ": 3.0},
+        },
+    )
+    assert response.status_code == 200, response.text
+    policy = response.json()["policy"]
+    assert policy["scope"] == ["*ginandjuice.shop*"]
+    assert policy["allowed_categories"] == ["web"]
+    assert policy["blocked_techniques"] == ["web/xss"]
+    assert policy["weights"] == {"web": 2.0}
+
+
 def test_state_on_missing_project_is_404(client: TestClient) -> None:
     assert client.get("/projects/proj_999/state").status_code == 404
 
