@@ -215,8 +215,6 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         _add_relation(observation, item)
     for item in _list(data, "techniques_applied", observation.warnings):
         _add_technique(observation, item)
-    if len(observation.warnings) > MAX_EXTRACTED_WARNINGS:
-        observation.warnings = observation.warnings[:MAX_EXTRACTED_WARNINGS]
     seen_follow_ups: set[str] = set()
     for item in _list(data, "follow_up_suggestions", observation.warnings):
         if not isinstance(item, str):
@@ -231,6 +229,8 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         observation.follow_ups.append(follow_up)
         if len(observation.follow_ups) >= MAX_EXTRACTED_FOLLOW_UPS:
             break
+    if len(observation.warnings) > MAX_EXTRACTED_WARNINGS:
+        observation.warnings = observation.warnings[:MAX_EXTRACTED_WARNINGS]
     return observation
 
 

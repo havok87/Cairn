@@ -213,7 +213,7 @@ def test_extractor_accepts_string_methods_and_params_attributes() -> None:
 
 def test_extracted_warnings_are_capped() -> None:
     obs = extract_observation(
-        _wrapped(description="d", entities=["bad"] * 80)
+        _wrapped(description="d", entities=["bad"] * 80, follow_up_suggestions="bad")
     )
     assert len(obs.warnings) == 50
 
