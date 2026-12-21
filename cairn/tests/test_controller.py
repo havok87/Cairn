@@ -339,8 +339,11 @@ def test_probe_prompt_shows_neighbours_credentials_and_prior_results() -> None:
             _cell("e001", "web/ssrf"),
         ],
     )
-    replacements = probe_prompt_replacements(target, "web/sqli", "do it", state, identity_id="e004")
+    replacements = probe_prompt_replacements(
+        target, "web/sqli", "do it", state, identity_id="e004", hints=["check the login form", " "]
+    )
     known = json.loads(replacements["known_state"])
+    assert known["hints"] == ["check the login form"]
     assert known["active_identity"]["id"] == "e004"
     assert [c["id"] for c in known["known_credentials"]] == ["e004"]
     assert [n["id"] for n in known["related_entities"]] == ["e002"]

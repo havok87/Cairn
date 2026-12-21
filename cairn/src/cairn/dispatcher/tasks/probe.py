@@ -103,6 +103,12 @@ def _execute(probe: _Probe) -> str:
             return "unhealthy"
 
     state = probe.client.get_system_state(probe.project_id)
+    try:
+        project = probe.client.get_project(probe.project_id)
+        project_hints = [hint.content for hint in project.hints]
+    except Exception:
+        LOG.exception("probe failed to load project hints project=%s", probe.project_id)
+        project_hints = []
     replacements = probe_prompt_replacements(
         probe.command.target,
         probe.command.technique,
@@ -111,6 +117,7 @@ def _execute(probe: _Probe) -> str:
         identity_id=probe.command.identity_id,
         http_method=probe.command.http_method,
         parameter=probe.command.parameter,
+        hints=project_hints,
     )
     prompt = render_prompt(load_prompt(probe.config.runtime.prompt_group, "probe.md"), replacements)
     execute = probe.driver.build_execute(probe.worker, prompt, probe.driver.prepare_session())
