@@ -729,6 +729,31 @@ def test_validate_probe_payload() -> None:
         validate_probe_payload({"accepted": True, "data": {"description": ""}})
 
 
+def test_probe_prompt_prefers_structural_relation_over_discovered_from() -> None:
+    target = _entity("e001", "endpoint", "https://app.test/api")
+    neighbour = _entity("e002", "service", "app.test:443/tcp")
+    state = SystemState(
+        entities=[target, neighbour],
+        relations=[
+            EntityRelation(
+                from_entity_id="e001",
+                to_entity_id="e002",
+                relation_type="discovered_from",
+                created_at=NOW,
+            ),
+            EntityRelation(
+                from_entity_id="e001",
+                to_entity_id="e002",
+                relation_type="served_by",
+                created_at=NOW,
+            ),
+        ],
+        coverage=[],
+    )
+    known = json.loads(probe_prompt_replacements(target, "web/xss", "do it", state)["known_state"])
+    assert known["related_entities"][0]["relation"] == "served_by"
+
+
 def test_probe_prompt_shows_neighbours_credentials_and_prior_results() -> None:
     target = ENTITIES[0]
     cred = _entity("e004", "credential", "alice@app.test")

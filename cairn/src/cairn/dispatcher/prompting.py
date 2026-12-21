@@ -87,9 +87,19 @@ def probe_prompt_replacements(
     neighbour_ids: dict[str, str] = {}
     for relation in state.relations:
         if relation.from_entity_id == target.id:
-            neighbour_ids[relation.to_entity_id] = relation.relation_type
+            neighbour_id = relation.to_entity_id
+            label = relation.relation_type
         elif relation.to_entity_id == target.id:
-            neighbour_ids[relation.from_entity_id] = f"{relation.relation_type} (inverse)"
+            neighbour_id = relation.from_entity_id
+            label = f"{relation.relation_type} (inverse)"
+        else:
+            continue
+        existing_label = neighbour_ids.get(neighbour_id)
+        if existing_label is None or (
+            existing_label.startswith("discovered_from")
+            and not label.startswith("discovered_from")
+        ):
+            neighbour_ids[neighbour_id] = label
     neighbours = [
         {
             "id": e.id,
