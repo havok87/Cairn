@@ -561,13 +561,15 @@ def import_inventory(
             ent = _add("service", service.strip())
             cells_to_seed.extend(SeedCoverageItem.model_validate(c) for c in coverage_seed(ent.id, "service", 1.0))
 
-    cred_entities: list[Entity] = []
+    cred_entities: dict[str, Entity] = {}
     for cred in body.credentials:
         attrs = dict(cred.attributes)
         if cred.role:
             attrs["role"] = cred.role
         ent = _add("credential", cred.name.strip(), attrs)
-        cred_entities.append(ent)
+        if ent.id in cred_entities:
+            continue
+        cred_entities[ent.id] = ent
         cells_to_seed.extend(SeedCoverageItem.model_validate(c) for c in coverage_seed(ent.id, "credential", 1.0))
 
     endpoint_records: dict[str, tuple[Entity, list[str], list[str]]] = {}
@@ -643,7 +645,7 @@ def import_inventory(
             continue
         ep_methods = ep.attributes.get("methods") if isinstance(ep.attributes.get("methods"), list) else None
         ep_params = ep.attributes.get("params") if isinstance(ep.attributes.get("params"), list) else None
-        for cred in cred_entities:
+        for cred in cred_entities.values():
             cells_to_seed.extend(
                 SeedCoverageItem.model_validate(c)
                 for c in authenticated_coverage_seed(ep.id, cred.id, methods=ep_methods, params=ep_params)

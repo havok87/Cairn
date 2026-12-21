@@ -721,6 +721,24 @@ def test_import_inventory_deduplicates_duplicate_endpoint_entries(client: TestCl
     assert ("GET", "x") in scopes and ("POST", "y") in scopes
 
 
+def test_import_inventory_deduplicates_credentials(client: TestClient, project_id: str) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "credentials": [
+                {"name": "alice@app.test", "role": "user"},
+                {"name": " alice@app.test ", "role": "admin"},
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["entities_created"] == 1
+    state = client.get(f"/projects/{project_id}/state").json()
+    creds = [e for e in state["entities"] if e["entity_type"] == "credential"]
+    assert len(creds) == 1
+    assert creds[0]["attributes"]["role"] == "admin"
+
+
 def test_import_inventory_seeds_modules_methods_params_and_sets_basis(
     client: TestClient, project_id: str
 ) -> None:
