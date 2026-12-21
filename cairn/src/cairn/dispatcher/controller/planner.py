@@ -252,7 +252,13 @@ def _guidance(technique: str) -> str:
 
 def _service_name(host: str, port: int) -> str:
     host = host.lower()
-    if ":" in host and not host.startswith("["):
+    try:
+        parsed = ipaddress.ip_address(host)
+    except ValueError:
+        parsed = None
+    if parsed is not None:
+        host = f"[{parsed}]" if parsed.version == 6 else str(parsed)
+    elif ":" in host and not host.startswith("["):
         host = f"[{host}]"
     return f"{host}:{port}/tcp"
 
