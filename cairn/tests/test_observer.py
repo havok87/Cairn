@@ -52,6 +52,14 @@ def test_output_parser_prefers_fenced_final_payload_over_prose_json() -> None:
         "accepted": True,
         "data": {"description": "done"},
     }
+    text = (
+        "```json\n{\"status\": \"example\"}\n```\n"
+        "Final:\n```json\n{\"accepted\": true, \"data\": {\"description\": \"last\"}}\n```"
+    )
+    assert extract_json_object(text) == {
+        "accepted": True,
+        "data": {"description": "last"},
+    }
 
 
 def test_extractor_trims_module_and_credential_metadata() -> None:

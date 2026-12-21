@@ -39,6 +39,7 @@ def extract_json_object(text: str) -> dict[str, Any]:
 
 def _candidate_segments(text: str) -> list[str]:
     segments = [match.group(1).strip() for match in FENCED_BLOCK_RE.finditer(text)]
+    segments.reverse()
     segments.append(text.strip())
     return segments
 
