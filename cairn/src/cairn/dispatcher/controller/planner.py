@@ -292,6 +292,17 @@ def _service_name(host: str, port: int) -> str:
     return f"{host}:{port}/tcp"
 
 
+def _valid_origin_endpoint_url(url: str) -> bool:
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+    except ValueError:
+        return False
+    if not parsed.hostname:
+        return False
+    return port is None or 1 <= port <= 65535
+
+
 def origin_entities(origin: str) -> list[tuple[str, str]]:
     """Entities a human named in the project origin, used to seed an empty System State."""
     found: list[tuple[str, str]] = []
@@ -313,13 +324,15 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
     for match in URL_RE.finditer(remaining):
         raw_url = match.group(0)
         url = normalize_endpoint_url(raw_url)
+        if not _valid_origin_endpoint_url(url):
+            continue
         canonical = endpoint_canonical_key(url)
         if canonical in seen_endpoints:
             continue
         seen_endpoints.add(canonical)
         found.append(("endpoint", url))
         try:
-            parsed = urlsplit(raw_url.strip().rstrip(".,;:"))
+            parsed = urlsplit(url)
             port = parsed.port
         except ValueError:
             parsed = None
@@ -390,9 +403,11 @@ def origin_relations(
     for match in URL_RE.finditer(remaining):
         raw_url = match.group(0)
         name = normalize_endpoint_url(raw_url)
+        if not _valid_origin_endpoint_url(name):
+            continue
         target_name = first_url_by_canonical.setdefault(endpoint_canonical_key(name), name)
         try:
-            parsed = urlsplit(raw_url.strip().rstrip(".,;:"))
+            parsed = urlsplit(name)
             port = parsed.port
         except ValueError:
             parsed = None
@@ -437,6 +452,8 @@ def origin_endpoint_attributes(origin: str) -> dict[str, dict[str, object]]:
     for match in URL_RE.finditer(origin):
         raw_url = match.group(0)
         name = normalize_endpoint_url(raw_url)
+        if not _valid_origin_endpoint_url(name):
+            continue
         canonical = endpoint_canonical_key(name)
         target = first_name_by_canonical.setdefault(canonical, name)
         params = extract_url_params(raw_url)
