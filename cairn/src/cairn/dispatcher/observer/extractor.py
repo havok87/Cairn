@@ -35,7 +35,9 @@ STATIC_ASSET_EXTENSIONS = (
 
 STATIC_CONTENT_TYPE_PREFIXES = (
     "image/", "audio/", "video/", "font/", "text/css", "application/javascript",
-    "text/javascript", "application/pdf", "application/font", "application/vnd.ms-fontobject",
+    "text/javascript", "application/x-javascript", "text/ecmascript",
+    "application/wasm", "application/pdf", "application/font",
+    "application/x-font", "application/vnd.ms-fontobject",
 )
 
 
