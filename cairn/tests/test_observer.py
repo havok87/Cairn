@@ -102,6 +102,42 @@ def test_extracted_duplicate_entities_merge_response_headers() -> None:
     }
 
 
+def test_extracted_duplicate_entities_merge_nested_response_headers() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/a",
+                    "attributes": {
+                        "Response": {
+                            "status": 200,
+                            "headers": {" Content-Type ": "text/html", "X-A": "1"},
+                        }
+                    },
+                },
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/a",
+                    "attributes": {
+                        "response": {
+                            "status": 304,
+                            "headers": {"content-type": "application/json"},
+                        }
+                    },
+                },
+            ],
+        )
+    )
+    report = detect_innovations(obs, _state())
+    [innovation] = [i for i in report.innovations if i.kind == "new_entity"]
+    assert innovation.details["attributes"]["response"] == {
+        "status": 304,
+        "headers": {"X-A": "1", "content-type": "application/json"},
+    }
+
+
 def test_extractor_normalizes_wrapped_endpoint_url_without_query() -> None:
     obs = extract_observation(
         _wrapped(

@@ -15,6 +15,21 @@ from cairn.server.state_models import SystemState
 MIN_ENTITY_CONFIDENCE = 0.3
 
 
+def _merge_header_maps(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
+    merged = dict(existing)
+    for header_name, header_value in incoming.items():
+        clean_name = str(header_name).strip()
+        if not clean_name:
+            continue
+        clean_value = header_value.strip() if isinstance(header_value, str) else header_value
+        lowered = clean_name.lower()
+        for existing_name in list(merged):
+            if str(existing_name).strip().lower() == lowered:
+                merged.pop(existing_name)
+        merged[clean_name] = clean_value
+    return merged
+
+
 @dataclass(slots=True)
 class Innovation:
     kind: str
@@ -112,18 +127,27 @@ def _detect_entities(
                     and isinstance(attr_value, dict)
                     and isinstance(existing.attributes.get(attr_key), dict)
                 ):
-                    merged_headers = dict(existing.attributes[attr_key])
-                    for header_name, header_value in attr_value.items():
-                        clean_name = str(header_name).strip()
-                        if not clean_name:
-                            continue
-                        clean_value = header_value.strip() if isinstance(header_value, str) else header_value
-                        lowered = clean_name.lower()
-                        for existing_name in list(merged_headers):
-                            if str(existing_name).strip().lower() == lowered:
-                                merged_headers.pop(existing_name)
-                        merged_headers[clean_name] = clean_value
-                    existing.attributes[attr_key] = merged_headers
+                    existing.attributes[attr_key] = _merge_header_maps(
+                        existing.attributes[attr_key], attr_value
+                    )
+                elif (
+                    attr_key == "response"
+                    and isinstance(attr_value, dict)
+                    and isinstance(existing.attributes.get(attr_key), dict)
+                ):
+                    merged_response = dict(existing.attributes[attr_key])
+                    for subkey, subvalue in attr_value.items():
+                        if (
+                            subkey in ("headers", "response_headers")
+                            and isinstance(subvalue, dict)
+                            and isinstance(merged_response.get(subkey), dict)
+                        ):
+                            merged_response[subkey] = _merge_header_maps(
+                                merged_response[subkey], subvalue
+                            )
+                        else:
+                            merged_response[subkey] = subvalue
+                    existing.attributes[attr_key] = merged_response
                 else:
                     existing.attributes[attr_key] = attr_value
             existing.confidence = max(existing.confidence, entity.confidence)
