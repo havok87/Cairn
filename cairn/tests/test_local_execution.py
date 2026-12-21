@@ -330,6 +330,26 @@ def test_codex_local_driver_omits_provider_injection() -> None:
     assert not any("model_providers" in part for part in conclude)
 
 
+def test_codex_local_driver_uses_configured_profile() -> None:
+    worker = WorkerConfig.model_validate(
+        {
+            "name": "local-codex",
+            "type": "codex",
+            "task_types": ["explore"],
+            "max_running": 1,
+            "priority": 0,
+            "env": {"CODEX_PROFILE": "local-tf"},
+        }
+    )
+    execute = CodexDriver(local=True).build_execute(worker, "PROMPT", None).argv
+    assert execute[:4] == ["codex", "--profile", "local-tf", "exec"]
+    assert execute[-2:] == ["--", "PROMPT"]
+
+    conclude = CodexDriver(local=True).build_conclude(worker, "PROMPT", "sess-1")
+    assert conclude[:6] == ["codex", "--profile", "local-tf", "exec", "resume", "sess-1"]
+    assert conclude[-2:] == ["--", "PROMPT"]
+
+
 def test_pi_local_driver_omits_models_json_and_provider() -> None:
     worker = _bare_worker("pi")
     argv = PiDriver(local=True).build_execute(worker, "PROMPT", None).argv

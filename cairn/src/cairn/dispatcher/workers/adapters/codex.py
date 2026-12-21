@@ -34,11 +34,18 @@ class CodexDriver(RegexSessionDriver):
     def describe_health(self, worker: WorkerConfig) -> str:
         return f"POST {worker.env['CODEX_BASE_URL']}/responses (model={worker.env['CODEX_MODEL']})"
 
+    @staticmethod
+    def _local_profile_args(worker: WorkerConfig) -> list[str]:
+        profile = worker.env.get("CODEX_PROFILE", "").strip()
+        return ["--profile", profile] if profile else []
+
     def build_execute(self, worker: WorkerConfig, prompt: str, session: str | None) -> DriverResult:
         if self.local:
+            profile_args = self._local_profile_args(worker)
             return DriverResult(
                 argv=[
                     "codex",
+                    *profile_args,
                     "exec",
                     "--dangerously-bypass-approvals-and-sandbox",
                     "--",
@@ -72,8 +79,10 @@ class CodexDriver(RegexSessionDriver):
 
     def build_conclude(self, worker: WorkerConfig, prompt: str, session: str) -> list[str]:
         if self.local:
+            profile_args = self._local_profile_args(worker)
             return [
                 "codex",
+                *profile_args,
                 "exec",
                 "resume",
                 session,
