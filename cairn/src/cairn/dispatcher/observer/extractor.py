@@ -67,8 +67,16 @@ def is_static_asset(name: str, attributes: dict[str, object] | None = None) -> b
 
 
 def normalize_endpoint_url(url: str) -> str:
-    """Normalize an endpoint URL by trimming trailing punctuation, query strings, and fragments."""
-    return url.strip().rstrip(".,;:").split("?", 1)[0].split("#", 1)[0]
+    """Normalize an endpoint URL by trimming trailing punctuation, query strings, and fragments.
+
+    Scheme and host are case-insensitive, so canonicalize them while preserving path casing.
+    """
+    clean = url.strip().rstrip(".,;:").split("?", 1)[0].split("#", 1)[0]
+    if clean.lower().startswith(("http://", "https://")):
+        scheme, _, rest = clean.partition("://")
+        authority, slash, path = rest.partition("/")
+        clean = f"{scheme.lower()}://{authority.lower()}{slash}{path}"
+    return clean
 
 
 def endpoint_canonical_key(url: str) -> str:

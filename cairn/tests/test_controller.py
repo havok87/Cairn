@@ -278,6 +278,14 @@ def test_plan_keeps_exploit_follow_up_above_diluted_coverage() -> None:
     assert commands[0].technique == "exploit/verify_and_extract"
 
 
+def test_normalize_endpoint_url_lowercases_scheme_and_host_preserves_path() -> None:
+    from cairn.dispatcher.observer.extractor import normalize_endpoint_url
+
+    assert normalize_endpoint_url(" HTTPS://App.Example.COM/API/Login?next=/x#frag ") == (
+        "https://app.example.com/API/Login"
+    )
+
+
 def test_origin_entities() -> None:
     origin = (
         "Assess 10.0.0.0/24, https://app.example.com/login?next=/home#top. and 192.168.1.10; "
