@@ -353,7 +353,7 @@ def test_upsert_endpoint_clears_module_and_removes_relation(client: TestClient, 
         project_id,
         entity_type="endpoint",
         name="https://app.test/api/billing",
-        attributes={"module": "  "},
+        attributes={"Module": "  "},
     )["entity"]
     assert cleared["id"] == endpoint["id"]
     assert "module" not in cleared["attributes"]

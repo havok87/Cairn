@@ -209,19 +209,20 @@ def upsert_entity(
     """
     now = utcnow()
     clear_keys = set()
+    clearable_fields = {
+        "module",
+        "role",
+        "username",
+        "content_type",
+        "content-type",
+        "mime_type",
+        "mime-type",
+    }
     if isinstance(body.attributes, dict):
-        for field in (
-            "module",
-            "role",
-            "username",
-            "content_type",
-            "content-type",
-            "mime_type",
-            "mime-type",
-        ):
-            if field not in body.attributes:
+        for raw_key, raw_value in body.attributes.items():
+            field = str(raw_key).strip().lower()
+            if field not in clearable_fields:
                 continue
-            raw_value = body.attributes.get(field)
             if raw_value is None or (isinstance(raw_value, str) and not raw_value.strip()):
                 clear_keys.add(field)
     incoming_attributes = _normalize_surface_attributes(body.attributes)
