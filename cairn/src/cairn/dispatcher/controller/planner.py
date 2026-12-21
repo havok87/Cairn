@@ -93,15 +93,23 @@ def plan_probes(
     attempted_by_technique: dict[str, int] = {}
     attempted_by_target: dict[str, int] = {}
     pending_anonymous: set[tuple[str, str]] = set()
+    by_id = {entity.id: entity for entity in entities}
     if coverage is not None:
         for cell in coverage:
+            target_entity = by_id.get(cell.target_entity_id)
+            if (
+                target_entity is None
+                or not in_scope(policy, target_entity.name)
+                or not technique_allowed(policy, cell.technique)
+                or technique_weight(policy, cell.technique) <= 0
+            ):
+                continue
             if cell.status == "untested":
                 if cell.identity_id == "anonymous":
                     pending_anonymous.add((cell.target_entity_id, cell.technique))
                 continue
             attempted_by_technique[cell.technique] = attempted_by_technique.get(cell.technique, 0) + 1
             attempted_by_target[cell.target_entity_id] = attempted_by_target.get(cell.target_entity_id, 0) + 1
-    by_id = {entity.id: entity for entity in entities}
     has_credentials = any(entity.entity_type == "credential" for entity in entities)
     hint_text = "\n".join(hints).lower()
     commands: list[ProbeCommand] = []

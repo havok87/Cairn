@@ -184,6 +184,26 @@ def test_plan_spreads_probes_across_techniques_and_targets() -> None:
     assert commands[0].target.id == "e002"
 
 
+def test_plan_ignores_out_of_policy_coverage_in_fairness_counts() -> None:
+    entities = [
+        _entity("e001", "endpoint", "https://app.test/api/users"),
+        _entity("e002", "endpoint", "https://other.test/api/users"),
+    ]
+    policy = EngagementPolicy(scope=["https://app.test/*"])
+    gaps = [
+        _scoped_cell("e001", "web/sqli", priority=0.5),
+        _scoped_cell("e001", "web/xss", priority=0.5),
+    ]
+    coverage = [
+        _scoped_cell("e002", "web/sqli", status="not_vulnerable"),
+        _scoped_cell("e002", "web/sqli", status="not_vulnerable"),
+        _scoped_cell("e002", "web/sqli", status="not_vulnerable"),
+        *gaps,
+    ]
+    commands = plan_probes(gaps, entities, policy, [], set(), 2, coverage=coverage)
+    assert commands[0].technique == "web/sqli"
+
+
 def test_plan_keeps_exploit_follow_up_above_diluted_coverage() -> None:
     gaps = [
         _scoped_cell("e001", "exploit/verify_and_extract", priority=0.95),
