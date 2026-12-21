@@ -104,7 +104,7 @@ def test_upsert_entity_canonicalizes_host_names(client: TestClient, project_id: 
     )["entity"]
     assert ipv6["name"] == "2001:db8::1"
     plain_ipv6 = _entity(
-        client, project_id, entity_type="host", name="2001:db8::1"
+        client, project_id, entity_type="host", name="2001:0DB8::0001"
     )
     assert plain_ipv6["created"] is False
     assert plain_ipv6["entity"]["id"] == ipv6["id"]
