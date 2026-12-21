@@ -916,7 +916,13 @@ def test_import_inventory_accepts_header_list_for_static_detection(client: TestC
             "endpoints": [
                 {
                     "url": "https://app.test/media/icon",
-                    "attributes": {"headers": ["Content-Type: image/png", "X-Test: 1"]},
+                    "attributes": {
+                        "headers": [
+                            "Content-Type: text/css",
+                            "content-type: image/png",
+                            "X-Test: 1",
+                        ]
+                    },
                 }
             ]
         },
@@ -924,7 +930,7 @@ def test_import_inventory_accepts_header_list_for_static_detection(client: TestC
     assert response.status_code == 200, response.text
     state = client.get(f"/projects/{project_id}/state").json()
     ep = next(e for e in state["entities"] if e["entity_type"] == "endpoint")
-    assert ep["attributes"]["headers"] == {"Content-Type": "image/png", "X-Test": "1"}
+    assert ep["attributes"]["headers"] == {"content-type": "image/png", "X-Test": "1"}
     techniques = {c["technique"] for c in state["coverage"] if c["target_entity_id"] == ep["id"]}
     assert techniques == {"web/content_discovery"}
 
