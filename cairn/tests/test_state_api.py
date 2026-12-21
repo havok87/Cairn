@@ -103,6 +103,28 @@ def test_upsert_entity_merges_trailing_slash_endpoint_variants(
     assert len([e for e in state["entities"] if e["entity_type"] == "endpoint"]) == 1
 
 
+def test_upsert_endpoint_with_module_creates_module_relation(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/invoices",
+        attributes={"module": "billing"},
+    )["entity"]
+    state = client.get(f"/projects/{project_id}/state").json()
+    dynamic = {(e["entity_type"], e["name"]): e for e in state["entities"]}
+    assert ("module", "billing") in dynamic
+    module = dynamic[("module", "billing")]
+    assert any(
+        r["from_entity_id"] == endpoint["id"]
+        and r["to_entity_id"] == module["id"]
+        and r["relation_type"] == "belongs_to"
+        for r in state["relations"]
+    )
+
+
 def test_same_name_different_type_is_distinct_entity(client: TestClient, project_id: str) -> None:
     host = _entity(client, project_id, entity_type="host", name="example.com")
     domain = _entity(client, project_id, entity_type="domain", name="example.com")

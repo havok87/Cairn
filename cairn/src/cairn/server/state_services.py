@@ -91,6 +91,45 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
     return normalized
 
 
+def _ensure_module_relation(
+    conn: sqlite3.Connection, project_id: str, entity: Entity, source_fact_id: str | None
+) -> None:
+    if entity.entity_type != "endpoint":
+        return
+    module_name = entity.attributes.get("module")
+    if not isinstance(module_name, str) or not module_name.strip():
+        return
+    now = utcnow()
+    row = conn.execute(
+        "SELECT * FROM entities WHERE project_id = ? AND entity_type = 'module' AND name = ?",
+        (project_id, module_name.strip()),
+    ).fetchone()
+    if row is None:
+        module_id = _next_scoped_id(conn, "entity", "e", project_id)
+        conn.execute(
+            "INSERT INTO entities (id, project_id, entity_type, name, attributes, confidence,"
+            " source_fact_id, created_at, updated_at) VALUES (?, ?, 'module', ?, ?, ?, ?, ?, ?)",
+            (
+                module_id,
+                project_id,
+                module_name.strip(),
+                json.dumps({}),
+                entity.confidence,
+                source_fact_id,
+                now,
+                now,
+            ),
+        )
+    else:
+        module_id = row["id"]
+    conn.execute(
+        "INSERT OR IGNORE INTO entity_relations"
+        " (project_id, from_entity_id, to_entity_id, relation_type, created_at)"
+        " VALUES (?, ?, ?, 'belongs_to', ?)",
+        (project_id, entity.id, module_id, now),
+    )
+
+
 def upsert_entity(
     conn: sqlite3.Connection, project_id: str, body: UpsertEntityRequest
 ) -> tuple[Entity, bool]:
@@ -132,7 +171,9 @@ def upsert_entity(
                     now,
                 ),
             )
-            return get_entity_or_404(conn, project_id, entity_id), True
+            created_entity = get_entity_or_404(conn, project_id, entity_id)
+            _ensure_module_relation(conn, project_id, created_entity, body.source_fact_id)
+            return created_entity, True
         except sqlite3.IntegrityError:
             row = conn.execute(
                 "SELECT * FROM entities WHERE project_id = ? AND entity_type = ? AND name = ?",
@@ -161,7 +202,9 @@ def upsert_entity(
             row["id"],
         ),
     )
-    return get_entity_or_404(conn, project_id, row["id"]), False
+    updated_entity = get_entity_or_404(conn, project_id, row["id"])
+    _ensure_module_relation(conn, project_id, updated_entity, body.source_fact_id)
+    return updated_entity, False
 
 
 def create_relation(
