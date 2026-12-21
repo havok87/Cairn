@@ -93,6 +93,19 @@ def test_hint_mentioning_entity_or_category_boosts_priority() -> None:
     assert commands[1].priority == pytest.approx(0.5)
 
 
+def test_plan_deprioritizes_static_asset_targets() -> None:
+    entities = [
+        _entity("e001", "endpoint", "https://app.test/static/app.js"),
+        _entity("e002", "endpoint", "https://app.test/api/users"),
+    ]
+    gaps = [
+        _scoped_cell("e001", "web/sqli", priority=0.6),
+        _scoped_cell("e002", "web/sqli", priority=0.6),
+    ]
+    commands = plan_probes(gaps, entities, EngagementPolicy(), [], set(), 2)
+    assert commands[0].target.id == "e002"
+
+
 def test_unknown_technique_gets_generic_guidance() -> None:
     [command] = plan_probes([_cell("e001", "custom/thing")], ENTITIES, EngagementPolicy(), [], set(), 1)
     assert command.guidance == "Apply custom/thing to the target."

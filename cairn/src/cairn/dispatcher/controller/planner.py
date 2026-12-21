@@ -22,6 +22,11 @@ CREDENTIAL_TECHNIQUES = frozenset({
     "vuln/known_cve",
     "auth/credential_reuse",
 })
+STATIC_ASSET_EXTENSIONS = (
+    ".js", ".mjs", ".css", ".map", ".png", ".jpg", ".jpeg", ".gif", ".svg",
+    ".ico", ".webp", ".woff", ".woff2", ".ttf", ".eot", ".mp4", ".pdf",
+)
+STATIC_ASSET_WEIGHT = 0.15
 CIDR_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}/\d{1,2}\b")
 DOMAIN_RE = re.compile(r"\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\b", re.IGNORECASE)
 NON_DOMAIN_EXTENSIONS = frozenset({
@@ -106,6 +111,8 @@ def plan_probes(
             continue
         score = cell.priority * technique_weight(policy, cell.technique)
         score *= _hint_boost(hint_text, entity, cell.technique)
+        if _is_static_asset(entity.name) and not cell.technique.startswith("exploit/"):
+            score *= STATIC_ASSET_WEIGHT
         if cell.technique.startswith("exploit/"):
             score *= EXPLOIT_BOOST
         elif coverage is not None:
@@ -142,6 +149,11 @@ def plan_probes(
         key=lambda c: (-c.priority, c.target.id, c.technique, c.identity_id, c.http_method, c.parameter)
     )
     return commands[:limit]
+
+
+def _is_static_asset(name: str) -> bool:
+    path = name.split("?", 1)[0].lower().rstrip("/")
+    return path.endswith(STATIC_ASSET_EXTENSIONS)
 
 
 def _hint_boost(hint_text: str, entity: Entity, technique: str) -> float:
