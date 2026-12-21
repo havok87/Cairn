@@ -29,6 +29,9 @@ Normal return example:
 }
 ```
 
+# Efficiency
+This is a single-probe task. Work efficiently: finish within about 45 seconds and at most 8 tool calls. Stop as soon as you have enough evidence for the requested technique and return the JSON object immediately.
+
 # Rules
 - Apply only the given technique to the given target. If you notice something else worth testing, put it in `follow_up_suggestions` instead of testing it.
 - `techniques_applied` must contain one entry for the given target and technique. `result` is one of `vulnerable`, `not_vulnerable` or `error` (could not complete the test). Report `not_vulnerable` when you tested and found nothing: negative results are as valuable as positive ones.
