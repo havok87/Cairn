@@ -130,6 +130,26 @@ def test_upsert_host_and_service_canonicalize_idna(client: TestClient, project_i
     assert service["name"] == "xn--bcher-kva.example:443/tcp"
 
 
+def test_credential_blank_verified_clears_previous_value(client: TestClient, project_id: str) -> None:
+    cred = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="alice@app.test",
+        attributes={"verified": True},
+    )["entity"]
+    assert cred["attributes"]["verified"] is True
+    cleared = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="alice@app.test",
+        attributes={"Verified": "  "},
+    )["entity"]
+    assert cleared["id"] == cred["id"]
+    assert "verified" not in cleared["attributes"]
+
+
 def test_upsert_entity_ignores_non_string_methods_and_params(client: TestClient, project_id: str) -> None:
     entity = _entity(
         client,

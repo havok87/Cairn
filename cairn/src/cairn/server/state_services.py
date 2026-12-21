@@ -174,6 +174,8 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             normalized["verified"] = True
         elif lowered in ("false", "no", "0"):
             normalized["verified"] = False
+        elif not lowered:
+            normalized.pop("verified", None)
     return normalized
 
 
@@ -234,6 +236,7 @@ def upsert_entity(
         "content-type",
         "mime_type",
         "mime-type",
+        "verified",
     }
     if isinstance(body.attributes, dict):
         for raw_key, raw_value in body.attributes.items():
