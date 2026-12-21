@@ -576,6 +576,7 @@ def test_probe_prompt_shows_neighbours_credentials_and_prior_results() -> None:
         origin="https://app.test/",
         goal="demonstrate admin access",
         policy=EngagementPolicy(scope=["https://app.test/*"], blocked_techniques=["web/xss"]),
+        summary=_summary(untested=2, vulnerable=1),
     )
     known = json.loads(replacements["known_state"])
     assert known["hints"] == ["check the login form"]
@@ -583,6 +584,8 @@ def test_probe_prompt_shows_neighbours_credentials_and_prior_results() -> None:
     assert known["goal"] == "demonstrate admin access"
     assert known["policy"]["scope"] == ["https://app.test/*"]
     assert known["policy"]["blocked_techniques"] == ["web/xss"]
+    assert known["coverage_summary"]["untested"] == 2
+    assert known["coverage_summary"]["vulnerable"] == 1
     assert known["active_identity"]["id"] == "e004"
     assert [c["id"] for c in known["known_credentials"]] == ["e004"]
     assert [n["id"] for n in known["related_entities"]] == ["e002"]
