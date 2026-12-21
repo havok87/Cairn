@@ -84,7 +84,7 @@ def test_extracted_duplicate_entities_merge_response_headers() -> None:
                 {
                     "type": "endpoint",
                     "name": "https://app.test/a",
-                    "attributes": {"headers": {"Content-Type": "text/html", "X-A": "1"}},
+                    "attributes": {"headers": {" Content-Type ": "text/html", "X-A": "1"}},
                 },
                 {
                     "type": "endpoint",

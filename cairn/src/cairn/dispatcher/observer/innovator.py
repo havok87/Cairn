@@ -114,11 +114,15 @@ def _detect_entities(
                 ):
                     merged_headers = dict(existing.attributes[attr_key])
                     for header_name, header_value in attr_value.items():
-                        lowered = str(header_name).lower()
+                        clean_name = str(header_name).strip()
+                        if not clean_name:
+                            continue
+                        clean_value = header_value.strip() if isinstance(header_value, str) else header_value
+                        lowered = clean_name.lower()
                         for existing_name in list(merged_headers):
-                            if str(existing_name).lower() == lowered:
+                            if str(existing_name).strip().lower() == lowered:
                                 merged_headers.pop(existing_name)
-                        merged_headers[header_name] = header_value
+                        merged_headers[clean_name] = clean_value
                     existing.attributes[attr_key] = merged_headers
                 else:
                     existing.attributes[attr_key] = attr_value
