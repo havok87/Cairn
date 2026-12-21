@@ -277,6 +277,8 @@ def upsert_entity(
             if isinstance(existing_params, list):
                 merged_params.update(str(p) for p in existing_params if str(p).strip())
             incoming_attributes["params"] = sorted(merged_params)
+        if not entity_name:
+            raise HTTPException(422, "endpoint name must not be blank after normalization")
     row = conn.execute(
         "SELECT * FROM entities WHERE project_id = ? AND entity_type = ? AND name = ?",
         (project_id, body.entity_type, entity_name),

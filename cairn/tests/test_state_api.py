@@ -398,7 +398,7 @@ def test_upsert_endpoint_accepts_string_surface_lists(client: TestClient, projec
 
 
 def test_upsert_endpoint_rejects_blank_after_normalization(client: TestClient, project_id: str) -> None:
-    for bad_name in ("`", ".", "<>"):
+    for bad_name in ("`", ".", "<>", "?x=1"):
         response = client.post(
             f"/projects/{project_id}/state/entities",
             json={"entity_type": "endpoint", "name": bad_name, "attributes": {}},
