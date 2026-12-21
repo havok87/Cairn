@@ -78,6 +78,31 @@ def test_upsert_entity_normalizes_methods_and_params(client: TestClient, project
     }
 
 
+def test_upsert_entity_merges_trailing_slash_endpoint_variants(
+    client: TestClient, project_id: str
+) -> None:
+    first = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/catalog/",
+        attributes={"params": ["id"]},
+    )
+    second = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/catalog",
+        attributes={"params": ["q"]},
+    )
+    assert second["created"] is False
+    assert second["entity"]["id"] == first["entity"]["id"]
+    assert second["entity"]["name"] == "https://app.test/catalog/"
+    assert second["entity"]["attributes"]["params"] == ["id", "q"]
+    state = client.get(f"/projects/{project_id}/state").json()
+    assert len([e for e in state["entities"] if e["entity_type"] == "endpoint"]) == 1
+
+
 def test_same_name_different_type_is_distinct_entity(client: TestClient, project_id: str) -> None:
     host = _entity(client, project_id, entity_type="host", name="example.com")
     domain = _entity(client, project_id, entity_type="domain", name="example.com")

@@ -105,6 +105,15 @@ def upsert_entity(
         "SELECT * FROM entities WHERE project_id = ? AND entity_type = ? AND name = ?",
         (project_id, body.entity_type, body.name),
     ).fetchone()
+    if row is None and body.entity_type == "endpoint":
+        base = body.name.rstrip("/") or body.name
+        variants = list(dict.fromkeys((body.name, base, base + "/")))
+        placeholders = ",".join("?" for _ in variants)
+        row = conn.execute(
+            f"SELECT * FROM entities WHERE project_id = ? AND entity_type = 'endpoint'"
+            f" AND name IN ({placeholders}) ORDER BY created_at, id LIMIT 1",
+            (project_id, *variants),
+        ).fetchone()
     if row is None:
         entity_id = _next_scoped_id(conn, "entity", "e", project_id)
         try:
