@@ -498,6 +498,21 @@ def test_origin_entities_and_relations_parse_bracketed_ipv6_services() -> None:
     ]
 
 
+def test_origin_entities_idna_service_names_for_unicode_url_hosts() -> None:
+    origin = "Check https://BÜCHER.Example:8443/login"
+    assert origin_entities(origin) == [
+        ("endpoint", "https://xn--bcher-kva.example:8443/login"),
+        ("service", "xn--bcher-kva.example:8443/tcp"),
+    ]
+    assert origin_relations(origin) == [
+        (
+            ("endpoint", "https://xn--bcher-kva.example:8443/login"),
+            ("service", "xn--bcher-kva.example:8443/tcp"),
+            "served_by",
+        )
+    ]
+
+
 def test_origin_endpoint_attributes_extracts_url_params() -> None:
     origin = (
         "Assess https://app.test/login?user=1&next=/home and "

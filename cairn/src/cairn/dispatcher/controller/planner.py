@@ -275,8 +275,13 @@ def _service_name(host: str, port: int) -> str:
         parsed = None
     if parsed is not None:
         host = f"[{parsed}]" if parsed.version == 6 else str(parsed)
-    elif ":" in host and not host.startswith("["):
-        host = f"[{host}]"
+    else:
+        try:
+            host = host.encode("idna").decode("ascii")
+        except (UnicodeError, ValueError):
+            pass
+        if ":" in host and not host.startswith("["):
+            host = f"[{host}]"
     return f"{host}:{port}/tcp"
 
 
