@@ -129,7 +129,8 @@ def get_project(project_id: str):
         row = get_project_or_404(conn, project_id)
 
         facts = conn.execute(
-            "SELECT * FROM facts WHERE project_id = ?", (project_id,)
+            "SELECT * FROM facts WHERE project_id = ? ORDER BY rowid",
+            (project_id,),
         ).fetchall()
         hints = conn.execute(
             "SELECT * FROM hints WHERE project_id = ? ORDER BY created_at, id",
