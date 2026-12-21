@@ -10,6 +10,7 @@ MAX_PROBE_HINTS = 25
 MAX_TARGET_RESULTS = 25
 MAX_RESULT_SUMMARY_CHARS = 400
 MAX_RELATED_ENTITIES = 50
+MAX_PROMPT_CREDENTIALS = 50
 
 
 def load_prompt(group: str, name: str) -> str:
@@ -93,10 +94,18 @@ def probe_prompt_replacements(
         for e in state.entities
         if e.id in neighbour_ids
     ][:MAX_RELATED_ENTITIES]
+    credential_entities = [e for e in state.entities if e.entity_type == "credential"]
+    if len(credential_entities) > MAX_PROMPT_CREDENTIALS:
+        verified = [
+            e for e in credential_entities if e.attributes.get("verified") is not False
+        ]
+        unverified = [
+            e for e in credential_entities if e.attributes.get("verified") is False
+        ]
+        credential_entities = (verified + unverified)[:MAX_PROMPT_CREDENTIALS]
     credentials = [
         {"id": e.id, "name": e.name, "attributes": e.attributes}
-        for e in state.entities
-        if e.entity_type == "credential"
+        for e in credential_entities
     ]
     active_identity: dict[str, Any] = {"id": identity_id}
     if identity_id != "anonymous":

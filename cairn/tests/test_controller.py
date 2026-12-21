@@ -540,6 +540,27 @@ def test_probe_prompt_caps_related_entities() -> None:
     assert len(known["related_entities"]) == 50
 
 
+def test_probe_prompt_caps_known_credentials_putting_unverified_last() -> None:
+    target = ENTITIES[0]
+    entities = [target] + [
+        Entity(
+            id=f"c{i:03d}",
+            entity_type="credential",
+            name=f"user{i}:pw",
+            attributes={"verified": i == 0},
+            created_at=NOW,
+            updated_at=NOW,
+        )
+        for i in range(60)
+    ]
+    state = SystemState(entities=entities, relations=[], coverage=[])
+    known = json.loads(probe_prompt_replacements(target, "web/xss", "do it", state)["known_state"])
+    credentials = known["known_credentials"]
+    assert len(credentials) == 50
+    assert any(c["id"] == "c000" for c in credentials)
+    assert all(c["id"] != "c059" for c in credentials)
+
+
 # --- config ---
 
 
