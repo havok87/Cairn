@@ -229,6 +229,14 @@ class UpdateCoverageRequest(BaseModel):
     def strip_parameter(cls, value: Any) -> Any:
         return value.strip() if isinstance(value, str) else value
 
+    @field_validator("result_summary", "worker_name", "source_fact_id", mode="before")
+    @classmethod
+    def clean_optional_coverage_text(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        cleaned = value.strip()
+        return cleaned or None
+
 
 class CreateObservationRequest(BaseModel):
     worker_name: str

@@ -374,6 +374,24 @@ def test_coverage_seed_normalizes_technique_id(client: TestClient, project_id: s
     assert response.json()[0]["technique"] == "web/sqli"
 
 
+def test_coverage_update_cleans_optional_summary_text(client: TestClient, project_id: str) -> None:
+    eid = _entity(client, project_id, entity_type="endpoint", name="https://app.test/api/w")["entity"]["id"]
+    updated = client.put(
+        f"/projects/{project_id}/state/coverage/{eid}/web/sqli",
+        json={
+            "status": "not_vulnerable",
+            "result_summary": "  parameterized  ",
+            "worker_name": "  ",
+            "source_fact_id": " f001 ",
+        },
+    )
+    assert updated.status_code == 200, updated.text
+    cell = updated.json()
+    assert cell["result_summary"] == "parameterized"
+    assert cell["worker_name"] is None
+    assert cell["source_fact_id"] == "f001"
+
+
 def test_coverage_seed_raises_priority_without_overwriting_status(
     client: TestClient, project_id: str
 ) -> None:
