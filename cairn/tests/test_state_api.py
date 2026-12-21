@@ -81,6 +81,24 @@ def test_state_on_missing_project_is_404(client: TestClient) -> None:
     assert client.get("/projects/proj_999/state").status_code == 404
 
 
+def test_coverage_seed_raises_priority_without_overwriting_status(
+    client: TestClient, project_id: str
+) -> None:
+    eid = _entity(client, project_id, entity_type="endpoint", name="/api/users")["entity"]["id"]
+    seed = {"cells": [{"target_entity_id": eid, "technique": "web/sqli", "priority": 0.4}]}
+    first = client.post(f"/projects/{project_id}/state/coverage/seed", json=seed).json()[0]
+    assert first["priority"] == 0.4
+
+    client.put(
+        f"/projects/{project_id}/state/coverage/{eid}/web/sqli",
+        json={"status": "not_vulnerable", "result_summary": "parameterized"},
+    )
+    higher = {"cells": [{"target_entity_id": eid, "technique": "web/sqli", "priority": 0.9}]}
+    second = client.post(f"/projects/{project_id}/state/coverage/seed", json=higher).json()[0]
+    assert second["priority"] == 0.9
+    assert second["status"] == "not_vulnerable"
+
+
 def test_coverage_seed_does_not_overwrite_tested_cells(client: TestClient, project_id: str) -> None:
     eid = _entity(client, project_id, entity_type="endpoint", name="/login")["entity"]["id"]
     seed = {"cells": [{"target_entity_id": eid, "technique": "web/sqli", "priority": 0.8}]}

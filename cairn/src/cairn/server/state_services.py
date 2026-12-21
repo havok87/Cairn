@@ -172,15 +172,17 @@ def create_relation(
 def seed_coverage(
     conn: sqlite3.Connection, project_id: str, cells: list[SeedCoverageItem]
 ) -> list[CoverageCell]:
-    """Add untested cells; cells that already exist keep their status."""
+    """Add untested cells; existing cells keep their status but take the max priority."""
     now = utcnow()
     for cell in cells:
         get_entity_or_404(conn, project_id, cell.target_entity_id)
         conn.execute(
-            "INSERT OR IGNORE INTO coverage_cells"
+            "INSERT INTO coverage_cells"
             " (project_id, target_entity_id, technique, identity_id, http_method, parameter,"
             " status, priority, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, 'untested', ?, ?)",
+            " VALUES (?, ?, ?, ?, ?, ?, 'untested', ?, ?)"
+            " ON CONFLICT (project_id, target_entity_id, technique, identity_id, http_method, parameter)"
+            " DO UPDATE SET priority = MAX(coverage_cells.priority, excluded.priority)",
             (
                 project_id,
                 cell.target_entity_id,
