@@ -6,6 +6,8 @@ from typing import Any
 
 from cairn.server.state_models import Entity, SystemState
 
+MAX_PROBE_HINTS = 25
+
 
 def load_prompt(group: str, name: str) -> str:
     return resources.files("cairn.dispatcher.prompts").joinpath(group).joinpath(name).read_text(encoding="utf-8")
@@ -96,6 +98,18 @@ def probe_prompt_replacements(
     ]
     target_view = {"id": target.id, "type": target.entity_type, "name": target.name}
     target_text = format_json_block({**target_view, "attributes": target.attributes})
+    clean_hints: list[str] = []
+    seen_hints: set[str] = set()
+    for item in hints or []:
+        if not isinstance(item, str):
+            continue
+        hint = item.strip()
+        if not hint or hint in seen_hints:
+            continue
+        seen_hints.add(hint)
+        clean_hints.append(hint)
+        if len(clean_hints) >= MAX_PROBE_HINTS:
+            break
     known = format_json_block(
         {
             "active_identity": active_identity,
@@ -106,7 +120,7 @@ def probe_prompt_replacements(
             },
             "origin": origin,
             "goal": goal,
-            "hints": [item for item in (hints or []) if isinstance(item, str) and item.strip()],
+            "hints": clean_hints,
             "known_credentials": credentials,
             "related_entities": neighbours,
             "results_on_target": tested,

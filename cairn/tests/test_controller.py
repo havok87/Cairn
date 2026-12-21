@@ -234,6 +234,17 @@ def test_origin_entities() -> None:
     assert origin_entities("start") == []
 
 
+def test_probe_prompt_dedups_and_caps_hints() -> None:
+    hints = [" hint 1 ", "hint 1", *[f"hint {i}" for i in range(2, 35)]]
+    replacements = probe_prompt_replacements(
+        ENTITIES[0], "web/sqli", "do it", SystemState(entities=ENTITIES, relations=[], coverage=[]), hints=hints
+    )
+    known = json.loads(replacements["known_state"])
+    assert len(known["hints"]) == 25
+    assert known["hints"][0] == "hint 1"
+    assert len(set(known["hints"])) == 25
+
+
 def test_origin_entities_parses_host_port_services() -> None:
     assert origin_entities("Check 10.0.0.5:8080 and app.example.test:8443") == [
         ("service", "10.0.0.5:8080/tcp"),
