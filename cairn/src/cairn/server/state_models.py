@@ -169,6 +169,14 @@ class UpsertEntityRequest(BaseModel):
     def strip_entity_name(cls, value: Any) -> Any:
         return value.strip() if isinstance(value, str) else value
 
+    @field_validator("source_fact_id", mode="before")
+    @classmethod
+    def clean_entity_source_fact(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        cleaned = value.strip()
+        return cleaned or None
+
     @field_validator("entity_type", mode="before")
     @classmethod
     def normalize_entity_type(cls, value: Any) -> Any:

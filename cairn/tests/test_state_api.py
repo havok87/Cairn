@@ -70,6 +70,25 @@ def test_upsert_entity_canonicalizes_service_names(client: TestClient, project_i
     assert second["entity"]["id"] == first["id"]
 
 
+def test_upsert_entity_cleans_source_fact_id(client: TestClient, project_id: str) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="host",
+        name="10.0.0.9",
+        source_fact_id="  f001  ",
+    )["entity"]
+    assert entity["source_fact_id"] == "f001"
+    blank = _entity(
+        client,
+        project_id,
+        entity_type="host",
+        name="10.0.0.10",
+        source_fact_id="   ",
+    )["entity"]
+    assert blank["source_fact_id"] is None
+
+
 def test_upsert_entity_creates_then_merges_attributes(client: TestClient, project_id: str) -> None:
     first = _entity(client, project_id, entity_type="host", name="10.0.0.1", attributes={"os": "linux"})
     assert first["created"] is True
