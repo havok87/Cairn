@@ -75,7 +75,13 @@ def normalize_endpoint_url(url: str) -> str:
     if clean.lower().startswith(("http://", "https://")):
         scheme, _, rest = clean.partition("://")
         authority, slash, path = rest.partition("/")
-        clean = f"{scheme.lower()}://{authority.lower()}{slash}{path}"
+        scheme = scheme.lower()
+        authority = authority.lower()
+        if scheme == "http" and authority.endswith(":80"):
+            authority = authority[:-3]
+        elif scheme == "https" and authority.endswith(":443"):
+            authority = authority[:-4]
+        clean = f"{scheme}://{authority}{slash}{path}"
     return clean
 
 
