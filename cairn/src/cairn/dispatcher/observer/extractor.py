@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -107,7 +108,11 @@ def normalize_endpoint_url(url: str) -> str:
             userinfo, hostport = "", hostport
         if hostport.startswith("[") and "]" in hostport:
             bracket_end = hostport.index("]")
-            host = hostport[: bracket_end + 1]
+            raw_v6 = hostport[1:bracket_end]
+            try:
+                host = f"[{ipaddress.ip_address(raw_v6)}]"
+            except ValueError:
+                host = hostport[: bracket_end + 1]
             suffix = hostport[bracket_end + 1 :]
             if suffix in (":80", ":443"):
                 port = suffix[1:]
