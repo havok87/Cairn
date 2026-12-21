@@ -80,4 +80,4 @@ workers:
     max_running: 2
     priority: 1
     env:
-      PI_REASONING_LEVEL: "none"
+      PI_THINKING: "off"

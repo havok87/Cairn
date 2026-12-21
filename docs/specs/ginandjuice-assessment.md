@@ -35,7 +35,7 @@ Both host CLIs must point at the local TensorFold OpenAI-compatible server
 
 No external paid API is used. `dispatch.local.v2.ginandjuice.yaml` runs a mixed
 pool of `local-codex` (priority 0, concurrency 2) and `local-pi` (priority 1,
-concurrency 2), with `CODEX_PROFILE=local-tf` and `PI_REASONING_LEVEL=none`.
+concurrency 2), with `CODEX_PROFILE=local-tf` and `PI_THINKING=off`.
 
 ## 2. Origin and goal setup
 

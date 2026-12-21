@@ -372,6 +372,23 @@ def test_pi_local_driver_omits_models_json_and_provider() -> None:
     assert argv[-2:] == ["-p", "PROMPT"]
 
 
+def test_pi_local_driver_supports_thinking_env() -> None:
+    worker = WorkerConfig.model_validate(
+        {
+            "name": "local-pi",
+            "type": "pi",
+            "task_types": ["explore"],
+            "max_running": 1,
+            "priority": 0,
+            "env": {"PI_THINKING": "off"},
+        }
+    )
+    argv = PiDriver(local=True).build_execute(worker, "PROMPT", None).argv
+    assert "--thinking" in argv
+    assert argv[argv.index("--thinking") + 1] == "off"
+    assert argv[-2:] == ["-p", "PROMPT"]
+
+
 def test_get_driver_selects_local_or_container_variant() -> None:
     assert get_driver("codex", "local").local is True
     assert get_driver("codex").local is False

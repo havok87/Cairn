@@ -110,6 +110,9 @@ class PiDriver(WorkerDriver):
             "--tools",
             "read,write,edit,bash,grep,find,ls",
         ]
+        thinking = worker.env.get("PI_THINKING", "").strip()
+        if thinking:
+            pi_argv.extend(["--thinking", thinking])
         if session:
             pi_argv.extend(["--session", session])
         pi_argv.extend(["-p", prompt])
