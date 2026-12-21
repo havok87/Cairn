@@ -275,7 +275,7 @@ def _canonical_host(host: str) -> str:
 
 
 def _service_name(host: str, port: int) -> str:
-    host = host.lower()
+    host = host.lower().rstrip(".")
     try:
         parsed = ipaddress.ip_address(host)
     except ValueError:

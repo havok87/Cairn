@@ -557,6 +557,21 @@ def test_origin_entities_idna_service_names_for_unicode_url_hosts() -> None:
     ]
 
 
+def test_origin_entities_strip_trailing_dot_from_url_service_hosts() -> None:
+    origin = "Check https://App.Example.Test.:8443/login"
+    assert origin_entities(origin) == [
+        ("endpoint", "https://app.example.test:8443/login"),
+        ("service", "app.example.test:8443/tcp"),
+    ]
+    assert origin_relations(origin) == [
+        (
+            ("endpoint", "https://app.example.test:8443/login"),
+            ("service", "app.example.test:8443/tcp"),
+            "served_by",
+        )
+    ]
+
+
 def test_origin_endpoint_attributes_extracts_url_params() -> None:
     origin = (
         "Assess https://app.test/login?user=1&next=/home and "
