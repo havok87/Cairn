@@ -97,7 +97,7 @@ def plan_probes(
             continue
         score = cell.priority * technique_weight(policy, cell.technique)
         score *= _hint_boost(hint_text, entity, cell.technique)
-        if coverage is not None:
+        if coverage is not None and not cell.technique.startswith("exploit/"):
             score /= 1.0 + attempted_by_technique.get(cell.technique, 0)
             score /= 1.0 + TARGET_DIMINISHING * attempted_by_target.get(cell.target_entity_id, 0)
             if cell.identity_id == "anonymous" and cell.technique in DISCOVERY_TECHNIQUES:
