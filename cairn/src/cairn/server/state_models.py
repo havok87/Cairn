@@ -132,6 +132,11 @@ class UpsertEntityRequest(BaseModel):
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     source_fact_id: str | None = None
 
+    @field_validator("name", mode="before")
+    @classmethod
+    def strip_entity_name(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
+
 
 class UpsertEntityResponse(BaseModel):
     entity: Entity

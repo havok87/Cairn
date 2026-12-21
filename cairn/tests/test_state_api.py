@@ -30,6 +30,16 @@ def _entity(client: TestClient, project_id: str, **body) -> dict:
     return response.json()
 
 
+def test_upsert_entity_rejects_blank_trimmed_name(client: TestClient, project_id: str) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/entities",
+        json={"entity_type": "host", "name": "   ", "attributes": {}},
+    )
+    assert response.status_code == 422
+    created = _entity(client, project_id, entity_type="host", name=" 10.0.0.2 ")
+    assert created["entity"]["name"] == "10.0.0.2"
+
+
 def test_upsert_entity_creates_then_merges_attributes(client: TestClient, project_id: str) -> None:
     first = _entity(client, project_id, entity_type="host", name="10.0.0.1", attributes={"os": "linux"})
     assert first["created"] is True
