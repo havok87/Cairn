@@ -129,12 +129,20 @@ def normalize_endpoint_url(url: str) -> str:
             host, sep, port = hostport.rpartition(":")
             if sep and port.isdigit():
                 host = host.rstrip(".")
+                try:
+                    host = host.encode("idna").decode("ascii")
+                except (UnicodeError, ValueError):
+                    pass
                 if (scheme == "http" and port == "80") or (scheme == "https" and port == "443"):
                     hostport = host
                 else:
                     hostport = f"{host}:{port}"
             else:
                 hostport = hostport.rstrip(".")
+                try:
+                    hostport = hostport.encode("idna").decode("ascii")
+                except (UnicodeError, ValueError):
+                    pass
         authority = f"{userinfo}@{hostport}" if at else hostport
         clean = f"{scheme}://{authority}{slash}{path}"
     return clean
