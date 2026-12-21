@@ -152,6 +152,8 @@ def upsert_entity(
             entity_name = str(ipaddress.ip_network(entity_name, strict=False))
         except ValueError:
             pass
+    elif body.entity_type == "service":
+        entity_name = entity_name.lower()
     if body.entity_type == "endpoint" and entity_name.lower().startswith(("http://", "https://")):
         from cairn.dispatcher.observer.extractor import extract_url_params, normalize_endpoint_url
 

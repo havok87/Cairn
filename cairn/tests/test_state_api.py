@@ -62,6 +62,14 @@ def test_state_api_normalizes_entity_type_and_coverage_status(client: TestClient
     assert updated.json()["status"] == "not_vulnerable"
 
 
+def test_upsert_entity_canonicalizes_service_names(client: TestClient, project_id: str) -> None:
+    first = _entity(client, project_id, entity_type="service", name=" App.Test:443/TCP ")["entity"]
+    assert first["name"] == "app.test:443/tcp"
+    second = _entity(client, project_id, entity_type="service", name="app.test:443/tcp")
+    assert second["created"] is False
+    assert second["entity"]["id"] == first["id"]
+
+
 def test_upsert_entity_creates_then_merges_attributes(client: TestClient, project_id: str) -> None:
     first = _entity(client, project_id, entity_type="host", name="10.0.0.1", attributes={"os": "linux"})
     assert first["created"] is True
