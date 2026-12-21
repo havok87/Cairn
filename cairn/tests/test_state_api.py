@@ -413,6 +413,36 @@ def test_upsert_entity_trims_header_names_and_values(client: TestClient, project
     assert entity["attributes"]["headers"] == {"Content-Type": "text/css"}
 
 
+def test_upsert_entity_merges_nested_response_headers(client: TestClient, project_id: str) -> None:
+    _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/nested",
+        attributes={
+            "response": {
+                "status": 200,
+                "headers": {"Content-Type": "text/html", "X-A": "1"},
+            }
+        },
+    )
+    merged = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/nested",
+        attributes={
+            "response": {
+                "status": 304,
+                "headers": {"content-type": "application/json"},
+            }
+        },
+    )["entity"]
+    response = merged["attributes"]["response"]
+    assert response["status"] == 304
+    assert response["headers"] == {"X-A": "1", "content-type": "application/json"}
+
+
 def test_upsert_entity_merges_response_header_maps(client: TestClient, project_id: str) -> None:
     _entity(
         client,

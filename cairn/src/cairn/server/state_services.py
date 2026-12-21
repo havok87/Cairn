@@ -78,6 +78,21 @@ def get_entity_or_404(conn: sqlite3.Connection, project_id: str, entity_id: str)
     return _entity_from_row(row)
 
 
+def _merge_header_map(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
+    merged = dict(existing)
+    for header_name, header_value in incoming.items():
+        clean_name = str(header_name).strip()
+        if not clean_name:
+            continue
+        clean_value = header_value.strip() if isinstance(header_value, str) else header_value
+        lowered = clean_name.lower()
+        for existing_name in list(merged):
+            if str(existing_name).strip().lower() == lowered:
+                merged.pop(existing_name)
+        merged[clean_name] = clean_value
+    return merged
+
+
 KNOWN_ATTRIBUTE_KEYS = frozenset({
     "methods", "params", "module", "headers", "response_headers",
     "content_type", "content-type", "mime_type", "mime-type",
@@ -138,18 +153,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
                 header_map = parsed_headers
                 normalized[header_field] = header_map
         if isinstance(header_map, dict):
-            deduped: dict[str, Any] = {}
-            for header_name, header_value in header_map.items():
-                clean_name = str(header_name).strip()
-                if not clean_name:
-                    continue
-                clean_value = header_value.strip() if isinstance(header_value, str) else header_value
-                lowered = clean_name.lower()
-                for existing_name in list(deduped):
-                    if str(existing_name).lower() == lowered:
-                        deduped.pop(existing_name)
-                deduped[clean_name] = clean_value
-            normalized[header_field] = deduped
+            normalized[header_field] = _merge_header_map({}, header_map)
     verified = normalized.get("verified")
     if isinstance(verified, str):
         lowered = verified.strip().lower()
@@ -356,14 +360,21 @@ def upsert_entity(
         if key in ("methods", "params") and isinstance(value, list) and isinstance(merged.get(key), list):
             merged[key] = sorted({str(item) for item in [*merged[key], *value] if str(item).strip()})
         elif key in ("headers", "response_headers") and isinstance(value, dict) and isinstance(merged.get(key), dict):
-            merged_headers = dict(merged[key])
-            for header_name, header_value in value.items():
-                lowered = str(header_name).lower()
-                for existing_name in list(merged_headers):
-                    if str(existing_name).lower() == lowered:
-                        merged_headers.pop(existing_name)
-                merged_headers[header_name] = header_value
-            merged[key] = merged_headers
+            merged[key] = _merge_header_map(merged[key], value)
+        elif key == "response" and isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged_response = dict(merged[key])
+            for subkey, subvalue in value.items():
+                if (
+                    subkey in ("headers", "response_headers")
+                    and isinstance(subvalue, dict)
+                    and isinstance(merged_response.get(subkey), dict)
+                ):
+                    merged_response[subkey] = _merge_header_map(
+                        merged_response[subkey], subvalue
+                    )
+                else:
+                    merged_response[subkey] = subvalue
+            merged[key] = merged_response
         else:
             merged[key] = value
     for field in clear_keys:
