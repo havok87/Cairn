@@ -597,8 +597,6 @@ def import_inventory(
                 mod = _add("module", mod_name)
                 module_ids[mod.name] = mod.id
         ent = _add("endpoint", url, attrs)
-        if ep.module and ep.module.strip() in module_ids:
-            create_relation(conn, project_id, ent.id, module_ids[ep.module.strip()], "belongs_to")
         existing_record = endpoint_records.get(ent.id)
         if existing_record is None:
             endpoint_records[ent.id] = (ent, methods, params)
