@@ -7,7 +7,7 @@ import pytest
 from cairn.dispatcher.config import DispatchConfig, validate_prompt_resources
 from cairn.dispatcher.contracts import validate_probe_payload
 from cairn.dispatcher.controller.convergence import assess, completion_report, policy_coverage_summary
-from cairn.dispatcher.controller.planner import origin_entities, plan_probes
+from cairn.dispatcher.controller.planner import origin_endpoint_attributes, origin_entities, plan_probes
 from cairn.dispatcher.controller.techniques import applicable_techniques, coverage_seed
 from cairn.dispatcher.prompting import load_prompt, probe_prompt_replacements, render_prompt
 from cairn.server.state_models import (
@@ -212,6 +212,16 @@ def test_origin_entities() -> None:
         ("domain", "example.org"),
     ]
     assert origin_entities("start") == []
+
+
+def test_origin_endpoint_attributes_extracts_url_params() -> None:
+    origin = (
+        "Assess https://app.test/login?user=1&next=/home and "
+        "https://app.test/login?next=/x&role=admin; ignore https://app.test/plain"
+    )
+    assert origin_endpoint_attributes(origin) == {
+        "https://app.test/login": {"params": ["next", "role", "user"]}
+    }
 
 
 def test_coverage_seed_scales_by_confidence() -> None:

@@ -12,8 +12,14 @@ import requests
 
 from cairn.dispatcher.config import DispatchConfig, LocalConfig, WorkerConfig
 from cairn.dispatcher.controller.convergence import assess, completion_report, policy_coverage_summary
-from cairn.dispatcher.controller.planner import ProbeCommand, ProbeKey, origin_entities, plan_probes
-from cairn.dispatcher.controller.techniques import DISCOVERY_TECHNIQUES, coverage_seed
+from cairn.dispatcher.controller.planner import (
+    ProbeCommand,
+    ProbeKey,
+    origin_endpoint_attributes,
+    origin_entities,
+    plan_probes,
+)
+from cairn.dispatcher.controller.techniques import DISCOVERY_TECHNIQUES, coverage_seed, endpoint_surface_seed
 from cairn.dispatcher.models import ControllerProjectState, ReasonCheckpoint, RunningTask
 from cairn.dispatcher.protocol.client import CairnClient, ProtocolError
 from cairn.dispatcher.runtime.cancellation import TaskCancellation
@@ -796,12 +802,27 @@ class DispatcherLoop:
 
     def _seed_from_origin(self, project: ProjectDetail) -> bool:
         origin = next((fact.description for fact in project.facts if fact.id == "origin"), "")
+        endpoint_attrs = origin_endpoint_attributes(origin)
         seeded = False
         for entity_type, name in origin_entities(origin):
+            attrs = endpoint_attrs.get(name, {}) if entity_type == "endpoint" else {}
             entity, created = self.client.upsert_entity(
-                project.project.id, entity_type, name, {}, source_fact_id="origin"
+                project.project.id, entity_type, name, attrs, source_fact_id="origin"
             )
-            cells = coverage_seed(entity.id, entity.entity_type, entity.confidence)
+            if entity.entity_type == "endpoint":
+                methods = entity.attributes.get("methods") if isinstance(entity.attributes.get("methods"), list) else None
+                params = entity.attributes.get("params") if isinstance(entity.attributes.get("params"), list) else None
+                surface = endpoint_surface_seed(
+                    entity.id, methods=methods, params=params, identity_id="anonymous", confidence=entity.confidence
+                )
+                covered_techs = {str(c["technique"]) for c in surface}
+                cells = [
+                    c for c in coverage_seed(entity.id, entity.entity_type, entity.confidence)
+                    if str(c["technique"]) not in covered_techs
+                ]
+                cells.extend(surface)
+            else:
+                cells = coverage_seed(entity.id, entity.entity_type, entity.confidence)
             if cells:
                 self.client.seed_coverage(project.project.id, cells)
                 seeded = True

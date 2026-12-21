@@ -6,7 +6,13 @@ from dataclasses import dataclass
 
 from cairn.dispatcher.controller.policy import in_scope, technique_allowed, technique_weight
 from cairn.dispatcher.controller.techniques import DISCOVERY_TECHNIQUES, TECHNIQUE_REGISTRY
-from cairn.dispatcher.observer.extractor import IPV4_RE, URL_RE, is_static_asset, normalize_endpoint_url
+from cairn.dispatcher.observer.extractor import (
+    IPV4_RE,
+    URL_RE,
+    extract_url_params,
+    is_static_asset,
+    normalize_endpoint_url,
+)
 from cairn.server.state_models import CoverageCell, EngagementPolicy, Entity
 
 HINT_BOOST = 1.5
@@ -195,3 +201,18 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
             continue
         found.append(("domain", domain))
     return list(dict.fromkeys(found))
+
+
+def origin_endpoint_attributes(origin: str) -> dict[str, dict[str, object]]:
+    """Attributes (query parameter names) for endpoint URLs named in the origin."""
+    attrs: dict[str, dict[str, object]] = {}
+    for match in URL_RE.finditer(origin):
+        raw_url = match.group(0)
+        name = normalize_endpoint_url(raw_url)
+        params = extract_url_params(raw_url)
+        if not params:
+            continue
+        merged = set(attrs.get(name, {}).get("params", []))  # type: ignore[arg-type]
+        merged.update(params)
+        attrs.setdefault(name, {})["params"] = sorted(merged)
+    return attrs
