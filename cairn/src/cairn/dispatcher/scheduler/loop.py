@@ -22,6 +22,7 @@ from cairn.dispatcher.controller.planner import (
 from cairn.dispatcher.controller.techniques import DISCOVERY_TECHNIQUES, coverage_seed, endpoint_surface_seed
 from cairn.dispatcher.models import ControllerProjectState, ReasonCheckpoint, RunningTask
 from cairn.dispatcher.protocol.client import CairnClient, ProtocolError
+from cairn.dispatcher.observer.extractor import is_static_asset
 from cairn.dispatcher.runtime.cancellation import TaskCancellation
 from cairn.dispatcher.runtime.containers import ContainerManager
 from cairn.dispatcher.runtime.local_backend import LocalBackend
@@ -810,17 +811,23 @@ class DispatcherLoop:
                 project.project.id, entity_type, name, attrs, source_fact_id="origin"
             )
             if entity.entity_type == "endpoint":
-                methods = entity.attributes.get("methods") if isinstance(entity.attributes.get("methods"), list) else None
-                params = entity.attributes.get("params") if isinstance(entity.attributes.get("params"), list) else None
-                surface = endpoint_surface_seed(
-                    entity.id, methods=methods, params=params, identity_id="anonymous", confidence=entity.confidence
-                )
-                covered_techs = {str(c["technique"]) for c in surface}
-                cells = [
-                    c for c in coverage_seed(entity.id, entity.entity_type, entity.confidence)
-                    if str(c["technique"]) not in covered_techs
-                ]
-                cells.extend(surface)
+                if is_static_asset(entity.name):
+                    cells = [
+                        c for c in coverage_seed(entity.id, entity.entity_type, entity.confidence)
+                        if str(c["technique"]) == "web/content_discovery"
+                    ]
+                else:
+                    methods = entity.attributes.get("methods") if isinstance(entity.attributes.get("methods"), list) else None
+                    params = entity.attributes.get("params") if isinstance(entity.attributes.get("params"), list) else None
+                    surface = endpoint_surface_seed(
+                        entity.id, methods=methods, params=params, identity_id="anonymous", confidence=entity.confidence
+                    )
+                    covered_techs = {str(c["technique"]) for c in surface}
+                    cells = [
+                        c for c in coverage_seed(entity.id, entity.entity_type, entity.confidence)
+                        if str(c["technique"]) not in covered_techs
+                    ]
+                    cells.extend(surface)
             else:
                 cells = coverage_seed(entity.id, entity.entity_type, entity.confidence)
             if cells:

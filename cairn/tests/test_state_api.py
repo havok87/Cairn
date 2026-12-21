@@ -233,6 +233,30 @@ def test_coverage_cells_scoped_by_method_and_parameter(client: TestClient, proje
     assert by_scope == {("GET", "q"): "not_vulnerable", ("POST", "filter"): "untested"}
 
 
+def test_import_inventory_limits_static_asset_coverage(client: TestClient, project_id: str) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                {
+                    "url": "https://app.test/static/app.js",
+                    "methods": ["GET"],
+                    "params": ["id"],
+                }
+            ],
+            "credentials": [{"name": "alice@app.test", "role": "user"}],
+        },
+    )
+    assert response.status_code == 200, response.text
+    dashboard = client.get(f"/projects/{project_id}/state/dashboard").json()
+    entities = {(e["entity_type"], e["name"]): e for e in dashboard["state"]["entities"]}
+    ep_id = entities[("endpoint", "https://app.test/static/app.js")]["id"]
+    techniques = {
+        c["technique"] for c in dashboard["state"]["coverage"] if c["target_entity_id"] == ep_id
+    }
+    assert techniques == {"web/content_discovery"}
+
+
 def test_import_inventory_seeds_modules_methods_params_and_sets_basis(
     client: TestClient, project_id: str
 ) -> None:

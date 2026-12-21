@@ -345,7 +345,7 @@ def import_inventory(
         coverage_seed,
         endpoint_surface_seed,
     )
-    from cairn.dispatcher.observer.extractor import extract_url_params, normalize_endpoint_url
+    from cairn.dispatcher.observer.extractor import extract_url_params, is_static_asset, normalize_endpoint_url
 
     entities_created = 0
     cells_to_seed: list[SeedCoverageItem] = []
@@ -429,6 +429,13 @@ def import_inventory(
     all_cred_ids = sorted({e.id for e in existing_state.entities if e.entity_type == "credential"})
 
     for ep_ent, methods, params in endpoint_records:
+        if is_static_asset(ep_ent.name):
+            cells_to_seed.extend(
+                SeedCoverageItem.model_validate(c)
+                for c in coverage_seed(ep_ent.id, "endpoint", 1.0)
+                if str(c["technique"]) == "web/content_discovery"
+            )
+            continue
         if methods or params:
             # Fine-grained cells for parameterized/method techniques + base cells for others
             surface = endpoint_surface_seed(ep_ent.id, methods=methods, params=params, identity_id="anonymous")
@@ -455,7 +462,7 @@ def import_inventory(
     # Also cross-seed any newly imported credentials onto pre-existing endpoints
     new_ep_ids = {ep.id for ep, _, _ in endpoint_records}
     for ep in existing_state.entities:
-        if ep.entity_type != "endpoint" or ep.id in new_ep_ids:
+        if ep.entity_type != "endpoint" or ep.id in new_ep_ids or is_static_asset(ep.name):
             continue
         ep_methods = ep.attributes.get("methods") if isinstance(ep.attributes.get("methods"), list) else None
         ep_params = ep.attributes.get("params") if isinstance(ep.attributes.get("params"), list) else None
