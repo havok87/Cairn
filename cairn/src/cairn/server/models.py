@@ -145,11 +145,15 @@ class CreateIntentRequest(BaseModel):
     @field_validator("from_")
     @classmethod
     def validate_fact_ids(cls, value: list[str]) -> list[str]:
-        cleaned = []
+        cleaned: list[str] = []
+        seen: set[str] = set()
         for item in value:
             text = item.strip()
             if not text:
                 raise ValueError("fact ids must not be empty")
+            if text in seen:
+                continue
+            seen.add(text)
             cleaned.append(text)
         return cleaned
 
@@ -210,11 +214,15 @@ class CompleteRequest(BaseModel):
     @field_validator("from_")
     @classmethod
     def validate_fact_ids(cls, value: list[str]) -> list[str]:
-        cleaned = []
+        cleaned: list[str] = []
+        seen: set[str] = set()
         for item in value:
             text = item.strip()
             if not text:
                 raise ValueError("fact ids must not be empty")
+            if text in seen:
+                continue
+            seen.add(text)
             cleaned.append(text)
         return cleaned
 

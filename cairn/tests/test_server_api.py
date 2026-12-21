@@ -5,6 +5,7 @@ import pytest
 
 from cairn.server import db
 from cairn.server.app import app
+from cairn.server.models import CompleteRequest, CreateIntentRequest
 
 
 @pytest.fixture
@@ -93,6 +94,17 @@ def test_create_project_deduplicates_inline_hints(client: TestClient) -> None:
         ("check login", "human"),
         ("check login", "other"),
     ]
+
+
+def test_intent_and_complete_requests_deduplicate_fact_ids() -> None:
+    intent = CreateIntentRequest.model_validate(
+        {"from": [" f002 ", "f002", "f001"], "description": "d", "creator": "c"}
+    )
+    assert intent.from_ == ["f002", "f001"]
+    completion = CompleteRequest.model_validate(
+        {"from": ["f001", " f001 ", "f002"], "description": "done", "worker": "w"}
+    )
+    assert completion.from_ == ["f001", "f002"]
 
 
 def test_stopping_project_releases_claims_and_reason_but_keeps_hints_writable(client: TestClient) -> None:
