@@ -42,6 +42,34 @@ def _cell(entity_id: str, technique: str, status: str) -> CoverageCell:
 # --- extractor ---
 
 
+def test_extractor_trims_module_and_credential_metadata() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/api/items",
+                    "attributes": {"module": "  catalog  "},
+                },
+                {
+                    "type": "credential",
+                    "name": "alice@example.test",
+                    "attributes": {"username": " alice ", "password": " secret ", "role": " admin "},
+                },
+            ],
+        )
+    )
+    endpoint = next(e for e in obs.entities if e.entity_type == "endpoint")
+    credential = next(e for e in obs.entities if e.entity_type == "credential")
+    assert endpoint.attributes["module"] == "catalog"
+    assert credential.attributes == {
+        "username": "alice",
+        "password": " secret ",
+        "role": "admin",
+    }
+
+
 def test_relative_endpoint_query_params_are_normalized() -> None:
     obs = extract_observation(
         json.dumps(

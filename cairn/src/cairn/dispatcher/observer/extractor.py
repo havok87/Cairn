@@ -262,6 +262,17 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                     if isinstance(item, str) and item.strip()
                 }
             )
+        if isinstance(attributes.get("module"), str):
+            module = attributes["module"].strip()
+            if module:
+                attributes["module"] = module
+            else:
+                attributes.pop("module", None)
+    elif key[0] == "credential":
+        for field in ("role", "username"):
+            value = attributes.get(field)
+            if isinstance(value, str) and value.strip():
+                attributes[field] = value.strip()
     if not isinstance(confidence, (int, float)) or not 0.0 <= confidence <= 1.0:
         confidence = 1.0
     observation.entities.append(EntityObservation(key[0], key[1], attributes, float(confidence)))
