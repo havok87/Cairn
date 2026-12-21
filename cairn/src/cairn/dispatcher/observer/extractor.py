@@ -35,9 +35,10 @@ EntityKey = tuple[str, str]
 
 STATIC_ASSET_EXTENSIONS = (
     ".js", ".mjs", ".css", ".map", ".png", ".jpg", ".jpeg", ".gif", ".svg",
-    ".ico", ".webp", ".woff", ".woff2", ".ttf", ".eot", ".mp4", ".pdf",
-    ".wasm", ".webmanifest", ".zip", ".gz", ".tgz", ".tar", ".rar", ".7z",
-    ".mp3", ".wav", ".ogg", ".webm", ".avi", ".mov", ".avif",
+    ".ico", ".webp", ".bmp", ".tif", ".tiff", ".woff", ".woff2", ".ttf",
+    ".otf", ".eot", ".mp4", ".m4a", ".mp3", ".wav", ".ogg", ".flac",
+    ".webm", ".avi", ".mov", ".mpeg", ".mpg", ".avif", ".pdf", ".wasm",
+    ".webmanifest", ".zip", ".gz", ".tgz", ".tar", ".rar", ".7z",
 )
 
 

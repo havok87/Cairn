@@ -182,6 +182,8 @@ def test_static_asset_detection_uses_declared_content_type() -> None:
     assert not is_static_asset("https://app.test/")
     assert is_static_asset("https://app.test/app.js?v=1")
     assert is_static_asset("https://app.test:8443/app.css")
+    assert is_static_asset("https://app.test/fonts/brand.otf")
+    assert is_static_asset("https://app.test/images/banner.bmp")
 
 
 def test_plan_keeps_content_discovery_priority_on_static_assets() -> None:
