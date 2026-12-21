@@ -98,6 +98,67 @@ def test_unknown_technique_gets_generic_guidance() -> None:
     assert command.guidance == "Apply custom/thing to the target."
 
 
+def _scoped_cell(
+    entity_id: str,
+    technique: str,
+    *,
+    identity_id: str = "anonymous",
+    http_method: str = "",
+    parameter: str = "",
+    priority: float = 0.5,
+    status: str = "untested",
+) -> CoverageCell:
+    return CoverageCell(
+        target_entity_id=entity_id,
+        technique=technique,
+        identity_id=identity_id,
+        http_method=http_method,
+        parameter=parameter,
+        status=status,
+        priority=priority,
+        updated_at=NOW,
+    )
+
+
+def test_plan_defers_identity_scoped_cells_until_anonymous_baseline_is_concluded() -> None:
+    anon = _scoped_cell("e001", "web/sqli", http_method="GET", parameter="id", priority=0.6)
+    ident = _scoped_cell(
+        "e001", "web/sqli", identity_id="e004", http_method="GET", parameter="id", priority=0.6
+    )
+    commands = plan_probes([anon, ident], ENTITIES, EngagementPolicy(), [], set(), 2, coverage=[anon, ident])
+    assert [c.identity_id for c in commands] == ["anonymous", "e004"]
+    assert commands[0].priority > commands[1].priority
+
+
+def test_plan_spreads_probes_across_techniques_and_targets() -> None:
+    gaps = [_scoped_cell("e001", "web/sqli", priority=0.6), _scoped_cell("e002", "recon/port_scan", priority=0.6)]
+    coverage = [
+        _scoped_cell("e001", "web/sqli", status="not_vulnerable"),
+        _scoped_cell("e001", "web/sqli", status="not_vulnerable"),
+        _scoped_cell("e001", "web/sqli", status="not_vulnerable"),
+        _scoped_cell("e001", "web/sqli", status="not_vulnerable"),
+        *gaps,
+    ]
+    commands = plan_probes(gaps, ENTITIES, EngagementPolicy(), [], set(), 2, coverage=coverage)
+    assert commands[0].target.id == "e002"
+
+
+def test_plan_keeps_exploit_follow_up_above_diluted_coverage() -> None:
+    gaps = [
+        _scoped_cell("e001", "exploit/verify_and_extract", priority=0.95),
+        _scoped_cell("e002", "recon/port_scan", priority=0.6),
+    ]
+    coverage = [
+        _scoped_cell("e001", "web/sqli", status="not_vulnerable"),
+        _scoped_cell("e001", "web/sqli", status="not_vulnerable"),
+        _scoped_cell("e001", "web/sqli", status="not_vulnerable"),
+        _scoped_cell("e001", "web/sqli", status="not_vulnerable"),
+        *gaps,
+    ]
+    commands = plan_probes(gaps, ENTITIES, EngagementPolicy(), [], set(), 2, coverage=coverage)
+    assert commands[0].technique == "exploit/verify_and_extract"
+
+
 def test_origin_entities() -> None:
     origin = (
         "Assess 10.0.0.0/24, https://app.example.com/login?next=/home#top. and 192.168.1.10; "

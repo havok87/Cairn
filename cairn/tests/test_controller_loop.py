@@ -109,6 +109,26 @@ def close_loops():
         loop.cleanup_executor.shutdown(wait=True)
 
 
+def test_inconclusive_probe_outcome_does_not_count_toward_stagnation(
+    tmp_path, live_server, monkeypatch, close_loops
+) -> None:
+    loop = _loop(
+        tmp_path,
+        live_server,
+        monkeypatch,
+        mode="v2",
+        probe=_probe("not_vulnerable"),
+        controller={"stagnation_rounds": 1},
+    )
+    close_loops.append(loop)
+    loop._record_probe_outcome("proj_x", "failed")
+    assert loop.controller_states["proj_x"].failed_streak == 1
+    loop._record_probe_outcome("proj_x", "inconclusive")
+    assert loop.controller_states["proj_x"].failed_streak == 0
+    loop._record_probe_outcome("proj_x", "stale")
+    assert loop.controller_states["proj_x"].failed_streak == 1
+
+
 def test_v2_seeds_from_origin_probes_and_completes(tmp_path, live_server, monkeypatch, close_loops) -> None:
     loop = _loop(tmp_path, live_server, monkeypatch, mode="v2", probe=_probe("not_vulnerable"))
     close_loops.append(loop)
