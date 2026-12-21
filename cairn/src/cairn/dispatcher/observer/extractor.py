@@ -263,11 +263,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 }
             )
         if isinstance(attributes.get("module"), str):
-            module = attributes["module"].strip()
-            if module:
-                attributes["module"] = module
-            else:
-                attributes.pop("module", None)
+            attributes["module"] = attributes["module"].strip()
     elif key[0] == "credential":
         for field in ("role", "username"):
             value = attributes.get(field)

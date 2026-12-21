@@ -410,6 +410,39 @@ def test_processor_materializes_endpoint_module_relation(live_server) -> None:
     )
 
 
+def test_observation_can_clear_endpoint_module(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    found = _wrapped(
+        description="found module endpoint",
+        entities=[
+            {
+                "type": "endpoint",
+                "name": "https://app.test/api/billing",
+                "attributes": {"module": "billing"},
+            }
+        ],
+    )
+    process_worker_output(client, pid, "w1", found)
+    cleared = _wrapped(
+        description="module removed",
+        entities=[
+            {
+                "type": "endpoint",
+                "name": "https://app.test/api/billing",
+                "attributes": {"module": "  "},
+            }
+        ],
+    )
+    process_worker_output(client, pid, "w1", cleared)
+    state = client.get_system_state(pid)
+    endpoint = next(e for e in state.entities if e.name == "https://app.test/api/billing")
+    assert "module" not in endpoint.attributes
+    assert not [
+        r for r in state.relations
+        if r.from_entity_id == endpoint.id and r.relation_type == "belongs_to"
+    ]
+
+
 def test_processor_limits_static_asset_coverage_to_content_discovery(live_server) -> None:
     client, pid = live_server.client, live_server.project_id
     raw = _wrapped(
