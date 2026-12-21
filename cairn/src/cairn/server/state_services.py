@@ -223,7 +223,7 @@ def upsert_entity(
     if body.entity_type == "domain":
         entity_name = entity_name.lower().rstrip(".")
         if not entity_name:
-            entity_name = body.name
+            raise HTTPException(422, "domain name must not be blank")
     elif body.entity_type == "network":
         import ipaddress
 
@@ -241,6 +241,8 @@ def upsert_entity(
             entity_name = str(ipaddress.ip_address(entity_name))
         except ValueError:
             pass
+        if not entity_name or not entity_name.strip("."):
+            raise HTTPException(422, "host name must not be blank")
     elif body.entity_type == "service":
         import ipaddress
         import re

@@ -406,6 +406,20 @@ def test_upsert_endpoint_rejects_blank_after_normalization(client: TestClient, p
         assert response.status_code == 422, (bad_name, response.status_code, response.text)
 
 
+
+
+def test_upsert_rejects_blank_normalized_domain_and_host_names(client: TestClient, project_id: str) -> None:
+    domain = client.post(
+        f"/projects/{project_id}/state/entities",
+        json={"entity_type": "domain", "name": "...", "attributes": {}},
+    )
+    assert domain.status_code == 422
+    host = client.post(
+        f"/projects/{project_id}/state/entities",
+        json={"entity_type": "host", "name": "...", "attributes": {}},
+    )
+    assert host.status_code == 422
+
 def test_upsert_endpoint_with_module_creates_module_relation(
     client: TestClient, project_id: str
 ) -> None:
