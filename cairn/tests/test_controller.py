@@ -225,6 +225,26 @@ def test_plan_skips_service_content_discovery_when_endpoint_covers_host_port() -
     ]
 
 
+def test_plan_skips_service_content_discovery_for_normalized_ipv6_and_idna_hosts() -> None:
+    entities = [
+        _entity("e001", "service", "[2001:db8::1]:443/tcp"),
+        _entity("e002", "endpoint", "https://[2001:db8::1]/"),
+        _entity("e003", "service", "xn--bcher-kva.example:8443/tcp"),
+        _entity("e004", "endpoint", "https://BÜCHER.example:8443/"),
+    ]
+    gaps = [
+        _scoped_cell("e001", "web/content_discovery", priority=0.7),
+        _scoped_cell("e002", "web/sqli", priority=0.6),
+        _scoped_cell("e003", "web/content_discovery", priority=0.7),
+        _scoped_cell("e004", "web/sqli", priority=0.6),
+    ]
+    commands = plan_probes(gaps, entities, EngagementPolicy(), [], set(), 9)
+    assert [(c.target.id, c.technique) for c in commands] == [
+        ("e002", "web/sqli"),
+        ("e004", "web/sqli"),
+    ]
+
+
 def test_plan_deprioritizes_content_discovery_on_exploit_revealed_endpoints() -> None:
     entities = [
         Entity(

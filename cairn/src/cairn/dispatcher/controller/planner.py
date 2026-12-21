@@ -93,7 +93,7 @@ def _endpoint_hosts(endpoints: list[Entity]) -> set[tuple[str, int | None]]:
             continue
         try:
             parsed = urlsplit(entity.name)
-            hostname = (parsed.hostname or "").lower()
+            hostname = _canonical_host(parsed.hostname or "")
             port = parsed.port
         except ValueError:
             continue
@@ -114,7 +114,7 @@ def _service_is_covered(service_name: str, endpoint_hosts: set[tuple[str, int | 
         port = int(raw_port)
     except ValueError:
         return False
-    return (host, port) in endpoint_hosts
+    return (_canonical_host(host), port) in endpoint_hosts
 
 
 def plan_probes(
@@ -264,11 +264,14 @@ def _guidance(technique: str) -> str:
 
 
 def _canonical_host(host: str) -> str:
-    cleaned = host.lower().strip("[]")
+    cleaned = host.lower().strip("[]").rstrip(".")
     try:
         return str(ipaddress.ip_address(cleaned))
     except ValueError:
-        return cleaned
+        try:
+            return cleaned.encode("idna").decode("ascii")
+        except (UnicodeError, ValueError):
+            return cleaned
 
 
 def _service_name(host: str, port: int) -> str:
