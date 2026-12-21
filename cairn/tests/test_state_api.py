@@ -64,6 +64,20 @@ def test_upsert_entity_unions_endpoint_methods_and_params(client: TestClient, pr
     }
 
 
+def test_upsert_entity_normalizes_methods_and_params(client: TestClient, project_id: str) -> None:
+    created = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/orders",
+        attributes={"methods": ["post", " get ", "POST"], "params": [" id ", "q", "id"]},
+    )
+    assert created["entity"]["attributes"] == {
+        "methods": ["GET", "POST"],
+        "params": ["id", "q"],
+    }
+
+
 def test_same_name_different_type_is_distinct_entity(client: TestClient, project_id: str) -> None:
     host = _entity(client, project_id, entity_type="host", name="example.com")
     domain = _entity(client, project_id, entity_type="domain", name="example.com")

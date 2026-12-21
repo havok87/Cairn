@@ -78,6 +78,19 @@ def get_entity_or_404(conn: sqlite3.Connection, project_id: str, entity_id: str)
     return _entity_from_row(row)
 
 
+def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
+    normalized = dict(attributes)
+    if isinstance(normalized.get("methods"), list):
+        normalized["methods"] = sorted(
+            {str(item).strip().upper() for item in normalized["methods"] if str(item).strip()}
+        )
+    if isinstance(normalized.get("params"), list):
+        normalized["params"] = sorted(
+            {str(item).strip() for item in normalized["params"] if str(item).strip()}
+        )
+    return normalized
+
+
 def upsert_entity(
     conn: sqlite3.Connection, project_id: str, body: UpsertEntityRequest
 ) -> tuple[Entity, bool]:
@@ -87,6 +100,7 @@ def upsert_entity(
         The stored entity and whether it was newly created.
     """
     now = utcnow()
+    incoming_attributes = _normalize_surface_attributes(body.attributes)
     row = conn.execute(
         "SELECT * FROM entities WHERE project_id = ? AND entity_type = ? AND name = ?",
         (project_id, body.entity_type, body.name),
@@ -102,7 +116,7 @@ def upsert_entity(
                     project_id,
                     body.entity_type,
                     body.name,
-                    json.dumps(body.attributes, sort_keys=True),
+                    json.dumps(incoming_attributes, sort_keys=True),
                     body.confidence,
                     body.source_fact_id,
                     now,
@@ -118,8 +132,8 @@ def upsert_entity(
             if row is None:
                 raise
 
-    merged: dict[str, Any] = json.loads(row["attributes"])
-    for key, value in body.attributes.items():
+    merged: dict[str, Any] = _normalize_surface_attributes(json.loads(row["attributes"]))
+    for key, value in incoming_attributes.items():
         if key in ("methods", "params") and isinstance(value, list) and isinstance(merged.get(key), list):
             merged[key] = sorted({str(item) for item in [*merged[key], *value] if str(item).strip()})
         else:
