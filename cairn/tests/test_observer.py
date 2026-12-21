@@ -488,6 +488,48 @@ def test_confirmed_vulnerability_seeds_chaining_follow_up(live_server) -> None:
     assert cells[(ep.id, "exploit/verify_and_extract", "anonymous")] == "untested"
 
 
+def test_only_new_endpoints_receive_finding_discovery_source(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    base = _wrapped(
+        description="existing endpoint",
+        entities=[{"type": "endpoint", "name": "https://app.test/items"}],
+    )
+    process_worker_output(client, pid, "w1", base)
+    vuln = _wrapped(
+        description="confirmed finding",
+        entities=[{"type": "endpoint", "name": "https://app.test/items"}],
+        techniques_applied=[
+            {
+                "target": {"type": "endpoint", "name": "https://app.test/items"},
+                "technique": "web/sqli",
+                "result": "vulnerable",
+                "details": "injectable",
+            }
+        ],
+    )
+    process_worker_output(client, pid, "w1", vuln)
+    state = client.get_system_state(pid)
+    existing = next(e for e in state.entities if e.name == "https://app.test/items")
+    assert "discovery_source" not in existing.attributes
+
+    revealed = _wrapped(
+        description="escalated endpoint",
+        entities=[{"type": "endpoint", "name": "https://app.test/admin"}],
+        techniques_applied=[
+            {
+                "target": {"type": "endpoint", "name": "https://app.test/items"},
+                "technique": "exploit/verify_and_extract",
+                "result": "vulnerable",
+                "details": "revealed admin",
+            }
+        ],
+    )
+    process_worker_output(client, pid, "w1", revealed)
+    state = client.get_system_state(pid)
+    admin = next(e for e in state.entities if e.name == "https://app.test/admin")
+    assert admin.attributes["discovery_source"] == "exploit"
+
+
 def test_endpoint_methods_and_params_expand_surface_cells(live_server) -> None:
     client, pid = live_server.client, live_server.project_id
     raw = _wrapped(
