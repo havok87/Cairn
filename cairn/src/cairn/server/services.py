@@ -167,7 +167,7 @@ def intent_to_model(conn: sqlite3.Connection, row: sqlite3.Row, project_id: str)
 
 def build_intents(conn: sqlite3.Connection, project_id: str) -> list[Intent]:
     rows = conn.execute(
-        "SELECT * FROM intents WHERE project_id = ? ORDER BY created_at",
+        "SELECT * FROM intents WHERE project_id = ? ORDER BY created_at, id",
         (project_id,),
     ).fetchall()
     return [intent_to_model(conn, r, project_id) for r in rows]

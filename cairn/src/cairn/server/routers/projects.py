@@ -54,7 +54,7 @@ def list_projects():
                 (SELECT COUNT(*) FROM intents WHERE project_id = p.id AND concluded_at IS NULL AND worker IS NULL) AS unclaimed_intent_count,
                 (SELECT COUNT(*) FROM hints WHERE project_id = p.id) AS hint_count
             FROM projects p
-            ORDER BY p.created_at
+            ORDER BY p.created_at, p.id
         """).fetchall()
         return [
             ProjectSummary(
