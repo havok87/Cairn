@@ -307,11 +307,23 @@ def seed_coverage(
 ) -> list[CoverageCell]:
     """Add untested cells; existing cells keep their status but take the max priority."""
     now = utcnow()
-    resolved_cells: list[tuple[SeedCoverageItem, str]] = []
+    resolved_cells: dict[
+        tuple[str, str, str, str, str], tuple[SeedCoverageItem, str]
+    ] = {}
     for cell in cells:
         get_entity_or_404(conn, project_id, cell.target_entity_id)
         identity_id = _resolve_identity_id(conn, project_id, cell.identity_id)
-        resolved_cells.append((cell, identity_id))
+        cell_key = (
+            cell.target_entity_id,
+            cell.technique,
+            identity_id,
+            cell.http_method,
+            cell.parameter,
+        )
+        existing = resolved_cells.get(cell_key)
+        if existing is None or cell.priority > existing[0].priority:
+            resolved_cells[cell_key] = (cell, identity_id)
+    for cell, identity_id in resolved_cells.values():
         conn.execute(
             "INSERT INTO coverage_cells"
             " (project_id, target_entity_id, technique, identity_id, http_method, parameter,"
@@ -340,7 +352,7 @@ def seed_coverage(
             cell.http_method,
             cell.parameter,
         )
-        for cell, identity_id in resolved_cells
+        for cell, identity_id in resolved_cells.values()
     ]
 
 

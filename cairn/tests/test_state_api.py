@@ -411,6 +411,23 @@ def test_coverage_update_cleans_optional_summary_text(client: TestClient, projec
     assert cell["source_fact_id"] == "f001"
 
 
+def test_coverage_seed_deduplicates_duplicate_cells(client: TestClient, project_id: str) -> None:
+    eid = _entity(client, project_id, entity_type="endpoint", name="https://app.test/api/d")["entity"]["id"]
+    response = client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={
+            "cells": [
+                {"target_entity_id": eid, "technique": "web/sqli", "priority": 0.4},
+                {"target_entity_id": eid, "technique": " web/sqli ", "priority": 0.9},
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    cells = response.json()
+    assert len(cells) == 1
+    assert cells[0]["priority"] == 0.9
+
+
 def test_coverage_seed_raises_priority_without_overwriting_status(
     client: TestClient, project_id: str
 ) -> None:
