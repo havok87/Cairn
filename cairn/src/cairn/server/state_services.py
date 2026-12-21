@@ -182,7 +182,14 @@ def upsert_entity(
             if row is None:
                 raise
 
-    merged: dict[str, Any] = _normalize_surface_attributes(json.loads(row["attributes"]))
+    old_attributes = json.loads(row["attributes"])
+    old_module_raw = old_attributes.get("module")
+    old_module = (
+        old_module_raw.strip()
+        if isinstance(old_module_raw, str) and old_module_raw.strip()
+        else None
+    )
+    merged: dict[str, Any] = _normalize_surface_attributes(old_attributes)
     for key, value in incoming_attributes.items():
         if key in ("methods", "params") and isinstance(value, list) and isinstance(merged.get(key), list):
             merged[key] = sorted({str(item) for item in [*merged[key], *value] if str(item).strip()})
@@ -203,6 +210,23 @@ def upsert_entity(
         ),
     )
     updated_entity = get_entity_or_404(conn, project_id, row["id"])
+    new_module_raw = merged.get("module")
+    new_module = (
+        new_module_raw.strip()
+        if isinstance(new_module_raw, str) and new_module_raw.strip()
+        else None
+    )
+    if body.entity_type == "endpoint" and old_module and old_module != new_module:
+        old_module_row = conn.execute(
+            "SELECT id FROM entities WHERE project_id = ? AND entity_type = 'module' AND name = ?",
+            (project_id, old_module),
+        ).fetchone()
+        if old_module_row is not None:
+            conn.execute(
+                "DELETE FROM entity_relations WHERE project_id = ? AND from_entity_id = ?"
+                " AND to_entity_id = ? AND relation_type = 'belongs_to'",
+                (project_id, row["id"], old_module_row["id"]),
+            )
     _ensure_module_relation(conn, project_id, updated_entity, body.source_fact_id)
     return updated_entity, False
 

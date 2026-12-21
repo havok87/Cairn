@@ -125,6 +125,36 @@ def test_upsert_endpoint_with_module_creates_module_relation(
     )
 
 
+def test_upsert_endpoint_replaces_stale_module_relation(client: TestClient, project_id: str) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/invoices",
+        attributes={"module": "billing"},
+    )["entity"]
+    _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/invoices",
+        attributes={"module": "reporting"},
+    )
+    state = client.get(f"/projects/{project_id}/state").json()
+    modules = {
+        e["name"]: e["id"]
+        for e in state["entities"]
+        if e["entity_type"] == "module"
+    }
+    belongs = [
+        r for r in state["relations"]
+        if r["from_entity_id"] == endpoint["id"] and r["relation_type"] == "belongs_to"
+    ]
+    assert len(belongs) == 1
+    assert belongs[0]["to_entity_id"] == modules["reporting"]
+    assert belongs[0]["to_entity_id"] != modules["billing"]
+
+
 def test_same_name_different_type_is_distinct_entity(client: TestClient, project_id: str) -> None:
     host = _entity(client, project_id, entity_type="host", name="example.com")
     domain = _entity(client, project_id, entity_type="domain", name="example.com")
