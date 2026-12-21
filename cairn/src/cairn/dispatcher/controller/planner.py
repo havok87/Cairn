@@ -111,6 +111,10 @@ def plan_probes(
                 or technique_weight(policy, cell.technique) <= 0
             ):
                 continue
+            if cell.status in ("queued", "testing"):
+                if cell.identity_id == "anonymous":
+                    pending_anonymous.add((cell.target_entity_id, cell.technique))
+                continue
             if cell.status == "untested":
                 if cell.identity_id == "anonymous":
                     pending_anonymous.add((cell.target_entity_id, cell.technique))

@@ -189,6 +189,15 @@ def test_plan_spreads_probes_across_techniques_and_targets() -> None:
     assert commands[0].target.id == "e002"
 
 
+def test_plan_treats_inflight_anonymous_cell_as_pending_baseline() -> None:
+    anon_testing = _scoped_cell("e001", "web/sqli", status="testing", priority=0.6)
+    ident = _scoped_cell("e001", "web/sqli", identity_id="e004", priority=0.6)
+    commands = plan_probes(
+        [ident], ENTITIES, EngagementPolicy(), [], set(), 1, coverage=[anon_testing, ident]
+    )
+    assert commands[0].priority == pytest.approx(0.6 * 0.5 * 0.25)
+
+
 def test_plan_ignores_out_of_policy_coverage_in_fairness_counts() -> None:
     entities = [
         _entity("e001", "endpoint", "https://app.test/api/users"),
