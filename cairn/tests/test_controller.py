@@ -178,6 +178,10 @@ def test_static_asset_detection_uses_declared_content_type() -> None:
     )
     assert not is_static_asset("https://app.test/api/users", {"content_type": "application/json"})
     assert not is_static_asset("https://app.test/api/users", {"content_type": "text/html"})
+    assert not is_static_asset("https://app.test:8443")
+    assert not is_static_asset("https://app.test/")
+    assert is_static_asset("https://app.test/app.js?v=1")
+    assert is_static_asset("https://app.test:8443/app.css")
 
 
 def test_plan_keeps_content_discovery_priority_on_static_assets() -> None:

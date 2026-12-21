@@ -95,7 +95,14 @@ def _has_static_content_type(attributes: dict[str, object] | None) -> bool:
 
 def is_static_asset(name: str, attributes: dict[str, object] | None = None) -> bool:
     """Whether an entity name or declared content type points at a static asset."""
-    path = name.split("?", 1)[0].split("#", 1)[0].lower().rstrip("/")
+    raw = name.split("?", 1)[0].split("#", 1)[0]
+    if raw.lower().startswith(("http://", "https://")):
+        try:
+            path = urlsplit(raw).path.lower().rstrip("/")
+        except ValueError:
+            path = raw.lower().rstrip("/")
+    else:
+        path = raw.lower().rstrip("/")
     return path.endswith(STATIC_ASSET_EXTENSIONS) or _has_static_content_type(attributes)
 
 
