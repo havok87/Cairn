@@ -93,6 +93,34 @@ def test_hint_mentioning_entity_or_category_boosts_priority() -> None:
     assert commands[1].priority == pytest.approx(0.5)
 
 
+def test_plan_deprioritizes_unverified_identity_scopes() -> None:
+    entities = [
+        _entity("e001", "endpoint", "https://app.test/api/users"),
+        Entity(
+            id="e004",
+            entity_type="credential",
+            name="guessed:creds",
+            attributes={"verified": False},
+            created_at=NOW,
+            updated_at=NOW,
+        ),
+        Entity(
+            id="e005",
+            entity_type="credential",
+            name="confirmed:creds",
+            attributes={"verified": True},
+            created_at=NOW,
+            updated_at=NOW,
+        ),
+    ]
+    gaps = [
+        _scoped_cell("e001", "web/sqli", identity_id="e004", priority=0.6),
+        _scoped_cell("e001", "web/sqli", identity_id="e005", priority=0.6),
+    ]
+    commands = plan_probes(gaps, entities, EngagementPolicy(), [], set(), 2)
+    assert commands[0].identity_id == "e005"
+
+
 def test_plan_deprioritizes_static_asset_targets() -> None:
     entities = [
         _entity("e001", "endpoint", "https://app.test/static/app.js"),

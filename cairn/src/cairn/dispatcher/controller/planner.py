@@ -27,6 +27,7 @@ STATIC_ASSET_EXTENSIONS = (
     ".ico", ".webp", ".woff", ".woff2", ".ttf", ".eot", ".mp4", ".pdf",
 )
 STATIC_ASSET_WEIGHT = 0.15
+UNVERIFIED_IDENTITY_WEIGHT = 0.25
 CIDR_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}/\d{1,2}\b")
 DOMAIN_RE = re.compile(r"\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\b", re.IGNORECASE)
 NON_DOMAIN_EXTENSIONS = frozenset({
@@ -113,6 +114,13 @@ def plan_probes(
         score *= _hint_boost(hint_text, entity, cell.technique)
         if _is_static_asset(entity.name) and not cell.technique.startswith("exploit/"):
             score *= STATIC_ASSET_WEIGHT
+        if cell.identity_id != "anonymous":
+            identity_entity = by_id.get(cell.identity_id)
+            if (
+                identity_entity is not None
+                and identity_entity.attributes.get("verified") is False
+            ):
+                score *= UNVERIFIED_IDENTITY_WEIGHT
         if cell.technique.startswith("exploit/"):
             score *= EXPLOIT_BOOST
         elif coverage is not None:
