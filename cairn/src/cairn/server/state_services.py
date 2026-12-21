@@ -140,7 +140,18 @@ def upsert_entity(
     """
     now = utcnow()
     incoming_attributes = _normalize_surface_attributes(body.attributes)
-    entity_name = body.name
+    entity_name = body.name.strip()
+    if body.entity_type == "domain":
+        entity_name = entity_name.lower().rstrip(".")
+        if not entity_name:
+            entity_name = body.name
+    elif body.entity_type == "network":
+        import ipaddress
+
+        try:
+            entity_name = str(ipaddress.ip_network(entity_name, strict=False))
+        except ValueError:
+            pass
     if body.entity_type == "endpoint" and entity_name.lower().startswith(("http://", "https://")):
         from cairn.dispatcher.observer.extractor import extract_url_params, normalize_endpoint_url
 

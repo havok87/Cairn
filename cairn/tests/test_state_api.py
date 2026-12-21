@@ -40,6 +40,15 @@ def test_upsert_entity_rejects_blank_trimmed_name(client: TestClient, project_id
     assert created["entity"]["name"] == "10.0.0.2"
 
 
+def test_upsert_entity_canonicalizes_domain_and_network_names(client: TestClient, project_id: str) -> None:
+    domain = _entity(client, project_id, entity_type="domain", name=" Example.COM. ")["entity"]
+    assert domain["name"] == "example.com"
+    network = _entity(client, project_id, entity_type="network", name="10.0.0.7/24")["entity"]
+    assert network["name"] == "10.0.0.0/24"
+    duplicate = _entity(client, project_id, entity_type="network", name="10.0.0.0/24")
+    assert duplicate["created"] is False
+
+
 def test_upsert_entity_creates_then_merges_attributes(client: TestClient, project_id: str) -> None:
     first = _entity(client, project_id, entity_type="host", name="10.0.0.1", attributes={"os": "linux"})
     assert first["created"] is True
