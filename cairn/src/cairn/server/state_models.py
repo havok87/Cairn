@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -111,11 +112,19 @@ class EngagementPolicy(BaseModel):
     @classmethod
     def clean_weight_keys(cls, value: Any) -> Any:
         if isinstance(value, dict):
-            return {
-                str(key).strip().lower(): weight
-                for key, weight in value.items()
-                if str(key).strip()
-            }
+            cleaned: dict[str, Any] = {}
+            for key, weight in value.items():
+                clean_key = str(key).strip().lower()
+                if not clean_key:
+                    continue
+                try:
+                    numeric = float(weight)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError("weights must be finite numbers") from exc
+                if not math.isfinite(numeric):
+                    raise ValueError("weights must be finite numbers")
+                cleaned[clean_key] = weight
+            return cleaned
         return value
 
 

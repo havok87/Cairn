@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from pydantic import ValidationError
 
 from cairn.dispatcher.config import DispatchConfig, validate_prompt_resources
 from cairn.dispatcher.contracts import validate_probe_payload
@@ -48,6 +49,13 @@ ENTITIES = [_entity("e001", "endpoint", "https://app.test/login"), _entity("e002
 
 
 # --- planner ---
+
+
+def test_policy_rejects_non_finite_weights() -> None:
+    with pytest.raises(ValidationError):
+        EngagementPolicy(weights={"web": float("inf")})
+    with pytest.raises(ValidationError):
+        EngagementPolicy(weights={"web": "nan"})
 
 
 def test_plan_orders_by_priority_and_respects_limit() -> None:
