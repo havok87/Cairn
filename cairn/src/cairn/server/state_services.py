@@ -570,7 +570,7 @@ def import_inventory(
         cred_entities.append(ent)
         cells_to_seed.extend(SeedCoverageItem.model_validate(c) for c in coverage_seed(ent.id, "credential", 1.0))
 
-    endpoint_records: list[tuple[Entity, list[str], list[str]]] = []
+    endpoint_records: dict[str, tuple[Entity, list[str], list[str]]] = {}
     for ep in body.endpoints:
         url = normalize_endpoint_url(ep.url)
         methods = sorted({m.strip().upper() for m in ep.methods if m.strip()})
@@ -590,13 +590,22 @@ def import_inventory(
         ent = _add("endpoint", url, attrs)
         if ep.module and ep.module.strip() in module_ids:
             create_relation(conn, project_id, ent.id, module_ids[ep.module.strip()], "belongs_to")
-        endpoint_records.append((ent, methods, params))
+        existing_record = endpoint_records.get(ent.id)
+        if existing_record is None:
+            endpoint_records[ent.id] = (ent, methods, params)
+        else:
+            _, known_methods, known_params = existing_record
+            endpoint_records[ent.id] = (
+                ent,
+                sorted(set(known_methods) | set(methods)),
+                sorted(set(known_params) | set(params)),
+            )
 
     # Include any pre-existing credentials/endpoints so cross-seeding is complete
     existing_state = get_system_state(conn, project_id)
     all_cred_ids = sorted({e.id for e in existing_state.entities if e.entity_type == "credential"})
 
-    for ep_ent, methods, params in endpoint_records:
+    for ep_ent, methods, params in endpoint_records.values():
         if is_static_asset(ep_ent.name, ep_ent.attributes):
             cells_to_seed.extend(
                 SeedCoverageItem.model_validate(c)
@@ -628,7 +637,7 @@ def import_inventory(
                 )
 
     # Also cross-seed any newly imported credentials onto pre-existing endpoints
-    new_ep_ids = {ep.id for ep, _, _ in endpoint_records}
+    new_ep_ids = set(endpoint_records)
     for ep in existing_state.entities:
         if ep.entity_type != "endpoint" or ep.id in new_ep_ids or is_static_asset(ep.name, ep.attributes):
             continue

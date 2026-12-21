@@ -695,6 +695,32 @@ def test_import_inventory_limits_static_asset_coverage(client: TestClient, proje
     assert techniques == {"web/content_discovery"}
 
 
+def test_import_inventory_deduplicates_duplicate_endpoint_entries(client: TestClient, project_id: str) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                {"url": "https://app.test/dup?x=1", "methods": ["GET"]},
+                {"url": "https://app.test/dup/", "methods": ["POST"], "params": ["y"]},
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["entities_created"] == 1
+    state = client.get(f"/projects/{project_id}/state").json()
+    endpoints = [e for e in state["entities"] if e["entity_type"] == "endpoint"]
+    assert len(endpoints) == 1
+    assert endpoints[0]["attributes"]["methods"] == ["GET", "POST"]
+    assert endpoints[0]["attributes"]["params"] == ["x", "y"]
+    ep_id = endpoints[0]["id"]
+    scopes = {
+        (c["http_method"], c["parameter"])
+        for c in state["coverage"]
+        if c["target_entity_id"] == ep_id and c["technique"] == "web/sqli"
+    }
+    assert ("GET", "x") in scopes and ("POST", "y") in scopes
+
+
 def test_import_inventory_seeds_modules_methods_params_and_sets_basis(
     client: TestClient, project_id: str
 ) -> None:
