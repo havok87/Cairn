@@ -235,6 +235,7 @@ def plan_probes(
             len(c.target.id),
             c.target.id,
             c.technique,
+            len(c.identity_id),
             c.identity_id,
             c.http_method,
             c.parameter,
