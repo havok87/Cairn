@@ -467,6 +467,30 @@ def test_identity_username_is_resolved_to_credential_entity_id() -> None:
     assert innovation.details["identity_id"] == "e004"
 
 
+def test_extractor_normalizes_entity_and_relation_types() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {"type": " Endpoint ", "name": "https://app.test/a"},
+                {"entity_type": "HOST", "name": "app.test"},
+            ],
+            relations=[
+                {
+                    "from": {"type": "endpoint", "name": "https://app.test/a"},
+                    "to": {"type": "host", "name": "app.test"},
+                    "relation_type": " Served_By ",
+                }
+            ],
+        )
+    )
+    assert [(e.entity_type, e.name) for e in obs.entities] == [
+        ("endpoint", "https://app.test/a"),
+        ("host", "app.test"),
+    ]
+    assert obs.relations[0].relation_type == "served_by"
+
+
 def test_low_confidence_entity_is_suppressed() -> None:
     obs = extract_observation(
         json.dumps({"description": "d", "entities": [{"type": "host", "name": "h", "confidence": 0.1}]})

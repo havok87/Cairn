@@ -278,7 +278,8 @@ def _list(data: dict[str, Any], key: str, warnings: list[str]) -> list[Any]:
 def _entity_key(value: Any) -> EntityKey | None:
     if not isinstance(value, dict):
         return None
-    entity_type = value.get("type") or value.get("entity_type")
+    raw_type = value.get("type") or value.get("entity_type")
+    entity_type = raw_type.strip().lower() if isinstance(raw_type, str) else None
     name = value.get("name")
     if entity_type not in ENTITY_TYPES or not isinstance(name, str) or not name.strip():
         return None
@@ -406,8 +407,11 @@ def _add_relation(observation: ExtractedObservation, item: Any) -> None:
         return
     source = _entity_key(item.get("from"))
     target = _entity_key(item.get("to"))
-    relation_type = item.get("relation_type") or item.get("type")
-    if source is None or target is None or not isinstance(relation_type, str):
+    raw_relation_type = item.get("relation_type") or item.get("type")
+    relation_type = (
+        raw_relation_type.strip().lower() if isinstance(raw_relation_type, str) else ""
+    )
+    if source is None or target is None or not relation_type:
         observation.warnings.append(f"skipped malformed relation {item!r:.120}")
         return
     observation.relations.append(RelationObservation(source, target, relation_type))
