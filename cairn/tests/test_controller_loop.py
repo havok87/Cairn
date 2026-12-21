@@ -129,6 +129,25 @@ def test_inconclusive_probe_outcome_does_not_count_toward_stagnation(
     assert loop.controller_states["proj_x"].failed_streak == 1
 
 
+def test_v2_seeds_origin_service_relations(tmp_path, live_server, monkeypatch, close_loops) -> None:
+    loop = _loop(tmp_path, live_server, monkeypatch, mode="v2", probe=_probe("not_vulnerable"))
+    close_loops.append(loop)
+    project_id = _origin(live_server, "https://app.test:8443/login")
+
+    detail = live_server.client.get_project(project_id)
+    assert loop._seed_from_origin(detail) is True
+    state = _state(live_server, project_id)
+    by_key = {(e.entity_type, e.name): e.id for e in state.entities}
+    endpoint_id = by_key[("endpoint", "https://app.test:8443/login")]
+    service_id = by_key[("service", "app.test:8443/tcp")]
+    assert any(
+        r.from_entity_id == endpoint_id
+        and r.to_entity_id == service_id
+        and r.relation_type == "served_by"
+        for r in state.relations
+    )
+
+
 def test_v2_seeds_origin_endpoint_query_params_and_scoped_cells(
     tmp_path, live_server, monkeypatch, close_loops
 ) -> None:

@@ -7,7 +7,12 @@ import pytest
 from cairn.dispatcher.config import DispatchConfig, validate_prompt_resources
 from cairn.dispatcher.contracts import validate_probe_payload
 from cairn.dispatcher.controller.convergence import assess, completion_report, policy_coverage_summary
-from cairn.dispatcher.controller.planner import origin_endpoint_attributes, origin_entities, plan_probes
+from cairn.dispatcher.controller.planner import (
+    origin_endpoint_attributes,
+    origin_entities,
+    origin_relations,
+    plan_probes,
+)
 from cairn.dispatcher.controller.techniques import applicable_techniques, coverage_seed
 from cairn.dispatcher.prompting import load_prompt, probe_prompt_replacements, render_prompt
 from cairn.server.state_models import (
@@ -258,6 +263,16 @@ def test_origin_entities_parses_host_port_services() -> None:
         ("service", "app.example.test:8443/tcp"),
         ("host", "10.0.0.5"),
         ("domain", "app.example.test"),
+    ]
+
+
+def test_origin_relations_for_services_and_explicit_ports() -> None:
+    assert origin_relations("https://app.test:8443/login") == [
+        (("endpoint", "https://app.test:8443/login"), ("service", "app.test:8443/tcp"), "served_by")
+    ]
+    assert origin_relations("Check 10.0.0.5:8080 and app.example.test:8443") == [
+        (("service", "10.0.0.5:8080/tcp"), ("host", "10.0.0.5"), "runs_on"),
+        (("service", "app.example.test:8443/tcp"), ("domain", "app.example.test"), "runs_on"),
     ]
 
 

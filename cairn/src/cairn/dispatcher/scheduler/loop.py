@@ -17,6 +17,7 @@ from cairn.dispatcher.controller.planner import (
     ProbeKey,
     origin_endpoint_attributes,
     origin_entities,
+    origin_relations,
     plan_probes,
 )
 from cairn.dispatcher.controller.techniques import DISCOVERY_TECHNIQUES, coverage_seed, endpoint_surface_seed
@@ -806,11 +807,13 @@ class DispatcherLoop:
         origin = next((fact.description for fact in project.facts if fact.id == "origin"), "")
         endpoint_attrs = origin_endpoint_attributes(origin)
         seeded = False
+        entity_ids: dict[tuple[str, str], str] = {}
         for entity_type, name in origin_entities(origin):
             attrs = endpoint_attrs.get(name, {}) if entity_type == "endpoint" else {}
             entity, created = self.client.upsert_entity(
                 project.project.id, entity_type, name, attrs, source_fact_id="origin"
             )
+            entity_ids[(entity.entity_type, entity.name)] = entity.id
             if entity.entity_type == "endpoint":
                 if is_static_asset(entity.name):
                     cells = [
@@ -837,6 +840,22 @@ class DispatcherLoop:
             if created:
                 LOG.info("controller seeded entity from origin project=%s entity=%s %s",
                          project.project.id, entity_type, name)
+        for source, target, relation_type in origin_relations(origin):
+            source_id = entity_ids.get(source)
+            target_id = entity_ids.get(target)
+            if source_id is None or target_id is None:
+                continue
+            try:
+                self.client.create_relation(project.project.id, source_id, target_id, relation_type)
+                seeded = True
+            except ProtocolError as exc:
+                LOG.debug(
+                    "controller origin relation seed failed project=%s source=%s target=%s error=%s",
+                    project.project.id,
+                    source,
+                    target,
+                    exc,
+                )
         return seeded
 
     def _controller_stalled(self, project_id: str, signature: tuple[object, ...]) -> bool:

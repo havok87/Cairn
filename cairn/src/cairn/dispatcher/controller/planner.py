@@ -238,6 +238,38 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
     return list(dict.fromkeys(found))
 
 
+def origin_relations(
+    origin: str,
+) -> list[tuple[tuple[str, str], tuple[str, str], str]]:
+    """Relations between entities a human named in the origin."""
+    relations: list[tuple[tuple[str, str], tuple[str, str], str]] = []
+    remaining = CIDR_RE.sub(" ", origin)
+    first_url_by_canonical: dict[str, str] = {}
+    for match in URL_RE.finditer(remaining):
+        raw_url = match.group(0)
+        name = normalize_endpoint_url(raw_url)
+        target_name = first_url_by_canonical.setdefault(endpoint_canonical_key(name), name)
+        try:
+            parsed = urlsplit(raw_url.strip().rstrip(".,;:"))
+            port = parsed.port
+        except ValueError:
+            parsed = None
+            port = None
+        if parsed is not None and parsed.hostname and port is not None and 1 <= port <= 65535:
+            service = f"{parsed.hostname.lower()}:{port}/tcp"
+            relations.append((("endpoint", target_name), ("service", service), "served_by"))
+    remaining = URL_RE.sub(" ", remaining)
+    for match in HOST_PORT_RE.finditer(remaining):
+        host = match.group(1).lower()
+        port = int(match.group(2))
+        if not 1 <= port <= 65535:
+            continue
+        service = ("service", f"{host}:{port}/tcp")
+        target = ("host", host) if IPV4_RE.fullmatch(host) else ("domain", host)
+        relations.append((service, target, "runs_on"))
+    return list(dict.fromkeys(relations))
+
+
 def origin_endpoint_attributes(origin: str) -> dict[str, dict[str, object]]:
     """Attributes (query parameter names) for endpoint URLs named in the origin."""
     attrs: dict[str, dict[str, object]] = {}
