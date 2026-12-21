@@ -133,7 +133,11 @@ def plan_probes(
             continue
         score = cell.priority * technique_weight(policy, cell.technique)
         score *= _hint_boost(hint_text, entity, cell.technique)
-        if is_static_asset(entity.name) and not cell.technique.startswith("exploit/"):
+        if (
+            is_static_asset(entity.name)
+            and cell.technique != "web/content_discovery"
+            and not cell.technique.startswith("exploit/")
+        ):
             score *= STATIC_ASSET_WEIGHT
         if cell.identity_id != "anonymous":
             identity_entity = by_id.get(cell.identity_id)

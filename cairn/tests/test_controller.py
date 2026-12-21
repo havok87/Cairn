@@ -126,6 +126,20 @@ def test_plan_deprioritizes_unverified_identity_scopes() -> None:
     assert commands[0].identity_id == "e005"
 
 
+def test_plan_keeps_content_discovery_priority_on_static_assets() -> None:
+    entities = [
+        _entity("e001", "endpoint", "https://app.test/static/app.js"),
+        _entity("e002", "endpoint", "https://app.test/api/users"),
+    ]
+    gaps = [
+        _scoped_cell("e001", "web/content_discovery", priority=0.6),
+        _scoped_cell("e002", "web/xss", priority=0.6),
+    ]
+    commands = plan_probes(gaps, entities, EngagementPolicy(), [], set(), 2)
+    assert commands[0].target.id == "e001"
+    assert commands[0].technique == "web/content_discovery"
+
+
 def test_plan_deprioritizes_static_asset_targets() -> None:
     entities = [
         _entity("e001", "endpoint", "https://app.test/static/app.js"),
