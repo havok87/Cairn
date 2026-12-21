@@ -43,6 +43,27 @@ def test_upsert_entity_creates_then_merges_attributes(client: TestClient, projec
     assert second["entity"]["attributes"] == {"os": "linux", "ports": [22]}
 
 
+def test_upsert_entity_unions_endpoint_methods_and_params(client: TestClient, project_id: str) -> None:
+    _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/users",
+        attributes={"methods": ["GET"], "params": ["id"]},
+    )
+    merged = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/users",
+        attributes={"methods": ["POST"], "params": ["role", "id"]},
+    )
+    assert merged["entity"]["attributes"] == {
+        "methods": ["GET", "POST"],
+        "params": ["id", "role"],
+    }
+
+
 def test_same_name_different_type_is_distinct_entity(client: TestClient, project_id: str) -> None:
     host = _entity(client, project_id, entity_type="host", name="example.com")
     domain = _entity(client, project_id, entity_type="domain", name="example.com")

@@ -119,7 +119,11 @@ def upsert_entity(
                 raise
 
     merged: dict[str, Any] = json.loads(row["attributes"])
-    merged.update(body.attributes)
+    for key, value in body.attributes.items():
+        if key in ("methods", "params") and isinstance(value, list) and isinstance(merged.get(key), list):
+            merged[key] = sorted({str(item) for item in [*merged[key], *value] if str(item).strip()})
+        else:
+            merged[key] = value
     confidence = max(float(row["confidence"]), float(body.confidence))
     conn.execute(
         "UPDATE entities SET attributes = ?, confidence = ?,"
