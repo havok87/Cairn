@@ -620,6 +620,26 @@ def test_only_new_endpoints_receive_finding_discovery_source(live_server) -> Non
     assert service.attributes["discovery_source"] == "exploit"
 
 
+def test_non_exploit_vulnerability_marks_new_endpoint_as_finding(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    raw = _wrapped(
+        description="sql injection on new endpoint",
+        entities=[{"type": "endpoint", "name": "https://app.test/reports"}],
+        techniques_applied=[
+            {
+                "target": {"type": "endpoint", "name": "https://app.test/reports"},
+                "technique": "web/sqli",
+                "result": "vulnerable",
+                "details": "id injectable",
+            }
+        ],
+    )
+    process_worker_output(client, pid, "w1", raw)
+    state = client.get_system_state(pid)
+    endpoint = next(e for e in state.entities if e.name == "https://app.test/reports")
+    assert endpoint.attributes["discovery_source"] == "finding"
+
+
 def test_endpoint_methods_and_params_expand_surface_cells(live_server) -> None:
     client, pid = live_server.client, live_server.project_id
     raw = _wrapped(
