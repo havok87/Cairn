@@ -245,6 +245,13 @@ def test_probe_prompt_dedups_and_caps_hints() -> None:
     assert len(set(known["hints"])) == 25
 
 
+def test_origin_entities_seeds_service_from_explicit_port_url() -> None:
+    assert origin_entities("Review https://app.test:8443/login") == [
+        ("endpoint", "https://app.test:8443/login"),
+        ("service", "app.test:8443/tcp"),
+    ]
+
+
 def test_origin_entities_parses_host_port_services() -> None:
     assert origin_entities("Check 10.0.0.5:8080 and app.example.test:8443") == [
         ("service", "10.0.0.5:8080/tcp"),

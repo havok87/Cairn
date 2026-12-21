@@ -3,6 +3,7 @@ from __future__ import annotations
 import ipaddress
 import re
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from cairn.dispatcher.controller.policy import in_scope, technique_allowed, technique_weight
 from cairn.dispatcher.controller.techniques import DISCOVERY_TECHNIQUES, TECHNIQUE_REGISTRY
@@ -205,12 +206,21 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
     remaining = CIDR_RE.sub(" ", origin)
     seen_endpoints: set[str] = set()
     for match in URL_RE.finditer(remaining):
-        url = normalize_endpoint_url(match.group(0))
+        raw_url = match.group(0)
+        url = normalize_endpoint_url(raw_url)
         canonical = endpoint_canonical_key(url)
         if canonical in seen_endpoints:
             continue
         seen_endpoints.add(canonical)
         found.append(("endpoint", url))
+        try:
+            parsed = urlsplit(raw_url.strip().rstrip(".,;:"))
+            port = parsed.port
+        except ValueError:
+            parsed = None
+            port = None
+        if parsed is not None and parsed.hostname and port is not None and 1 <= port <= 65535:
+            found.append(("service", f"{parsed.hostname.lower()}:{port}/tcp"))
     remaining = URL_RE.sub(" ", remaining)
     for match in HOST_PORT_RE.finditer(remaining):
         host = match.group(1).lower()
