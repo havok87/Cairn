@@ -248,7 +248,7 @@ def upsert_entity(
     incoming_attributes = _normalize_surface_attributes(body.attributes)
     entity_name = body.name.strip()
     if body.entity_type == "endpoint":
-        potential_name = entity_name.strip("`\"'<>*\u201c\u201d\u2018\u2019").rstrip(".,;:*")
+        potential_name = entity_name.strip("`\"'<>*()[]{} \u201c\u201d\u2018\u2019").rstrip(".,;:*")
         if not potential_name:
             raise HTTPException(422, "endpoint name must not be blank")
     if body.entity_type == "domain":
@@ -312,7 +312,6 @@ def upsert_entity(
                         raise HTTPException(422, "service port must be between 1 and 65535")
                     port = str(port_number)
                 entity_name = f"{host}:{port}{slash}{proto}"
-    candidate_name = entity_name.strip("`\"'<>*\u201c\u201d\u2018\u2019")
     if body.entity_type == "endpoint":
         from cairn.dispatcher.observer.extractor import extract_url_params, normalize_endpoint_url
 

@@ -157,10 +157,16 @@ def test_extractor_normalizes_wrapped_relative_endpoint_paths() -> None:
             entities=[
                 {"type": "endpoint", "name": " `/api/orders` "},
                 {"type": "endpoint", "name": "\"/api/orders\""},
+                {"type": "endpoint", "name": " [https://app.test/api/orders?x=1] "},
             ],
         )
     )
-    assert [e.name for e in obs.entities] == ["/api/orders", "/api/orders"]
+    assert [e.name for e in obs.entities] == [
+        "/api/orders",
+        "/api/orders",
+        "https://app.test/api/orders",
+    ]
+    assert obs.entities[-1].attributes["params"] == ["x"]
 
 
 def test_extractor_normalizes_wrapped_endpoint_url_without_query() -> None:
