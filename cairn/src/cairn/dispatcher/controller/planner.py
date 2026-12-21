@@ -35,6 +35,7 @@ EXPLOIT_ENDPOINT_DISCOVERY_WEIGHT = 0.25
 UNVERIFIED_IDENTITY_WEIGHT = 0.25
 CIDR_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}/\d{1,2}\b")
 IPV6_SERVICE_RE = re.compile(r"\[([0-9A-Fa-f:.]+)\]:(\d{1,5})\b")
+IPV6_CIDR_RE = re.compile(r"(?<![0-9A-Za-z:])([0-9A-Fa-f:]+/\d{1,3})(?![0-9A-Za-z:])")
 BRACKETED_IPV6_RE = re.compile(r"\[([0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*)\]")
 HOST_PORT_RE = re.compile(
     r"\b((?:(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3})"
@@ -265,6 +266,14 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
         except ValueError:
             continue
     remaining = CIDR_RE.sub(" ", origin)
+    for match in IPV6_CIDR_RE.finditer(remaining):
+        try:
+            network = ipaddress.ip_network(match.group(1), strict=False)
+        except ValueError:
+            continue
+        if network.version == 6:
+            found.append(("network", str(network)))
+    remaining = IPV6_CIDR_RE.sub(" ", remaining)
     seen_endpoints: set[str] = set()
     for match in URL_RE.finditer(remaining):
         raw_url = match.group(0)

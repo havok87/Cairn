@@ -381,6 +381,13 @@ def test_origin_entities_strip_markdown_backticks_around_urls() -> None:
     ]
 
 
+def test_origin_entities_parse_ipv6_cidr_networks() -> None:
+    assert origin_entities("Assess 2001:db8::1/32 and 2001:db9::/48") == [
+        ("network", "2001:db8::/32"),
+        ("network", "2001:db9::/48"),
+    ]
+
+
 def test_origin_entities() -> None:
     origin = (
         "Assess 10.0.0.0/24, https://app.example.com/login?next=/home#top. and 192.168.1.10; "
