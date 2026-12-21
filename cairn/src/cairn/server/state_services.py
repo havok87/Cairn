@@ -140,13 +140,25 @@ def upsert_entity(
     """
     now = utcnow()
     incoming_attributes = _normalize_surface_attributes(body.attributes)
+    entity_name = body.name
+    if body.entity_type == "endpoint" and entity_name.lower().startswith(("http://", "https://")):
+        from cairn.dispatcher.observer.extractor import extract_url_params, normalize_endpoint_url
+
+        url_params = extract_url_params(entity_name)
+        entity_name = normalize_endpoint_url(entity_name)
+        if url_params:
+            existing_params = incoming_attributes.get("params")
+            merged_params = set(url_params)
+            if isinstance(existing_params, list):
+                merged_params.update(str(p) for p in existing_params if str(p).strip())
+            incoming_attributes["params"] = sorted(merged_params)
     row = conn.execute(
         "SELECT * FROM entities WHERE project_id = ? AND entity_type = ? AND name = ?",
-        (project_id, body.entity_type, body.name),
+        (project_id, body.entity_type, entity_name),
     ).fetchone()
     if row is None and body.entity_type == "endpoint":
-        base = body.name.rstrip("/") or body.name
-        variants = list(dict.fromkeys((body.name, base, base + "/")))
+        base = entity_name.rstrip("/") or entity_name
+        variants = list(dict.fromkeys((entity_name, base, base + "/")))
         placeholders = ",".join("?" for _ in variants)
         row = conn.execute(
             f"SELECT * FROM entities WHERE project_id = ? AND entity_type = 'endpoint'"
@@ -163,7 +175,7 @@ def upsert_entity(
                     entity_id,
                     project_id,
                     body.entity_type,
-                    body.name,
+                    entity_name,
                     json.dumps(incoming_attributes, sort_keys=True),
                     body.confidence,
                     body.source_fact_id,
@@ -177,7 +189,7 @@ def upsert_entity(
         except sqlite3.IntegrityError:
             row = conn.execute(
                 "SELECT * FROM entities WHERE project_id = ? AND entity_type = ? AND name = ?",
-                (project_id, body.entity_type, body.name),
+                (project_id, body.entity_type, entity_name),
             ).fetchone()
             if row is None:
                 raise

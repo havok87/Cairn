@@ -103,6 +103,27 @@ def test_upsert_entity_merges_trailing_slash_endpoint_variants(
     assert len([e for e in state["entities"] if e["entity_type"] == "endpoint"]) == 1
 
 
+def test_upsert_endpoint_normalizes_url_query_params(client: TestClient, project_id: str) -> None:
+    first = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/search?q=test&role=admin#top",
+        attributes={"methods": [" get "]},
+    )["entity"]
+    assert first["name"] == "https://app.test/search"
+    assert first["attributes"] == {"methods": ["GET"], "params": ["q", "role"]}
+    second = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/search/?page=2",
+    )
+    assert second["created"] is False
+    assert second["entity"]["id"] == first["id"]
+    assert second["entity"]["attributes"]["params"] == ["page", "q", "role"]
+
+
 def test_upsert_endpoint_with_module_creates_module_relation(
     client: TestClient, project_id: str
 ) -> None:
