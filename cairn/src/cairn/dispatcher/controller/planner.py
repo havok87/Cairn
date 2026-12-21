@@ -32,6 +32,11 @@ CREDENTIAL_TECHNIQUES = frozenset({
 STATIC_ASSET_WEIGHT = 0.15
 UNVERIFIED_IDENTITY_WEIGHT = 0.25
 CIDR_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}/\d{1,2}\b")
+HOST_PORT_RE = re.compile(
+    r"\b((?:(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3})"
+    r"|(?:(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})):(\d{1,5})\b",
+    re.IGNORECASE,
+)
 DOMAIN_RE = re.compile(r"\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\b", re.IGNORECASE)
 NON_DOMAIN_EXTENSIONS = frozenset({
     "bak", "cfg", "conf", "cpp", "css", "csv", "dll", "env", "exe", "gif", "gz", "htm", "html",
@@ -207,6 +212,11 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
         seen_endpoints.add(canonical)
         found.append(("endpoint", url))
     remaining = URL_RE.sub(" ", remaining)
+    for match in HOST_PORT_RE.finditer(remaining):
+        host = match.group(1).lower()
+        port = int(match.group(2))
+        if 1 <= port <= 65535:
+            found.append(("service", f"{host}:{port}/tcp"))
     found.extend(("host", m.group(0)) for m in IPV4_RE.finditer(remaining))
     remaining = IPV4_RE.sub(" ", remaining)
     for match in DOMAIN_RE.finditer(remaining):

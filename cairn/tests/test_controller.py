@@ -234,6 +234,15 @@ def test_origin_entities() -> None:
     assert origin_entities("start") == []
 
 
+def test_origin_entities_parses_host_port_services() -> None:
+    assert origin_entities("Check 10.0.0.5:8080 and app.example.test:8443") == [
+        ("service", "10.0.0.5:8080/tcp"),
+        ("service", "app.example.test:8443/tcp"),
+        ("host", "10.0.0.5"),
+        ("domain", "app.example.test"),
+    ]
+
+
 def test_origin_endpoint_attributes_extracts_url_params() -> None:
     origin = (
         "Assess https://app.test/login?user=1&next=/home and "
