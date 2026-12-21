@@ -249,9 +249,9 @@ def test_policy_lists_and_weight_keys_are_normalized(client: TestClient, project
         f"/projects/{project_id}/state/policy",
         json={
             "scope": [" *ginandjuice.shop* ", " ", ""],
-            "allowed_categories": [" web ", ""],
-            "blocked_techniques": [" web/xss "],
-            "weights": {" web ": 2.0, " ": 3.0},
+            "allowed_categories": [" WEB ", ""],
+            "blocked_techniques": [" Web/XSS "],
+            "weights": {" WEB ": 2.0, " ": 3.0},
         },
     )
     assert response.status_code == 200, response.text
