@@ -39,6 +39,9 @@ STATIC_CONTENT_TYPE_PREFIXES = (
     "text/javascript", "application/x-javascript", "text/ecmascript",
     "application/wasm", "application/pdf", "application/font",
     "application/x-font", "application/vnd.ms-fontobject",
+    "application/zip", "application/gzip", "application/x-tar",
+    "application/x-gzip", "application/x-7z-compressed",
+    "application/vnd.rar", "application/x-rar",
 )
 
 
