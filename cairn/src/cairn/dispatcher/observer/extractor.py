@@ -72,7 +72,7 @@ def normalize_endpoint_url(url: str) -> str:
 
     Scheme and host are case-insensitive, so canonicalize them while preserving path casing.
     """
-    clean = url.strip().rstrip(".,;:").split("?", 1)[0].split("#", 1)[0]
+    clean = url.strip().strip("`\"'<>").rstrip(".,;:").split("?", 1)[0].split("#", 1)[0]
     if clean.lower().startswith(("http://", "https://")):
         scheme, _, rest = clean.partition("://")
         authority, slash, path = rest.partition("/")
