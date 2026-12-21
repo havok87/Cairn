@@ -13,7 +13,7 @@ Both host CLIs must point at the local TensorFold OpenAI-compatible server
   ```toml
   model = "DeepSeek-V4.1-Flash-1214"
   model_provider = "local-tf"
-  model_reasoning_effort = "low"
+  model_reasoning_effort = "none"
   model_verbosity = "low"
   model_context_window = 1048576
   web_search = "disabled"
@@ -35,7 +35,7 @@ Both host CLIs must point at the local TensorFold OpenAI-compatible server
 
 No external paid API is used. `dispatch.local.v2.ginandjuice.yaml` runs a mixed
 pool of `local-codex` (priority 0, concurrency 2) and `local-pi` (priority 1,
-concurrency 2), with `CODEX_PROFILE=local-tf` and `PI_REASONING_LEVEL=low`.
+concurrency 2), with `CODEX_PROFILE=local-tf` and `PI_REASONING_LEVEL=none`.
 
 ## 2. Origin and goal setup
 
