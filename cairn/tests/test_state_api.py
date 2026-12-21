@@ -190,6 +190,19 @@ def test_create_relation_normalizes_type(client: TestClient, project_id: str) ->
     assert response.status_code == 201, response.text
     assert response.json()["relation_type"] == "served_by"
 
+def test_upsert_endpoint_trims_module_attribute(client: TestClient, project_id: str) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/billing",
+        attributes={"module": "  billing  "},
+    )["entity"]
+    assert entity["attributes"]["module"] == "billing"
+    state = client.get(f"/projects/{project_id}/state").json()
+    assert any(e["entity_type"] == "module" and e["name"] == "billing" for e in state["entities"])
+
+
 def test_upsert_endpoint_with_module_creates_module_relation(
     client: TestClient, project_id: str
 ) -> None:

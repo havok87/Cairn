@@ -88,6 +88,12 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
         normalized["params"] = sorted(
             {str(item).strip() for item in normalized["params"] if str(item).strip()}
         )
+    if isinstance(normalized.get("module"), str):
+        module = normalized["module"].strip()
+        if module:
+            normalized["module"] = module
+        else:
+            normalized.pop("module", None)
     return normalized
 
 
