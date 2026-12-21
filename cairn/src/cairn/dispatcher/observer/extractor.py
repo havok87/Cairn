@@ -42,20 +42,26 @@ STATIC_CONTENT_TYPE_PREFIXES = (
 )
 
 
-def _has_static_content_type(attributes: dict[str, object] | None) -> bool:
-    if not attributes:
-        return False
+def _content_type_values(
+    attributes: dict[str, object], *, depth: int = 0
+) -> list[object]:
     content_type_keys = ("content_type", "content-type", "mime_type", "mime-type")
+    nested_keys = ("headers", "response_headers", "response")
     candidates: list[object] = []
     for key, value in attributes.items():
         lowered = str(key).lower()
         if lowered in content_type_keys:
             candidates.append(value)
-        elif lowered in ("headers", "response_headers") and isinstance(value, dict):
-            for header, header_value in value.items():
-                if str(header).lower() in content_type_keys:
-                    candidates.append(header_value)
-    for value in candidates:
+            continue
+        if depth < 2 and lowered in nested_keys and isinstance(value, dict):
+            candidates.extend(_content_type_values(value, depth=depth + 1))
+    return candidates
+
+
+def _has_static_content_type(attributes: dict[str, object] | None) -> bool:
+    if not attributes:
+        return False
+    for value in _content_type_values(attributes):
         if not isinstance(value, str):
             continue
         content_type = value.split(";", 1)[0].strip().lower()
