@@ -157,6 +157,13 @@ def test_extractor_accepts_string_methods_and_params_attributes() -> None:
     assert endpoint.attributes["params"] == ["id", "q"]
 
 
+def test_extracted_warnings_are_capped() -> None:
+    obs = extract_observation(
+        _wrapped(description="d", entities=["bad"] * 80)
+    )
+    assert len(obs.warnings) == 50
+
+
 def test_extracted_follow_ups_are_deduplicated_and_capped() -> None:
     suggestions = ["", "  check ssh  ", "CHECK SSH"] + [f"next {i}" for i in range(40)]
     obs = extract_observation(
