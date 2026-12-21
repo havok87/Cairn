@@ -95,6 +95,21 @@ class CreateProjectRequest(BaseModel):
             raise ValueError("must not be empty")
         return text
 
+    @field_validator("hints")
+    @classmethod
+    def deduplicate_hints(cls, value: list[CreateHintInline] | None) -> list[CreateHintInline] | None:
+        if value is None:
+            return None
+        unique: list[CreateHintInline] = []
+        seen: set[tuple[str, str]] = set()
+        for hint in value:
+            key = (hint.content, hint.creator)
+            if key in seen:
+                continue
+            seen.add(key)
+            unique.append(hint)
+        return unique
+
 
 class CreateHintRequest(BaseModel):
     content: str

@@ -73,6 +73,28 @@ def test_project_workflow_create_conclude_complete_and_reopen(client: TestClient
     assert payload["intent"]["to"] == "f002"
 
 
+def test_create_project_deduplicates_inline_hints(client: TestClient) -> None:
+    response = client.post(
+        "/projects",
+        json={
+            "title": "dup hints",
+            "origin": "10.0.0.1",
+            "goal": "assess",
+            "hints": [
+                {"content": "check login", "creator": "human"},
+                {"content": " check login ", "creator": "human"},
+                {"content": "check login", "creator": "other"},
+            ],
+        },
+    )
+    assert response.status_code == 201, response.text
+    hints = response.json()["hints"]
+    assert [(h["content"], h["creator"]) for h in hints] == [
+        ("check login", "human"),
+        ("check login", "other"),
+    ]
+
+
 def test_stopping_project_releases_claims_and_reason_but_keeps_hints_writable(client: TestClient) -> None:
     project_id = _create_project(client)
     client.post(
