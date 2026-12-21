@@ -285,6 +285,25 @@ def test_processor_materializes_endpoint_module_relation(live_server) -> None:
     )
 
 
+def test_processor_limits_static_asset_coverage_to_content_discovery(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    raw = _wrapped(
+        description="found script",
+        entities=[
+            {
+                "type": "endpoint",
+                "name": "https://app.test/static/app.js",
+                "attributes": {"methods": ["GET"], "params": ["id"]},
+            }
+        ],
+    )
+    process_worker_output(client, pid, "w1", raw, intent_id="i001", fact_id="f001")
+    state = client.get_system_state(pid)
+    endpoint = next(e for e in state.entities if e.name == "https://app.test/static/app.js")
+    cells = [c for c in state.coverage if c.target_entity_id == endpoint.id]
+    assert [c.technique for c in cells] == ["web/content_discovery"]
+
+
 def test_observe_best_effort_logs_and_returns_none_on_failure(live_server, caplog) -> None:
     result = observe_best_effort(
         live_server.client, "proj_404", "w1", "text", intent_id=None, fact_id=None

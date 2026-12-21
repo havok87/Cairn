@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from cairn.dispatcher.controller.policy import in_scope, technique_allowed, technique_weight
 from cairn.dispatcher.controller.techniques import DISCOVERY_TECHNIQUES, TECHNIQUE_REGISTRY
-from cairn.dispatcher.observer.extractor import IPV4_RE, URL_RE, normalize_endpoint_url
+from cairn.dispatcher.observer.extractor import IPV4_RE, URL_RE, is_static_asset, normalize_endpoint_url
 from cairn.server.state_models import CoverageCell, EngagementPolicy, Entity
 
 HINT_BOOST = 1.5
@@ -22,10 +22,6 @@ CREDENTIAL_TECHNIQUES = frozenset({
     "vuln/known_cve",
     "auth/credential_reuse",
 })
-STATIC_ASSET_EXTENSIONS = (
-    ".js", ".mjs", ".css", ".map", ".png", ".jpg", ".jpeg", ".gif", ".svg",
-    ".ico", ".webp", ".woff", ".woff2", ".ttf", ".eot", ".mp4", ".pdf",
-)
 STATIC_ASSET_WEIGHT = 0.15
 UNVERIFIED_IDENTITY_WEIGHT = 0.25
 CIDR_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}/\d{1,2}\b")
@@ -112,7 +108,7 @@ def plan_probes(
             continue
         score = cell.priority * technique_weight(policy, cell.technique)
         score *= _hint_boost(hint_text, entity, cell.technique)
-        if _is_static_asset(entity.name) and not cell.technique.startswith("exploit/"):
+        if is_static_asset(entity.name) and not cell.technique.startswith("exploit/"):
             score *= STATIC_ASSET_WEIGHT
         if cell.identity_id != "anonymous":
             identity_entity = by_id.get(cell.identity_id)
@@ -157,11 +153,6 @@ def plan_probes(
         key=lambda c: (-c.priority, c.target.id, c.technique, c.identity_id, c.http_method, c.parameter)
     )
     return commands[:limit]
-
-
-def _is_static_asset(name: str) -> bool:
-    path = name.split("?", 1)[0].lower().rstrip("/")
-    return path.endswith(STATIC_ASSET_EXTENSIONS)
 
 
 def _hint_boost(hint_text: str, entity: Entity, technique: str) -> float:

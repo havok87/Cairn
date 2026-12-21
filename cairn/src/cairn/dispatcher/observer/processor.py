@@ -9,7 +9,7 @@ from cairn.dispatcher.controller.techniques import (
     coverage_seed,
     endpoint_surface_seed,
 )
-from cairn.dispatcher.observer.extractor import EntityKey, ExtractedObservation, extract_observation
+from cairn.dispatcher.observer.extractor import EntityKey, ExtractedObservation, extract_observation, is_static_asset
 from cairn.dispatcher.observer.innovator import Innovation, detect_innovations
 from cairn.dispatcher.protocol.client import CairnClient
 
@@ -110,28 +110,36 @@ def _apply(
             if entity_type == "endpoint":
                 methods = entity.attributes.get("methods") if isinstance(entity.attributes.get("methods"), list) else None
                 params = entity.attributes.get("params") if isinstance(entity.attributes.get("params"), list) else None
-                surface = endpoint_surface_seed(
-                    entity.id, methods=methods, params=params, identity_id="anonymous", confidence=confidence
-                )
-                covered_techs = {str(c["technique"]) for c in surface}
-                seed = [
-                    c for c in coverage_seed(entity.id, entity_type, confidence)
-                    if str(c["technique"]) not in covered_techs
-                ]
-                seed.extend(surface)
-                latest = client.get_system_state(project_id)
-                for other in latest.entities:
-                    if other.entity_type == "credential":
-                        seed.extend(
-                            authenticated_coverage_seed(
-                                entity.id, other.id, confidence, methods=methods, params=params
+                if is_static_asset(entity.name):
+                    # Static assets are not meaningful targets for injection/authz/credential
+                    # probes; only allow content discovery (e.g. links embedded in JS).
+                    seed = [
+                        c for c in coverage_seed(entity.id, entity_type, confidence)
+                        if str(c["technique"]) == "web/content_discovery"
+                    ]
+                else:
+                    surface = endpoint_surface_seed(
+                        entity.id, methods=methods, params=params, identity_id="anonymous", confidence=confidence
+                    )
+                    covered_techs = {str(c["technique"]) for c in surface}
+                    seed = [
+                        c for c in coverage_seed(entity.id, entity_type, confidence)
+                        if str(c["technique"]) not in covered_techs
+                    ]
+                    seed.extend(surface)
+                    latest = client.get_system_state(project_id)
+                    for other in latest.entities:
+                        if other.entity_type == "credential":
+                            seed.extend(
+                                authenticated_coverage_seed(
+                                    entity.id, other.id, confidence, methods=methods, params=params
+                                )
                             )
-                        )
             elif entity_type == "credential":
                 seed = coverage_seed(entity.id, entity_type, confidence)
                 latest = client.get_system_state(project_id)
                 for other in latest.entities:
-                    if other.entity_type == "endpoint":
+                    if other.entity_type == "endpoint" and not is_static_asset(other.name):
                         ep_methods = other.attributes.get("methods") if isinstance(other.attributes.get("methods"), list) else None
                         ep_params = other.attributes.get("params") if isinstance(other.attributes.get("params"), list) else None
                         seed.extend(
@@ -146,7 +154,7 @@ def _apply(
         elif entity_type == "endpoint":
             methods = entity.attributes.get("methods") if isinstance(entity.attributes.get("methods"), list) else None
             params = entity.attributes.get("params") if isinstance(entity.attributes.get("params"), list) else None
-            if methods or params:
+            if (methods or params) and not is_static_asset(entity.name):
                 latest = client.get_system_state(project_id)
                 seed = endpoint_surface_seed(
                     entity.id, methods=methods, params=params, identity_id="anonymous", confidence=entity.confidence

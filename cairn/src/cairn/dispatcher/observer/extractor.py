@@ -26,6 +26,17 @@ URL_RE = re.compile(r"\bhttps?://[^\s\"'<>)\]]+", re.IGNORECASE)
 
 EntityKey = tuple[str, str]
 
+STATIC_ASSET_EXTENSIONS = (
+    ".js", ".mjs", ".css", ".map", ".png", ".jpg", ".jpeg", ".gif", ".svg",
+    ".ico", ".webp", ".woff", ".woff2", ".ttf", ".eot", ".mp4", ".pdf",
+)
+
+
+def is_static_asset(name: str) -> bool:
+    """Whether an entity name points at a static asset rather than a dynamic endpoint."""
+    path = name.split("?", 1)[0].lower().rstrip("/")
+    return path.endswith(STATIC_ASSET_EXTENSIONS)
+
 
 def normalize_endpoint_url(url: str) -> str:
     """Normalize an endpoint URL by trimming trailing punctuation, query strings, and fragments."""
