@@ -297,6 +297,23 @@ def _entity_key(value: Any) -> EntityKey | None:
     return (entity_type, clean)
 
 
+def _parse_header_list(raw_headers: list[object]) -> dict[str, str]:
+    parsed_headers: dict[str, str] = {}
+    for header_item in raw_headers:
+        if not isinstance(header_item, str) or ":" not in header_item:
+            continue
+        header_name, header_value = header_item.split(":", 1)
+        header_name = header_name.strip()
+        if not header_name:
+            continue
+        lowered = header_name.lower()
+        for existing_name in list(parsed_headers):
+            if existing_name.strip().lower() == lowered:
+                parsed_headers.pop(existing_name)
+        parsed_headers[header_name] = header_value.strip()
+    return parsed_headers
+
+
 def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     key = _entity_key(item)
     if key is None:
@@ -316,20 +333,19 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     for header_field in ("headers", "response_headers"):
         raw_headers = attributes.get(header_field)
         if isinstance(raw_headers, list):
-            parsed_headers: dict[str, str] = {}
-            for header_item in raw_headers:
-                if not isinstance(header_item, str) or ":" not in header_item:
-                    continue
-                header_name, header_value = header_item.split(":", 1)
-                header_name = header_name.strip()
-                if not header_name:
-                    continue
-                for existing_name in list(parsed_headers):
-                    if existing_name.lower() == header_name.lower():
-                        parsed_headers.pop(existing_name)
-                parsed_headers[header_name] = header_value.strip()
+            parsed_headers = _parse_header_list(raw_headers)
             if parsed_headers:
                 attributes[header_field] = parsed_headers
+    response_map = attributes.get("response")
+    if isinstance(response_map, dict):
+        cleaned_response = dict(response_map)
+        for header_field in ("headers", "response_headers"):
+            raw_headers = cleaned_response.get(header_field)
+            if isinstance(raw_headers, list):
+                parsed_headers = _parse_header_list(raw_headers)
+                if parsed_headers:
+                    cleaned_response[header_field] = parsed_headers
+        attributes["response"] = cleaned_response
     for attr_key, attr_value in list(attributes.items()):
         if str(attr_key).lower() in ("content_type", "content-type", "mime_type", "mime-type") and isinstance(attr_value, str):
             stripped = attr_value.strip()

@@ -123,7 +123,7 @@ def test_extracted_duplicate_entities_merge_nested_response_headers() -> None:
                     "attributes": {
                         "response": {
                             "status": 304,
-                            "headers": {"content-type": "application/json"},
+                            "headers": ["content-type: application/json", "X-B: 2"],
                         }
                     },
                 },
@@ -134,7 +134,7 @@ def test_extracted_duplicate_entities_merge_nested_response_headers() -> None:
     [innovation] = [i for i in report.innovations if i.kind == "new_entity"]
     assert innovation.details["attributes"]["response"] == {
         "status": 304,
-        "headers": {"X-A": "1", "content-type": "application/json"},
+        "headers": {"X-A": "1", "content-type": "application/json", "X-B": "2"},
     }
 
 
