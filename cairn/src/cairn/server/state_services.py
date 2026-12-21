@@ -439,7 +439,9 @@ def get_system_state(conn: sqlite3.Connection, project_id: str) -> SystemState:
         "SELECT * FROM entities WHERE project_id = ? ORDER BY created_at, id", (project_id,)
     ).fetchall()
     relations = conn.execute(
-        "SELECT * FROM entity_relations WHERE project_id = ? ORDER BY created_at", (project_id,)
+        "SELECT * FROM entity_relations WHERE project_id = ?"
+        " ORDER BY created_at, from_entity_id, to_entity_id, relation_type",
+        (project_id,),
     ).fetchall()
     coverage = conn.execute(
         "SELECT * FROM coverage_cells WHERE project_id = ?"
