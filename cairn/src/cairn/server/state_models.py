@@ -330,6 +330,14 @@ class InventoryEndpoint(BaseModel):
     def trim_url(cls, value: Any) -> Any:
         return value.strip() if isinstance(value, str) else value
 
+    @field_validator("methods", "params", mode="before")
+    @classmethod
+    def split_surface_lists(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        parts = value.replace(";", ",").split(",") if ("," in value or ";" in value) else value.split()
+        return [part.strip() for part in parts if part.strip()]
+
     @field_validator("module", mode="before")
     @classmethod
     def clean_module(cls, value: Any) -> Any:

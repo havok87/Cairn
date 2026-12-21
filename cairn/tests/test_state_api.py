@@ -811,6 +811,26 @@ def test_inventory_rejects_blank_endpoint_url_and_credential_name(client: TestCl
     assert credential.status_code == 422
 
 
+def test_import_inventory_accepts_string_methods_and_params(client: TestClient, project_id: str) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                {
+                    "url": "https://app.test/api/list",
+                    "methods": "GET, POST",
+                    "params": "id q",
+                }
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    ep = next(e for e in state["entities"] if e["entity_type"] == "endpoint")
+    assert ep["attributes"]["methods"] == ["GET", "POST"]
+    assert ep["attributes"]["params"] == ["id", "q"]
+
+
 def test_import_inventory_limits_static_asset_coverage(client: TestClient, project_id: str) -> None:
     response = client.post(
         f"/projects/{project_id}/state/inventory",
