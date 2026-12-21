@@ -558,16 +558,18 @@ def update_coverage(
 
 def get_system_state(conn: sqlite3.Connection, project_id: str) -> SystemState:
     entities = conn.execute(
-        "SELECT * FROM entities WHERE project_id = ? ORDER BY created_at, id", (project_id,)
+        "SELECT * FROM entities WHERE project_id = ? ORDER BY created_at, length(id), id", (project_id,)
     ).fetchall()
     relations = conn.execute(
         "SELECT * FROM entity_relations WHERE project_id = ?"
-        " ORDER BY created_at, from_entity_id, to_entity_id, relation_type",
+        " ORDER BY created_at, length(from_entity_id), from_entity_id,"
+        " length(to_entity_id), to_entity_id, relation_type",
         (project_id,),
     ).fetchall()
     coverage = conn.execute(
         "SELECT * FROM coverage_cells WHERE project_id = ?"
-        " ORDER BY target_entity_id, technique, identity_id, http_method, parameter",
+        " ORDER BY length(target_entity_id), target_entity_id, technique, identity_id,"
+        " http_method, parameter",
         (project_id,),
     ).fetchall()
     return SystemState(
@@ -599,8 +601,8 @@ def get_coverage_summary(conn: sqlite3.Connection, project_id: str) -> CoverageS
 def get_coverage_gaps(conn: sqlite3.Connection, project_id: str, limit: int) -> list[CoverageCell]:
     rows = conn.execute(
         "SELECT * FROM coverage_cells WHERE project_id = ? AND status = 'untested'"
-        " ORDER BY priority DESC, updated_at, target_entity_id, technique, identity_id,"
-        " http_method, parameter LIMIT ?",
+        " ORDER BY priority DESC, updated_at, length(target_entity_id), target_entity_id,"
+        " technique, identity_id, http_method, parameter LIMIT ?",
         (project_id, limit),
     ).fetchall()
     return [_coverage_from_row(row) for row in rows]
@@ -847,7 +849,8 @@ def put_policy(
 
 def recent_observations(conn: sqlite3.Connection, project_id: str, limit: int) -> list[Observation]:
     rows = conn.execute(
-        "SELECT * FROM observations WHERE project_id = ? ORDER BY created_at DESC, id DESC LIMIT ?",
+        "SELECT * FROM observations WHERE project_id = ?"
+        " ORDER BY created_at DESC, length(id) DESC, id DESC LIMIT ?",
         (project_id, limit),
     ).fetchall()
     return [_observation_from_row(row) for row in rows]

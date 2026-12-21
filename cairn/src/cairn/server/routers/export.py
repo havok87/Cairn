@@ -29,11 +29,12 @@ def _load_project_data(conn, project_id: str):
         (project_id,),
     ).fetchall()
     hints = conn.execute(
-        "SELECT content, creator, created_at FROM hints WHERE project_id = ? ORDER BY created_at, id",
+        "SELECT content, creator, created_at FROM hints WHERE project_id = ?"
+        " ORDER BY created_at, length(id), id",
         (project_id,),
     ).fetchall()
     intents = conn.execute(
-        "SELECT * FROM intents WHERE project_id = ? ORDER BY created_at, id",
+        "SELECT * FROM intents WHERE project_id = ? ORDER BY created_at, length(id), id",
         (project_id,),
     ).fetchall()
 
