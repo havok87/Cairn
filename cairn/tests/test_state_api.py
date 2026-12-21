@@ -874,6 +874,26 @@ def test_import_inventory_uses_content_type_for_static_asset_limit(client: TestC
     assert techniques == {"web/content_discovery"}
 
 
+def test_import_inventory_accepts_header_list_for_static_detection(client: TestClient, project_id: str) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                {
+                    "url": "https://app.test/media/icon",
+                    "attributes": {"headers": ["Content-Type: image/png", "X-Test: 1"]},
+                }
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    ep = next(e for e in state["entities"] if e["entity_type"] == "endpoint")
+    assert ep["attributes"]["headers"] == {"Content-Type": "image/png", "X-Test": "1"}
+    techniques = {c["technique"] for c in state["coverage"] if c["target_entity_id"] == ep["id"]}
+    assert techniques == {"web/content_discovery"}
+
+
 def test_import_inventory_deduplicates_duplicate_endpoint_entries(client: TestClient, project_id: str) -> None:
     response = client.post(
         f"/projects/{project_id}/state/inventory",
