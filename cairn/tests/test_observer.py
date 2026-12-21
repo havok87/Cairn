@@ -6,6 +6,7 @@ from cairn.dispatcher.controller.techniques import applicable_techniques
 from cairn.dispatcher.observer.extractor import extract_observation
 from cairn.dispatcher.observer.innovator import detect_innovations
 from cairn.dispatcher.observer.processor import process_worker_output
+from cairn.dispatcher.output_parser import extract_json_object
 from cairn.dispatcher.tasks.common import observe_best_effort
 from cairn.server.state_models import CoverageCell, Entity, EntityRelation, SystemState
 
@@ -40,6 +41,17 @@ def _cell(entity_id: str, technique: str, status: str) -> CoverageCell:
 
 
 # --- extractor ---
+
+
+def test_output_parser_prefers_fenced_final_payload_over_prose_json() -> None:
+    text = (
+        "Example shape: {\"status\": \"example\"}\n"
+        "Final answer:\n```json\n{\"accepted\": true, \"data\": {\"description\": \"done\"}}\n```"
+    )
+    assert extract_json_object(text) == {
+        "accepted": True,
+        "data": {"description": "done"},
+    }
 
 
 def test_extractor_trims_module_and_credential_metadata() -> None:
