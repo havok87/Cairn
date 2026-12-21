@@ -8,6 +8,7 @@ from cairn.server.state_models import Entity, SystemState
 
 MAX_PROBE_HINTS = 25
 MAX_TARGET_RESULTS = 25
+MAX_RESULT_SUMMARY_CHARS = 400
 
 
 def load_prompt(group: str, name: str) -> str:
@@ -35,6 +36,12 @@ def format_hints(hints: list[dict[str, Any]]) -> str:
 
 def format_json_block(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, indent=2)
+
+
+def _truncate_text(value: str | None, limit: int = MAX_RESULT_SUMMARY_CHARS) -> str | None:
+    if value is None or len(value) <= limit:
+        return value
+    return value[: limit - 1].rstrip() + "\u2026"
 
 
 def normalize_hints(hints: list[str], *, limit: int = MAX_PROBE_HINTS) -> list[str]:
@@ -124,7 +131,7 @@ def probe_prompt_replacements(
             "http_method": c.http_method,
             "parameter": c.parameter,
             "status": c.status,
-            "details": c.result_summary,
+            "details": _truncate_text(c.result_summary),
         }
         for c in target_cells
     ]

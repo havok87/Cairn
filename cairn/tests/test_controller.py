@@ -500,6 +500,20 @@ def test_probe_prompt_caps_target_results_but_keeps_findings() -> None:
     ]
 
 
+def test_probe_prompt_truncates_long_result_summaries() -> None:
+    target = ENTITIES[0]
+    long_summary = "x" * 600
+    state = SystemState(
+        entities=ENTITIES,
+        relations=[],
+        coverage=[_cell("e001", "web/sqli", status="not_vulnerable").model_copy(update={"result_summary": long_summary})],
+    )
+    known = json.loads(probe_prompt_replacements(target, "web/xss", "do it", state)["known_state"])
+    details = known["results_on_target"][0]["details"]
+    assert len(details) == 400
+    assert details.endswith("…")
+
+
 # --- config ---
 
 
