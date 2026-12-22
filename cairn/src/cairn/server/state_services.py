@@ -488,9 +488,9 @@ def upsert_entity(
     incoming_attributes = _normalize_surface_attributes(body.attributes)
     for clear_key in clear_keys:
         incoming_attributes.pop(clear_key, None)
-    entity_name = body.name.strip()
-    if body.entity_type in ("endpoint", "domain", "host", "network", "service"):
-        entity_name = strip_markdown_wrappers(entity_name)
+    entity_name = strip_markdown_wrappers(body.name)
+    if not entity_name:
+        raise HTTPException(422, "entity name must not be blank")
     if body.entity_type == "domain":
         entity_name = entity_name.lower().rstrip(".")
         if not entity_name:

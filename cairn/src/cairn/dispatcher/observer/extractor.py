@@ -842,8 +842,9 @@ def _valid_absolute_endpoint_url(url: str) -> bool:
 
 
 def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
-    if entity_type in ("endpoint", "domain", "host", "network", "service"):
-        clean = strip_markdown_wrappers(clean)
+    clean = strip_markdown_wrappers(clean)
+    if not clean:
+        return None
     if entity_type == "endpoint":
         normalized_candidate = normalize_endpoint_url(clean)
         if not normalized_candidate or not _valid_absolute_endpoint_url(normalized_candidate):
