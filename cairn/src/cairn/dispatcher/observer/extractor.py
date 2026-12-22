@@ -821,7 +821,7 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
 def _entity_key(value: Any) -> EntityKey | None:
     if not isinstance(value, dict):
         return None
-    raw_type = value.get("type") or value.get("entity_type")
+    raw_type = value.get("type") or value.get("entity_type") or value.get("kind")
     entity_type = normalize_entity_type(raw_type) if isinstance(raw_type, str) else None
     name = value.get("name")
     if entity_type not in ENTITY_TYPES or not isinstance(name, str) or not name.strip():
@@ -879,12 +879,14 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     if key is None:
         observation.warnings.append(f"skipped malformed entity {item!r:.120}")
         return
-    attributes = item.get("attributes", {})
-    confidence = _normalize_confidence(item.get("confidence", 1.0))
+    attributes = item.get("attributes")
     if not isinstance(attributes, dict):
-        attributes = {}
-    else:
-        attributes = dict(attributes)
+        attributes = item.get("attrs")
+    attributes = dict(attributes) if isinstance(attributes, dict) else {}
+    raw_confidence = item.get("confidence")
+    if raw_confidence is None:
+        raw_confidence = item.get("score", 1.0)
+    confidence = _normalize_confidence(raw_confidence)
     for attr_key in list(attributes):
         canonical_key = canonical_attribute_key(attr_key)
         if canonical_key is not None and attr_key != canonical_key:
