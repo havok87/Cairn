@@ -2272,3 +2272,25 @@ def test_extractor_accepts_header_name_and_value_aliases() -> None:
         "Content-Type": "image/png",
         "X-Test": "1",
     }
+
+
+def test_validate_probe_payload_accepts_typed_entity_group_keys() -> None:
+    from cairn.dispatcher.contracts import validate_probe_payload
+
+    kind, description = validate_probe_payload(
+        {
+            "description": "found endpoints",
+            "endpoints": [{"url": "https://app.test/a"}],
+        }
+    )
+    assert kind == "fact"
+    assert description == "found endpoints"
+
+
+def test_output_parser_prefers_strong_typed_group_payload() -> None:
+    raw = (
+        '{"description":"chatter"}\n'
+        '{"description":"real","endpoints":[{"url":"https://app.test/a"}]}'
+    )
+    payload = extract_json_object(raw)
+    assert payload["description"] == "real"
