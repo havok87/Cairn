@@ -1865,6 +1865,8 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "formEl.action = '/dynamic-form';\n"
                                     "img.setAttribute('src', '/attr-image.png');\n"
                                     "anchor.setAttribute('href', '/attr-link');\n"
+                                    "img.srcset = '/img/a.png 1x, /img/b.png 2x';\n"
+                                    "img.setAttribute('srcset', '/img/c.png 2x');\n"
                                     "fetch(`/api/users/${userId}?limit=10`);\n"
                                     "axios.post('/api/create', { name: 'x', tags: [] });\n"
                                     "axios.patch('/api/item', { status: 'done' });\n"
@@ -1972,6 +1974,10 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     assert by_key[("endpoint", "https://app.test/attr-link")].attributes[
         "methods"
     ] == ["GET"]
+    for image_path in ("/img/a.png", "/img/b.png", "/img/c.png"):
+        assert by_key[("endpoint", f"https://app.test{image_path}")].attributes[
+            "methods"
+        ] == ["GET"]
     create = by_key[("endpoint", "https://app.test/api/create")]
     assert create.attributes["methods"] == ["POST"]
     assert create.attributes["params"] == ["name", "tags"]
