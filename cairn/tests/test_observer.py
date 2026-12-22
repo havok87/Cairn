@@ -5249,3 +5249,11 @@ def test_extractor_reads_html_surface_from_body_text_aliases() -> None:
     attrs = obs.entities[0].attributes
     assert attrs["methods"] == ["POST"]
     assert attrs["params"] == ["token"]
+
+
+def test_identifier_normalizers_unwrap_bracket_and_brace_wrappers() -> None:
+    from cairn.dispatcher.observer.extractor import normalize_relation_type
+
+    assert normalize_entity_type("[endpoint]") == "endpoint"
+    assert normalize_technique_id("{web/sqli}") == "web/sqli"
+    assert normalize_relation_type("[discovered from]") == "discovered_from"
