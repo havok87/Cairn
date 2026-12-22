@@ -3654,3 +3654,31 @@ def test_extractor_accepts_credential_type_name_key_and_secret_password_alias() 
     credential = obs.entities[0]
     assert credential.key == ("credential", "alice:secret")
     assert credential.attributes["password"] == " secret "
+
+
+def test_extractor_synthesizes_service_names_from_host_port_fields() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "service",
+                        "host": "`app.test`",
+                        "port": 443,
+                        "protocol": "**TCP**",
+                    },
+                    {
+                        "type": "service",
+                        "hostname": "10.0.0.80",
+                        "port": "8443/tcp",
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert [entity.key for entity in obs.entities] == [
+        ("service", "app.test:443/tcp"),
+        ("service", "10.0.0.80:8443/tcp"),
+    ]

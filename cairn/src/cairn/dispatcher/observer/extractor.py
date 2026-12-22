@@ -1392,6 +1392,33 @@ def _entity_key(value: Any) -> EntityKey | None:
             if isinstance(candidate_name, str) and candidate_name.strip():
                 name = candidate_name
                 break
+    if entity_type == "service":
+        raw_host = (
+            value.get("host")
+            or value.get("hostname")
+            or value.get("ip")
+            or value.get("address")
+        )
+        raw_port = (
+            value.get("port")
+            if value.get("port") is not None
+            else value.get("port_number", value.get("portNumber"))
+        )
+        if isinstance(raw_host, str) and raw_host.strip() and raw_port is not None:
+            clean_host = strip_markdown_wrappers(raw_host)
+            port_text = clean_surface_token(str(raw_port))
+            port_number = port_text.split("/", 1)[0]
+            if port_number.isdigit() and (
+                not isinstance(name, str)
+                or not name.strip()
+                or strip_markdown_wrappers(name).strip() == clean_host
+            ):
+                if "/" not in port_text:
+                    raw_proto = value.get("protocol") or value.get("proto") or ""
+                    clean_proto = clean_surface_token(str(raw_proto)).lower()
+                    if clean_proto:
+                        port_text = f"{port_text}/{clean_proto}"
+                name = f"{clean_host}:{port_text}"
     if (
         entity_type == "credential"
         and (not isinstance(name, str) or not name.strip())
