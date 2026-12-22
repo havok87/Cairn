@@ -1790,3 +1790,41 @@ def test_extractor_reads_refresh_and_redirect_attribute_targets() -> None:
     names = {entity.name for entity in obs.entities}
     assert "https://app.test/next" in names
     assert "https://app.test/other" in names
+
+
+def test_static_endpoint_becoming_dynamic_seeds_full_coverage(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    raw = _wrapped(
+        description="static",
+        entities=[
+            {
+                "type": "endpoint",
+                "name": "https://app.test/asset",
+                "attributes": {"content_type": "image/png"},
+            }
+        ],
+        techniques=[],
+    )
+    process_worker_output(client, pid, "w1", raw)
+    state = client.get_system_state(pid)
+    endpoint = next(e for e in state.entities if e.entity_type == "endpoint")
+    assert {c.technique for c in state.coverage} == {"web/content_discovery"}
+
+    dynamic_raw = _wrapped(
+        description="dynamic",
+        entities=[
+            {
+                "type": "endpoint",
+                "name": "https://app.test/asset",
+                "attributes": {"content_type": "text/html"},
+            }
+        ],
+        techniques=[],
+    )
+    process_worker_output(client, pid, "w1", dynamic_raw)
+    state = client.get_system_state(pid)
+    techniques = {
+        c.technique for c in state.coverage if c.target_entity_id == endpoint.id
+    }
+    assert "web/sqli" in techniques
+    assert "web/authz_bypass" in techniques

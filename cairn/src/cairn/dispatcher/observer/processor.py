@@ -182,7 +182,23 @@ def _apply(
         elif entity_type == "endpoint":
             methods = entity.attributes.get("methods") if isinstance(entity.attributes.get("methods"), list) else None
             params = entity.attributes.get("params") if isinstance(entity.attributes.get("params"), list) else None
-            if (methods or params) and not is_static_asset(entity.name, entity.attributes):
+            changed_attributes = innovation.details.get("attributes") or {}
+            content_metadata_changed = any(
+                str(key).lower()
+                in {
+                    "content_type",
+                    "content-type",
+                    "mime_type",
+                    "mime-type",
+                    "headers",
+                    "response_headers",
+                    "response",
+                }
+                for key in changed_attributes
+            )
+            if (
+                methods or params or content_metadata_changed
+            ) and not is_static_asset(entity.name, entity.attributes):
                 latest = client.get_system_state(project_id)
                 surface = endpoint_surface_seed(
                     entity.id, methods=methods, params=params, identity_id="anonymous", confidence=entity.confidence
