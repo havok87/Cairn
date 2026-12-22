@@ -4393,3 +4393,34 @@ def test_extractor_cleans_nested_wrappers_on_header_lookup_and_unknown_keys() ->
         and value == "`text/css`"
         for key, value in endpoint.attributes["headers"].items()
     )
+
+
+def test_extractor_cleans_nested_wrappers_on_module_role_and_username() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/meta-wrappers",
+                        "attributes": {"module": "**`catalog`**."},
+                    },
+                    {
+                        "type": "credential",
+                        "username": "**alice**.",
+                        "password": "p.",
+                        "role": "(admin).",
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = next(e for e in obs.entities if e.entity_type == "endpoint")
+    credential = next(e for e in obs.entities if e.entity_type == "credential")
+    assert endpoint.attributes["module"] == "catalog"
+    assert credential.attributes["username"] == "alice"
+    assert credential.attributes["role"] == "admin"
+    assert credential.attributes["password"] == "p."
+    assert credential.name == "alice:p."

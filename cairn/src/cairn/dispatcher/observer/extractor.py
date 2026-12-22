@@ -1601,7 +1601,7 @@ def _entity_key(value: Any) -> EntityKey | None:
     ):
         username = value.get("username") or value.get("user") or value.get("login")
         if isinstance(username, str) and username.strip():
-            clean_username = clean_surface_token(username)
+            clean_username = clean_edge_wrapped_token(username)
             password = (
                 value.get("password")
                 or value.get("pass")
@@ -1967,13 +1967,15 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             continue
         value = attributes.get(field)
         if isinstance(value, str):
-            clean_value = clean_surface_token(value)
-            if (
-                field == "module"
-                and clean_value
-                and not any(char.isalnum() for char in clean_value)
-            ):
-                attributes.pop(field, None)
+            raw_clean_value = clean_surface_token(value)
+            clean_value = clean_edge_wrapped_token(value)
+            if field == "module":
+                if not raw_clean_value:
+                    attributes[field] = ""
+                elif not any(char.isalnum() for char in clean_value):
+                    attributes.pop(field, None)
+                else:
+                    attributes[field] = clean_value
             else:
                 attributes[field] = clean_value
         elif value is not None:

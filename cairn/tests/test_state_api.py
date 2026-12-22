@@ -2812,3 +2812,32 @@ def test_create_relation_service_normalizes_punctuated_wrappers(
             "`discovered from`.",
         )
     assert relation.relation_type == "discovered_from"
+
+
+def test_state_cleans_nested_wrappers_on_module_role_and_username_attributes(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/state-meta-wrappers",
+        attributes={"module": "**`catalog`**."},
+    )["entity"]
+    assert endpoint["attributes"]["module"] == "catalog"
+    credential = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="wrapped:meta",
+        attributes={"username": "**alice**.", "role": "(admin)."},
+    )["entity"]
+    assert credential["attributes"]["username"] == "alice"
+    assert credential["attributes"]["role"] == "admin"
+
+
+def test_policy_allowed_categories_clean_nested_wrappers() -> None:
+    from cairn.server.state_models import EngagementPolicy
+
+    policy = EngagementPolicy(allowed_categories=["(**web**)./", " auth "])
+    assert policy.allowed_categories == ["web", "auth"]

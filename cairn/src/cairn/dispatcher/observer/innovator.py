@@ -9,6 +9,7 @@ from cairn.dispatcher.observer.extractor import (
     ExtractedObservation,
     RelationObservation,
     TechniqueResult,
+    clean_edge_wrapped_token,
     clean_surface_token,
     endpoint_canonical_key,
     strip_markdown_wrappers,
@@ -138,7 +139,7 @@ def detect_innovations(
         _register("name_folded", clean_name.casefold(), entity.id)
         username = entity.attributes.get("username")
         if isinstance(username, str):
-            clean_username = clean_surface_token(username).strip()
+            clean_username = clean_edge_wrapped_token(username).strip()
             if clean_username:
                 _register("username", clean_username, entity.id)
                 _register("username_folded", clean_username.casefold(), entity.id)

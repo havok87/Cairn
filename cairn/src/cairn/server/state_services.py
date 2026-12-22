@@ -396,7 +396,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             continue
         value = normalized[field]
         if isinstance(value, str):
-            value = clean_surface_token(value)
+            value = clean_edge_wrapped_token(value)
             if value and (
                 field != "module" or any(char.isalnum() for char in value)
             ):
