@@ -186,6 +186,9 @@ FLAT_ENTITY_HEADER_NAMES = frozenset({
     "content-location",
     "link",
     "refresh",
+    "redirect",
+    "redirect-url",
+    "redirect-location",
     "access-control-allow-methods",
 })
 ATTRIBUTE_KEY_ALIASES = {

@@ -3534,3 +3534,24 @@ def test_extractor_promotes_flat_standard_header_fields_into_headers() -> None:
     }
     assert endpoint.attributes["methods"] == ["GET", "PATCH"]
     assert ("endpoint", "https://app.test/flat-next") in [e.key for e in obs.entities]
+
+
+def test_extractor_promotes_flat_redirect_header_alias_fields() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/redirect-source",
+                        "redirectUrl": "“`/redirect-target`”",
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    source = next(e for e in obs.entities if e.name == "https://app.test/redirect-source")
+    assert source.attributes["headers"] == {"redirectUrl": "“`/redirect-target`”"}
+    assert ("endpoint", "https://app.test/redirect-target") in [e.key for e in obs.entities]
