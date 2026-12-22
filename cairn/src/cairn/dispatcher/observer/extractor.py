@@ -308,12 +308,16 @@ def _has_static_content_type(attributes: dict[str, object] | None) -> bool:
     return False
 
 
+def _header_lookup_name(value: object) -> str:
+    return camel_to_snake(str(value).strip()).replace("_", "-")
+
+
 def _allow_header_methods(headers: object) -> set[str]:
     methods: set[str] = set()
     if not isinstance(headers, dict):
         return methods
     for name, value in headers.items():
-        if str(name).strip().lower().replace("_", "-") not in (
+        if _header_lookup_name(name) not in (
             "allow",
             "access-control-allow-methods",
         ):
@@ -336,7 +340,7 @@ def methods_from_allow_headers(attributes: dict[str, object]) -> list[str]:
         if not isinstance(mapping, dict) or depth > 2:
             return
         for raw_name, raw_value in mapping.items():
-            normalized_name = str(raw_name).strip().lower().replace("_", "-")
+            normalized_name = _header_lookup_name(raw_name)
             if normalized_name in ("allow", "access-control-allow-methods"):
                 methods.update(_allow_header_methods({normalized_name: raw_value}))
         for field in ("headers", "response_headers"):
@@ -352,10 +356,10 @@ def _header_field_values(
 ) -> list[str]:
     if depth > 2:
         return []
-    normalized_names = {name.strip().lower().replace("_", "-") for name in names}
+    normalized_names = {_header_lookup_name(name) for name in names}
     values: list[str] = []
     for raw_name, raw_value in attributes.items():
-        if str(raw_name).strip().lower().replace("_", "-") not in normalized_names:
+        if _header_lookup_name(raw_name) not in normalized_names:
             continue
         if isinstance(raw_value, str):
             values.append(raw_value)
@@ -365,7 +369,7 @@ def _header_field_values(
         headers = attributes.get(field)
         if isinstance(headers, dict):
             for raw_name, raw_value in headers.items():
-                if str(raw_name).strip().lower().replace("_", "-") not in normalized_names:
+                if _header_lookup_name(raw_name) not in normalized_names:
                     continue
                 if isinstance(raw_value, str):
                     values.append(raw_value)
@@ -376,7 +380,7 @@ def _header_field_values(
                 if not isinstance(item, str) or ":" not in item:
                     continue
                 raw_name, raw_value = item.split(":", 1)
-                if raw_name.strip().lower().replace("_", "-") in normalized_names:
+                if _header_lookup_name(raw_name) in normalized_names:
                     values.append(raw_value.strip())
     response = attributes.get("response")
     if isinstance(response, dict):
