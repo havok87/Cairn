@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import json
 import re
 from typing import Any
@@ -175,7 +176,7 @@ def escape_invalid_json_control_chars(text: str) -> str:
 
 
 def load_json_tolerant(text: str) -> Any:
-    """Parse JSON, retrying after comma and control-character sanitization."""
+    """Parse JSON, retrying after comma/control-character sanitization and Python literals."""
     try:
         return json.loads(text)
     except json.JSONDecodeError as exc:
@@ -191,7 +192,35 @@ def load_json_tolerant(text: str) -> Any:
                 return json.loads(escaped)
             except json.JSONDecodeError:
                 pass
+        if len(sanitized) <= 2_000_000:
+            try:
+                return ast.literal_eval(sanitized)
+            except (SyntaxError, ValueError, TypeError, MemoryError, RecursionError):
+                pass
         raise exc
+
+
+def _classify_parsed_object(
+    parsed: dict[str, Any],
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None]:
+    keys = set(parsed)
+    compact_value = (
+        parsed.get("technique")
+        or parsed.get("technique_id")
+        or parsed.get("techniqueId")
+    )
+    has_compact_technique = isinstance(compact_value, (str, dict)) and (
+        bool(keys & COMPACT_TECHNIQUE_SIGNAL_KEYS)
+        or (
+            isinstance(compact_value, dict)
+            and bool(set(compact_value) & COMPACT_TECHNIQUE_SIGNAL_KEYS)
+        )
+    )
+    if keys & STRONG_CONTRACT_HINT_KEYS or has_compact_technique:
+        return parsed, None, parsed
+    if keys & WEAK_CONTRACT_HINT_KEYS:
+        return None, parsed, parsed
+    return None, None, parsed
 
 
 def _scan_json_segment(
@@ -210,27 +239,26 @@ def _scan_json_segment(
             continue
         if not isinstance(parsed, dict):
             continue
-        keys = set(parsed)
+        strong, weak, fallback = _classify_parsed_object(parsed)
         if segment_fallback is None:
-            segment_fallback = parsed
-        compact_value = (
-            parsed.get("technique")
-            or parsed.get("technique_id")
-            or parsed.get("techniqueId")
-        )
-        has_compact_technique = isinstance(compact_value, (str, dict)) and (
-            bool(keys & COMPACT_TECHNIQUE_SIGNAL_KEYS)
-            or (
-                isinstance(compact_value, dict)
-                and bool(set(compact_value) & COMPACT_TECHNIQUE_SIGNAL_KEYS)
-            )
-        )
-        if keys & STRONG_CONTRACT_HINT_KEYS or has_compact_technique:
+            segment_fallback = fallback
+        if strong is not None:
             skip_until = start + end
-            segment_strong = parsed
-        elif keys & WEAK_CONTRACT_HINT_KEYS and segment_weak is None:
-            segment_weak = parsed
+            segment_strong = strong
+        elif weak is not None and segment_weak is None:
+            segment_weak = weak
     return segment_strong, segment_weak, segment_fallback
+
+
+def _scan_python_literal_object(segment: str) -> dict[str, Any] | None:
+    text = segment.strip()
+    if not text.startswith("{") or not text.endswith("}") or len(text) > 2_000_000:
+        return None
+    try:
+        parsed = ast.literal_eval(text)
+    except (SyntaxError, ValueError, TypeError, MemoryError, RecursionError):
+        return None
+    return parsed if isinstance(parsed, dict) else None
 
 
 def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
@@ -296,6 +324,15 @@ def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
                 weak_candidate = segment_weak
             if segment_fallback is not None and fallback_candidate is None:
                 fallback_candidate = segment_fallback
+            python_object = _scan_python_literal_object(variant)
+            if python_object is not None:
+                strong, weak, fallback = _classify_parsed_object(python_object)
+                if strong is not None:
+                    return strong
+                if weak is not None and weak_candidate is None:
+                    weak_candidate = weak
+                if fallback is not None and fallback_candidate is None:
+                    fallback_candidate = fallback
 
     if weak_candidate is not None:
         return weak_candidate

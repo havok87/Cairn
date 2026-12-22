@@ -2550,6 +2550,20 @@ def test_extractor_accepts_target_object_name_without_id() -> None:
     assert vulnerability.details["technique"] == "web/sqli"
 
 
+def test_output_parser_accepts_python_literal_dict_objects() -> None:
+    payload = extract_json_object(
+        "{'description': 'python literal', 'techniques': [], 'entities': ["
+        "{'type': 'endpoint', 'name': 'https://app.test/py'}]}"
+    )
+    assert payload["description"] == "python literal"
+    obs = extract_observation(
+        "{'description': 'python literal', 'techniques': [], 'entities': ["
+        "{'type': 'endpoint', 'name': 'https://app.test/py'}]}"
+    )
+    assert obs.description == "python literal"
+    assert ("endpoint", "https://app.test/py") in {e.key for e in obs.entities}
+
+
 def test_output_parser_strips_utf8_bom() -> None:
     payload = extract_json_object(
         '\ufeff```json\n{"description":"bom","techniques":[]}\n```'
