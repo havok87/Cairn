@@ -355,6 +355,11 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
         value = clean.lower().rstrip(".")
         if not value or ":" in value:
             return None
+        if any(ch.isspace() or ch in "[]/\\" for ch in value):
+            return None
+        candidate = value[2:] if value.startswith("*.") else value
+        if not candidate or candidate == "*" or any(not label for label in candidate.split(".")):
+            return None
         try:
             return value.encode("idna").decode("ascii")
         except (UnicodeError, ValueError):
@@ -371,6 +376,10 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
             return str(ipaddress.ip_address(value))
         except ValueError:
             if ":" in value:
+                return None
+            if any(ch.isspace() or ch in "[]/\\" for ch in value):
+                return None
+            if any(not label for label in value.split(".")):
                 return None
             try:
                 return value.encode("idna").decode("ascii")

@@ -283,6 +283,11 @@ def upsert_entity(
             raise HTTPException(422, "domain name must not be blank")
         if ":" in entity_name:
             raise HTTPException(422, "domain name must not contain a colon")
+        if any(ch.isspace() or ch in "[]/\\" for ch in entity_name):
+            raise HTTPException(422, "domain name contains invalid characters")
+        candidate = entity_name[2:] if entity_name.startswith("*.") else entity_name
+        if not candidate or candidate == "*" or any(not label for label in candidate.split(".")):
+            raise HTTPException(422, "domain name has invalid labels")
         try:
             entity_name = entity_name.encode("idna").decode("ascii")
         except (UnicodeError, ValueError):
@@ -303,6 +308,10 @@ def upsert_entity(
         except ValueError:
             if ":" in entity_name:
                 raise HTTPException(422, "host name is not a valid IPv6 address")
+            if any(ch.isspace() or ch in "[]/\\" for ch in entity_name):
+                raise HTTPException(422, "host name contains invalid characters")
+            if any(not label for label in entity_name.split(".")):
+                raise HTTPException(422, "host name has invalid labels")
             try:
                 entity_name = entity_name.encode("idna").decode("ascii")
             except (UnicodeError, ValueError):
