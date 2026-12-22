@@ -254,11 +254,11 @@ def _merge_surface_attribute_values(
         if canonical_key == "verified":
             valid_existing = isinstance(existing, (bool, str)) and (
                 not isinstance(existing, str)
-                or bool(clean_surface_token(existing).strip())
+                or bool(clean_edge_wrapped_token(existing).strip())
             )
         else:
             valid_existing = isinstance(existing, str) and bool(
-                clean_surface_token(existing).strip()
+                clean_edge_wrapped_token(existing).strip()
             )
         return existing if valid_existing else incoming
     if canonical_key == "response":
@@ -549,7 +549,7 @@ def upsert_entity(
                 group = field
             is_blank = raw_value is None or (
                 isinstance(raw_value, str)
-                and not clean_surface_token(raw_value).strip()
+                and not clean_edge_wrapped_token(raw_value).strip()
             )
             clearable_blank[group] = clearable_blank.get(group, True) and is_blank
     clear_keys: set[str] = set()

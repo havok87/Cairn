@@ -2963,3 +2963,25 @@ def test_state_accepts_additional_method_param_and_role_attribute_aliases(
         attributes={"privileges": "(staff)."},
     )["entity"]
     assert credential["attributes"]["role"] == "staff"
+
+
+def test_state_clear_markers_tolerate_nested_wrappers_and_punctuation(
+    client: TestClient, project_id: str
+) -> None:
+    first = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/clear-marker",
+        attributes={"module": "catalog", "role": "admin"},
+    )["entity"]
+    assert first["attributes"]["module"] == "catalog"
+    cleared = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/clear-marker",
+        attributes={"module": "**.**", "role": "(...)."},
+    )["entity"]
+    assert "module" not in cleared["attributes"]
+    assert "role" not in cleared["attributes"]
