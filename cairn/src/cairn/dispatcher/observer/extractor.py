@@ -775,8 +775,18 @@ def normalize_parameter_name(value: str) -> str:
         and "[" not in cleaned[1:-1]
         and "]" not in cleaned[1:-1]
     ):
-        inner = cleaned[1:-1].strip()
+        return cleaned[1:-1].strip()
+    if (
+        len(cleaned) >= 2
+        and cleaned.startswith("{")
+        and cleaned.endswith("}")
+        and "{" not in cleaned[1:-1]
+        and "}" not in cleaned[1:-1]
+    ):
+        inner = cleaned[1:-1].split(":", 1)[0].strip()
         return inner
+    if re.fullmatch(r":[A-Za-z_][A-Za-z0-9_-]*", cleaned):
+        return cleaned[1:]
     return cleaned
 
 
