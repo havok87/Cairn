@@ -1858,6 +1858,8 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "injected.src = '/dynamic.js';\n"
                                     "link.href = '/dynamic.css';\n"
                                     "formEl.action = '/dynamic-form';\n"
+                                    "img.setAttribute('src', '/attr-image.png');\n"
+                                    "anchor.setAttribute('href', '/attr-link');\n"
                                     "fetch(`/api/users/${userId}?limit=10`);\n"
                                     "axios.post('/api/create', {});\n"
                                     "axios.get('/api/list', { params: { page: 2, sort: 'asc' } });\n"
@@ -1949,6 +1951,12 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
         "methods"
     ] == ["GET"]
     assert ("endpoint", "https://app.test/dynamic-form") in by_key
+    assert by_key[("endpoint", "https://app.test/attr-image.png")].attributes[
+        "methods"
+    ] == ["GET"]
+    assert by_key[("endpoint", "https://app.test/attr-link")].attributes[
+        "methods"
+    ] == ["GET"]
     assert by_key[("endpoint", "https://app.test/api/create")].attributes[
         "methods"
     ] == ["POST"]
