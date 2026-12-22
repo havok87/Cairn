@@ -33,6 +33,8 @@ WEAK_CONTRACT_HINT_KEYS = frozenset({"data", "description"})
 def extract_json_object(text: str) -> dict[str, Any]:
     decoder = json.JSONDecoder()
     seen: set[str] = set()
+    weak_candidate: dict[str, Any] | None = None
+    fallback_candidate: dict[str, Any] | None = None
 
     for candidate in _candidate_segments(text):
         segment = candidate.strip()
@@ -40,16 +42,9 @@ def extract_json_object(text: str) -> dict[str, Any]:
             continue
         seen.add(segment)
 
-        try:
-            parsed = json.loads(segment)
-        except json.JSONDecodeError:
-            pass
-        else:
-            if isinstance(parsed, dict):
-                return parsed
-
-        first_dict: dict[str, Any] | None = None
-        first_weak_contract: dict[str, Any] | None = None
+        segment_strong: dict[str, Any] | None = None
+        segment_weak: dict[str, Any] | None = None
+        segment_fallback: dict[str, Any] | None = None
         skip_until = 0
         for start in _object_start_positions(segment):
             if start < skip_until:
@@ -63,22 +58,33 @@ def extract_json_object(text: str) -> dict[str, Any]:
             skip_until = start + end
             keys = set(parsed)
             if keys & STRONG_CONTRACT_HINT_KEYS:
-                return parsed
-            if keys & WEAK_CONTRACT_HINT_KEYS and first_weak_contract is None:
-                first_weak_contract = parsed
-            if first_dict is None:
-                first_dict = parsed
-        if first_weak_contract is not None:
-            return first_weak_contract
-        if first_dict is not None:
-            return first_dict
+                segment_strong = parsed
+            elif keys & WEAK_CONTRACT_HINT_KEYS and segment_weak is None:
+                segment_weak = parsed
+            if segment_fallback is None:
+                segment_fallback = parsed
+        if segment_strong is not None:
+            return segment_strong
+        if segment_weak is not None and weak_candidate is None:
+            weak_candidate = segment_weak
+        if segment_fallback is not None and fallback_candidate is None:
+            fallback_candidate = segment_fallback
 
+    if weak_candidate is not None:
+        return weak_candidate
+    if fallback_candidate is not None:
+        return fallback_candidate
     raise ValueError("no JSON object found in output")
 
 
 def _candidate_segments(text: str) -> list[str]:
-    segments = [match.group(2).strip() for match in FENCED_BLOCK_RE.finditer(text)]
-    segments.reverse()
+    matches = list(FENCED_BLOCK_RE.finditer(text))
+    segments: list[str] = []
+    if matches:
+        suffix = text[matches[-1].end() :].strip()
+        if suffix:
+            segments.append(suffix)
+    segments.extend(match.group(2).strip() for match in reversed(matches))
     segments.append(text.strip())
     return segments
 
