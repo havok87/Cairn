@@ -1528,3 +1528,30 @@ def test_hint_matches_entity_id_with_word_boundaries() -> None:
         gaps, ENTITIES, EngagementPolicy(), ["focus on e0010"], set(), 9
     )
     assert commands[0].target.id == "e002"
+
+
+def test_hint_path_and_service_matching_tolerates_sentence_period() -> None:
+    gaps = [_cell("e001", "web/sqli", 0.5), _cell("e002", "recon/port_scan", 0.6)]
+    commands = plan_probes(
+        gaps,
+        ENTITIES,
+        EngagementPolicy(),
+        ["focus on /login."],
+        set(),
+        9,
+    )
+    assert commands[0].target.id == "e001"
+    service = _entity("e001", "service", "10.0.0.5:8080/tcp")
+    host = _entity("e002", "host", "10.0.0.6")
+    commands = plan_probes(
+        [
+            _cell("e001", "recon/service_version", 0.5),
+            _cell("e002", "recon/port_scan", 0.6),
+        ],
+        [service, host],
+        EngagementPolicy(),
+        ["check 10.0.0.5:8080."],
+        set(),
+        9,
+    )
+    assert commands[0].target.id == "e001"

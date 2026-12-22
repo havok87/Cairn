@@ -324,7 +324,10 @@ def _entity_mentioned_in_hint(hint_text: str, entity: Entity) -> bool:
     if entity.entity_type == "service":
         hostport = name.split("/", 1)[0].strip()
         if hostport:
-            alias = rf"(?<![A-Za-z0-9_.:-]){re.escape(hostport)}(?![A-Za-z0-9_.:-])"
+            alias = (
+                rf"(?<![A-Za-z0-9_.:-]){re.escape(hostport)}"
+                r"(?!(?:[A-Za-z0-9_-]|\.[A-Za-z0-9_-]|:))"
+            )
             if re.search(alias, hint_text) is not None:
                 return True
     if entity.entity_type == "credential":
@@ -341,7 +344,10 @@ def _entity_mentioned_in_hint(hint_text: str, entity: Entity) -> bool:
     canonical_path = path.rstrip("/") or "/"
     if canonical_path == "/":
         return False
-    alias = rf"(?<![A-Za-z0-9_.%-]){re.escape(canonical_path)}/?(?![A-Za-z0-9_.-])"
+    alias = (
+        rf"(?<![A-Za-z0-9_.%-]){re.escape(canonical_path)}/?"
+        r"(?!(?:[A-Za-z0-9_-]|\.[A-Za-z0-9_-]))"
+    )
     return re.search(alias, hint_text) is not None
 
 
