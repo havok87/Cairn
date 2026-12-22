@@ -3496,3 +3496,24 @@ def test_upsert_entity_accepts_certainty_and_score_confidence_aliases(
     )["entity"]
     assert certainty["confidence"] == pytest.approx(0.85)
     assert score["confidence"] == pytest.approx(0.6)
+
+
+def test_upsert_entity_accepts_common_field_aliases(client: TestClient, project_id: str) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/entities",
+        json={
+            "type": "endpoint",
+            "value": "https://app.test/alias-fields",
+            "metadata": {"methods": ["get"], "params": ["id"]},
+            "certainty": "high",
+            "sourceFactId": "f001",
+        },
+    )
+    assert response.status_code == 200, response.text
+    entity = response.json()["entity"]
+    assert entity["entity_type"] == "endpoint"
+    assert entity["name"] == "https://app.test/alias-fields"
+    assert entity["attributes"]["methods"] == ["GET"]
+    assert entity["attributes"]["params"] == ["id"]
+    assert entity["confidence"] == pytest.approx(1.0)
+    assert entity["source_fact_id"] == "f001"

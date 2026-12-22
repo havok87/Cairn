@@ -253,16 +253,29 @@ class Dashboard(BaseModel):
 
 
 class UpsertEntityRequest(BaseModel):
-    entity_type: EntityType
-    name: str = Field(min_length=1)
-    attributes: dict[str, Any] = Field(default_factory=dict)
+    entity_type: EntityType = Field(
+        validation_alias=AliasChoices("entity_type", "entityType", "type", "kind")
+    )
+    name: str = Field(
+        min_length=1,
+        validation_alias=AliasChoices("name", "value", "entity_name", "entityName"),
+    )
+    attributes: dict[str, Any] = Field(
+        default_factory=dict,
+        validation_alias=AliasChoices(
+            "attributes", "attrs", "metadata", "meta", "properties", "props"
+        ),
+    )
     confidence: float = Field(
         default=1.0,
         ge=0.0,
         le=1.0,
         validation_alias=AliasChoices("confidence", "certainty", "score"),
     )
-    source_fact_id: str | None = None
+    source_fact_id: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("source_fact_id", "sourceFactId"),
+    )
 
     @field_validator("name", mode="before")
     @classmethod
