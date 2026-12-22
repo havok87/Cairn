@@ -2592,6 +2592,47 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                         [request_line.group(1).upper()],
                     )
                 )
+            for js_config_match in re.finditer(
+                r"""(?is)\b(?:axios|request|xhr)\.?\s*\(\s*\{([^{}]{0,3000})\}""",
+                body_text,
+            ):
+                config_body = js_config_match.group(1)
+                url_match = re.search(
+                    r"(?i)\burl\s*:\s*['\"`]([^'\"`\s]+)['\"`]",
+                    config_body,
+                )
+                if url_match is None:
+                    continue
+                raw_config_url = strip_url_wrappers(url_match.group(1))
+                lowered_config_url = raw_config_url.lower()
+                if (
+                    not raw_config_url
+                    or lowered_config_url.startswith(
+                        ("#", "data:", "javascript:", "mailto:", "tel:", "about:", "blob:")
+                    )
+                    or not raw_config_url.startswith(("./", "../", "/", "//"))
+                    and not lowered_config_url.startswith(("http://", "https://"))
+                ):
+                    continue
+                config_methods: list[str] = []
+                config_method_match = re.search(
+                    r"(?i)\bmethod\s*:\s*['\"]([A-Za-z]+)['\"]",
+                    config_body,
+                )
+                if config_method_match is not None:
+                    normalized_config_method = normalize_http_method(
+                        config_method_match.group(1)
+                    )
+                    if normalized_config_method:
+                        config_methods = [normalized_config_method]
+                resolved_config_url = urljoin(entity.name, raw_config_url)
+                candidate_urls.append(
+                    (
+                        raw_config_url,
+                        normalize_endpoint_url(resolved_config_url),
+                        config_methods,
+                    )
+                )
             for markdown_match in re.finditer(
                 r"\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+['\"][^'\"]*['\"])?\s*\)",
                 body_text,
