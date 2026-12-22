@@ -5152,3 +5152,49 @@ def test_extractor_extracts_form_methods_and_parameters_from_html_bodies() -> No
     attrs = obs.entities[0].attributes
     assert attrs["methods"] == ["GET", "POST"]
     assert attrs["params"] == ["password", "q", "username"]
+
+
+def test_extractor_discovers_endpoints_and_form_details_from_html_bodies() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/page",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "<a href='/next?page=2'>Next</a>"
+                                    "<a href='https://other.test/ext'>External</a>"
+                                    "<form method='post' action='/login'>"
+                                    "<input name='user'><input name='_method' value='PATCH'>"
+                                    "</form>"
+                                    "<script src='/app.js'></script>"
+                                )
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert ("endpoint", "https://app.test/next") in by_key
+    assert by_key[("endpoint", "https://app.test/next")].attributes["params"] == [
+        "page"
+    ]
+    assert ("endpoint", "https://app.test/login") in by_key
+    assert ("endpoint", "https://app.test/app.js") in by_key
+    assert ("endpoint", "https://other.test/ext") not in by_key
+    login = by_key[("endpoint", "https://app.test/login")]
+    assert login.attributes["methods"] == ["PATCH", "POST"]
+    assert login.attributes["params"] == ["user"]
+    assert any(
+        rel.source == ("endpoint", "https://app.test/login")
+        and rel.target == ("endpoint", "https://app.test/page")
+        and rel.relation_type == "discovered_from"
+        for rel in obs.relations
+    )

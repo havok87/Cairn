@@ -757,21 +757,26 @@ def _params_from_request_value(value: object) -> set[str]:
     return params
 
 
-def extract_html_surface(attributes: dict[str, object]) -> tuple[list[str], list[str]]:
-    """Extract form methods and input parameter names from HTML response bodies."""
-    html_keys = {
-        "body",
-        "html",
-        "content",
-        "text",
-        "responsebody",
-        "responsetext",
-        "responsedata",
-        "rawbody",
-        "page",
-        "markup",
-        "document",
-    }
+HTML_MARKUP_KEYS = frozenset({
+    "body",
+    "html",
+    "content",
+    "text",
+    "responsebody",
+    "responsetext",
+    "responsedata",
+    "rawbody",
+    "page",
+    "markup",
+    "document",
+})
+HTML_ATTR_PATTERN = re.compile(
+    r"""(?:^|\s)([A-Za-z_:][-A-Za-z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+))""",
+    re.IGNORECASE,
+)
+
+
+def _html_markup_values(attributes: dict[str, object]) -> list[str]:
     markup_values: list[str] = []
 
     def collect(mapping: object, depth: int) -> None:
@@ -788,7 +793,7 @@ def extract_html_surface(attributes: dict[str, object]) -> tuple[list[str], list
             ):
                 collect(raw_value, depth + 1)
                 continue
-            if normalized_key not in html_keys:
+            if normalized_key not in HTML_MARKUP_KEYS:
                 continue
             if isinstance(raw_value, str):
                 markup_values.append(raw_value)
@@ -798,48 +803,104 @@ def extract_html_surface(attributes: dict[str, object]) -> tuple[list[str], list
                 )
 
     collect(attributes, 0)
+    return markup_values
+
+
+def _parse_html_attributes(attribute_text: str) -> dict[str, str]:
+    parsed: dict[str, str] = {}
+    for match in HTML_ATTR_PATTERN.finditer(attribute_text):
+        value = next(
+            (group for group in match.groups()[1:] if group is not None),
+            "",
+        )
+        parsed[match.group(1).lower()] = html.unescape(value)
+    return parsed
+
+
+def extract_html_surface(attributes: dict[str, object]) -> tuple[list[str], list[str]]:
+    """Extract form methods and input parameter names from HTML response bodies."""
     methods: set[str] = set()
     params: set[str] = set()
-    attr_pattern = re.compile(
-        r"""(?:^|\s)(method|name)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+))""",
-        re.IGNORECASE,
-    )
     tag_pattern = re.compile(
         r"<\s*(form|input|select|textarea)\b([^>]*)>", re.IGNORECASE
     )
-    for raw_markup in markup_values:
-        markup = html.unescape(raw_markup)
+    for raw_markup in _html_markup_values(attributes):
+        markup = raw_markup
         if "<" not in markup:
             continue
         for tag_match in tag_pattern.finditer(markup):
             tag_name = tag_match.group(1).lower()
-            tag_attributes = tag_match.group(2)
+            tag_attributes = _parse_html_attributes(tag_match.group(2))
             if tag_name == "form":
-                method_found = False
-                for attr_match in attr_pattern.finditer(tag_attributes):
-                    if attr_match.group(1).lower() != "method":
-                        continue
-                    raw_method = next(
-                        (group for group in attr_match.groups()[1:] if group is not None),
-                        "",
-                    )
+                raw_method = tag_attributes.get("method", "")
+                if raw_method.strip():
                     methods.update(_method_tokens(raw_method))
-                    method_found = True
-                if not method_found:
+                else:
                     methods.add("GET")
             else:
-                for attr_match in attr_pattern.finditer(tag_attributes):
-                    if attr_match.group(1).lower() != "name":
-                        continue
-                    raw_param = next(
-                        (group for group in attr_match.groups()[1:] if group is not None),
-                        "",
-                    )
-                    clean_param = normalize_parameter_name(raw_param)
-                    if clean_param:
-                        params.add(clean_param)
+                raw_name = tag_attributes.get("name", "")
+                lowered_name = raw_name.strip().lower()
+                if lowered_name in ("_method", "x-http-method-override"):
+                    raw_value = tag_attributes.get("value", "")
+                    if raw_value.strip():
+                        methods.update(_method_tokens(raw_value))
+                    continue
+                clean_param = normalize_parameter_name(raw_name)
+                if clean_param:
+                    params.add(clean_param)
     return sorted(methods), sorted(params)
 
+
+def extract_html_links(
+    attributes: dict[str, object],
+) -> list[tuple[str, list[str], list[str]]]:
+    """Extract form actions and navigational links from HTML markup values."""
+    links: list[tuple[str, list[str], list[str]]] = []
+    form_pattern = re.compile(r"<form\b([^>]*)>(.*?)</form>", re.IGNORECASE | re.DOTALL)
+    input_pattern = re.compile(
+        r"<\s*(input|select|textarea)\b([^>]*)>", re.IGNORECASE
+    )
+    link_tag_pattern = re.compile(
+        r"<\s*(a|link|script|iframe)\b([^>]*)>", re.IGNORECASE
+    )
+    for raw_markup in _html_markup_values(attributes):
+        if "<" not in raw_markup:
+            continue
+        seen_forms: set[tuple[str, tuple[str, ...], tuple[str, ...]]] = set()
+        for form_match in form_pattern.finditer(raw_markup):
+            form_attrs = _parse_html_attributes(form_match.group(1))
+            action = form_attrs.get("action", "").strip()
+            if not action:
+                continue
+            raw_method = form_attrs.get("method", "")
+            methods = _method_tokens(raw_method) if raw_method.strip() else {"GET"}
+            params: set[str] = set()
+            for input_match in input_pattern.finditer(form_match.group(2)):
+                input_attrs = _parse_html_attributes(input_match.group(2))
+                raw_name = input_attrs.get("name", "")
+                if raw_name.strip().lower() in ("_method", "x-http-method-override"):
+                    raw_value = input_attrs.get("value", "")
+                    if raw_value.strip():
+                        methods = set(methods)
+                        methods.update(_method_tokens(raw_value))
+                    continue
+                clean_param = normalize_parameter_name(raw_name)
+                if clean_param:
+                    params.add(clean_param)
+            entry = (action, tuple(sorted(methods)), tuple(sorted(params)))
+            if entry not in seen_forms:
+                seen_forms.add(entry)
+                links.append((action, list(entry[1]), list(entry[2])))
+        seen_links: set[str] = set()
+        for tag_match in link_tag_pattern.finditer(raw_markup):
+            tag_name = tag_match.group(1).lower()
+            tag_attrs = _parse_html_attributes(tag_match.group(2))
+            key = "src" if tag_name in ("script", "iframe") else "href"
+            target = tag_attrs.get(key, "").strip()
+            if target and target not in seen_links:
+                seen_links.add(target)
+                links.append((target, [], []))
+    return links
 
 def params_from_template_metadata(attributes: dict[str, object]) -> list[str]:
     """Extract path parameter names from endpoint route/template metadata fields."""
@@ -1110,6 +1171,129 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
                         observation.relations.append(relation)
                 continue
             attrs = {"params": params} if params else {}
+            discovered = EntityObservation(
+                "endpoint",
+                name,
+                attrs,
+                max(entity.confidence, TEXT_FALLBACK_CONFIDENCE),
+            )
+            endpoints_by_key[key] = discovered
+            extra.append(discovered)
+            if discovered.key != entity.key:
+                relation = RelationObservation(
+                    discovered.key, entity.key, "discovered_from"
+                )
+                relation_key = (relation.source, relation.target, relation.relation_type)
+                if relation_key not in seen_relations:
+                    seen_relations.add(relation_key)
+                    observation.relations.append(relation)
+    observation.entities.extend(extra)
+
+
+def _add_html_discovered_endpoints(observation: ExtractedObservation) -> None:
+    """Resolve form actions and links in HTML bodies into endpoint observations."""
+    endpoints_by_key = {
+        (entity.entity_type, endpoint_canonical_key(entity.name)): entity
+        for entity in observation.entities
+        if entity.entity_type == "endpoint"
+    }
+    seen_relations = {
+        (relation.source, relation.target, relation.relation_type)
+        for relation in observation.relations
+    }
+    extra: list[EntityObservation] = []
+    skipped_prefixes = (
+        "#",
+        "javascript:",
+        "mailto:",
+        "data:",
+        "tel:",
+        "about:",
+        "blob:",
+    )
+    for entity in list(observation.entities):
+        if entity.entity_type != "endpoint":
+            continue
+        parent_url = entity.name
+        if not parent_url.lower().startswith(("http://", "https://", "/")):
+            continue
+        try:
+            parent_host = (urlsplit(parent_url).hostname or "").lower()
+        except ValueError:
+            parent_host = ""
+        for raw_url, methods, params in extract_html_links(entity.attributes):
+            cleaned = strip_url_wrappers(raw_url)
+            lowered = cleaned.lower()
+            if not cleaned or any(ch.isspace() for ch in cleaned):
+                continue
+            if lowered.startswith(skipped_prefixes):
+                continue
+            if lowered.startswith(("http://", "https://", "/")) or cleaned.startswith("//"):
+                resolved = urljoin(parent_url, cleaned) if cleaned.startswith("/") else cleaned
+                if cleaned.startswith("//"):
+                    resolved = urljoin(parent_url, cleaned)
+            else:
+                resolved = urljoin(parent_url, cleaned)
+            if not resolved.lower().startswith(("http://", "https://", "/")):
+                continue
+            if parent_host and resolved.lower().startswith(("http://", "https://")):
+                try:
+                    resolved_host = (urlsplit(resolved).hostname or "").lower()
+                except ValueError:
+                    continue
+                if resolved_host and resolved_host != parent_host:
+                    continue
+            name = _canonical_entity_name("endpoint", resolved)
+            if name is None:
+                continue
+            if len(extra) >= 50:
+                break
+            url_params = extract_url_params(resolved)
+            if url_params:
+                params = sorted(set(params) | set(url_params))
+            key = ("endpoint", endpoint_canonical_key(name))
+            known_endpoint = endpoints_by_key.get(key)
+            if known_endpoint is not None:
+                if methods:
+                    existing_methods = known_endpoint.attributes.get("methods")
+                    merged_methods = set(methods)
+                    if isinstance(existing_methods, list):
+                        merged_methods.update(
+                            normalize_http_method(item)
+                            for item in existing_methods
+                            if isinstance(item, str) and item.strip()
+                        )
+                    known_endpoint.attributes["methods"] = sorted(merged_methods)
+                if params:
+                    existing_params = known_endpoint.attributes.get("params")
+                    merged_params = set(params)
+                    if isinstance(existing_params, list):
+                        merged_params.update(
+                            normalize_parameter_name(str(item))
+                            for item in existing_params
+                            if isinstance(item, str) and item.strip()
+                        )
+                    known_endpoint.attributes["params"] = sorted(
+                        param for param in merged_params if param
+                    )
+                if known_endpoint.key != entity.key:
+                    relation = RelationObservation(
+                        known_endpoint.key, entity.key, "discovered_from"
+                    )
+                    relation_key = (
+                        relation.source,
+                        relation.target,
+                        relation.relation_type,
+                    )
+                    if relation_key not in seen_relations:
+                        seen_relations.add(relation_key)
+                        observation.relations.append(relation)
+                continue
+            attrs: dict[str, object] = {}
+            if methods:
+                attrs["methods"] = sorted(set(methods))
+            if params:
+                attrs["params"] = sorted(set(params))
             discovered = EntityObservation(
                 "endpoint",
                 name,
@@ -1541,6 +1725,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
             _add_text_entity(observation, seen_text_keys, "endpoint", url, attrs)
         _add_text_hosts(observation, seen_text_keys, description)
     _add_header_discovered_endpoints(observation)
+    _add_html_discovered_endpoints(observation)
     _add_header_credentials(observation)
     _add_url_credentials(observation)
     for relation_key in ("relations", "relationships", "edges"):
