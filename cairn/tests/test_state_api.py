@@ -2373,7 +2373,7 @@ def test_state_and_inventory_accept_json_stringified_attributes(
         project_id,
         entity_type="endpoint",
         name="https://app.test/string-attrs",
-        attributes=json.dumps({"methods": ["get"], "params": ["id"]}),
+        attributes="\ufeff" + json.dumps({"methods": ["get"], "params": ["id"]}),
     )["entity"]
     assert endpoint["attributes"]["methods"] == ["GET"]
     assert endpoint["attributes"]["params"] == ["id"]

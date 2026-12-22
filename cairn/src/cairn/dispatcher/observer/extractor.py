@@ -298,9 +298,9 @@ def coerce_json_mapping(value: object) -> dict[str, Any] | None:
     """Return a dictionary value or decode a JSON object string, else None."""
     if isinstance(value, dict):
         return value
-    if isinstance(value, str) and value.strip().startswith("{"):
+    if isinstance(value, str) and value.lstrip("\ufeff").strip().startswith("{"):
         try:
-            parsed = json.loads(value)
+            parsed = json.loads(value.lstrip("\ufeff").strip())
         except json.JSONDecodeError:
             return None
         return parsed if isinstance(parsed, dict) else None
