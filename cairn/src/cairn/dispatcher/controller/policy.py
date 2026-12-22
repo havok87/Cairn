@@ -41,6 +41,10 @@ def in_scope(policy: EngagementPolicy, entity_name: str) -> bool:
         canonical_pattern = pattern.rstrip("/") or pattern
         if fnmatchcase(canonical_name, canonical_pattern):
             return True
+        if canonical_pattern.endswith("/*") and fnmatchcase(
+            canonical_name + "/", canonical_pattern
+        ):
+            return True
     return False
 
 
