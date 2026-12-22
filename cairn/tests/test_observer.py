@@ -1946,7 +1946,11 @@ def test_extractor_adds_graphql_introspection_argument_params() -> None:
                                 ],
                             }
                         ],
-                    }
+                    },
+                    {
+                        "name": "UserFilter",
+                        "inputFields": [{"name": "filter"}],
+                    },
                 ],
             }
         }
@@ -1969,7 +1973,7 @@ def test_extractor_adds_graphql_introspection_argument_params() -> None:
         )
     )
     endpoint = next(e for e in obs.entities if e.key == ("endpoint", "https://app.test/graphql"))
-    assert endpoint.attributes["params"] == ["id", "includePosts"]
+    assert endpoint.attributes["params"] == ["filter", "id", "includePosts"]
 
 
 def test_extractor_discovers_same_host_endpoints_from_csp_headers() -> None:

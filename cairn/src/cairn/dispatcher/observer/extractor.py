@@ -2729,18 +2729,27 @@ def _add_graphql_introspection_params(observation: ExtractedObservation) -> None
                 if not isinstance(type_entry, dict):
                     continue
                 fields = type_entry.get("fields")
-                if not isinstance(fields, list):
-                    continue
-                for field_entry in fields[:200]:
-                    if not isinstance(field_entry, dict):
-                        continue
-                    args = field_entry.get("args")
-                    if not isinstance(args, list):
-                        continue
-                    for arg_entry in args[:100]:
-                        if not isinstance(arg_entry, dict):
+                if isinstance(fields, list):
+                    for field_entry in fields[:200]:
+                        if not isinstance(field_entry, dict):
                             continue
-                        raw_name = arg_entry.get("name")
+                        args = field_entry.get("args")
+                        if not isinstance(args, list):
+                            continue
+                        for arg_entry in args[:100]:
+                            if not isinstance(arg_entry, dict):
+                                continue
+                            raw_name = arg_entry.get("name")
+                            if isinstance(raw_name, str):
+                                clean_param = normalize_parameter_name(raw_name)
+                                if clean_param:
+                                    schema_params.add(clean_param)
+                input_fields = type_entry.get("inputFields")
+                if isinstance(input_fields, list):
+                    for input_field in input_fields[:200]:
+                        if not isinstance(input_field, dict):
+                            continue
+                        raw_name = input_field.get("name")
                         if isinstance(raw_name, str):
                             clean_param = normalize_parameter_name(raw_name)
                             if clean_param:
