@@ -56,6 +56,8 @@ COMPACT_TECHNIQUE_SIGNAL_KEYS = frozenset({
     "vulnerable",
     "is_vulnerable",
     "isVulnerable",
+    "exploited",
+    "confirmed",
 })
 
 

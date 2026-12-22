@@ -1906,7 +1906,13 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         if decoded_result is not None:
             raw_result_value = decoded_result
     if raw_result_value is None:
-        for flag_key in ("vulnerable", "is_vulnerable", "isVulnerable"):
+        for flag_key in (
+            "vulnerable",
+            "is_vulnerable",
+            "isVulnerable",
+            "exploited",
+            "confirmed",
+        ):
             vulnerable_flag = _coerce_bool_flag(item.get(flag_key))
             if vulnerable_flag is not None:
                 raw_result_value = (
@@ -1915,7 +1921,13 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
                 break
     if isinstance(raw_result_value, dict):
         nested_flag: bool | None = None
-        for flag_key in ("vulnerable", "is_vulnerable", "isVulnerable"):
+        for flag_key in (
+            "vulnerable",
+            "is_vulnerable",
+            "isVulnerable",
+            "exploited",
+            "confirmed",
+        ):
             nested_flag = _coerce_bool_flag(raw_result_value.get(flag_key))
             if nested_flag is not None:
                 break

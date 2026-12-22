@@ -3688,3 +3688,29 @@ def test_extractor_synthesizes_service_names_from_host_port_fields() -> None:
         ("service", "10.0.0.80:8443/tcp"),
         ("service", "[2001:db8::1]:443/tcp"),
     ]
+
+
+def test_compact_and_nested_technique_flags_accept_exploited_and_confirmed() -> None:
+    from cairn.dispatcher.contracts import validate_probe_payload
+
+    compact = {
+        "description": "exploited compact",
+        "technique": "web/sqli",
+        "exploited": True,
+    }
+    assert validate_probe_payload(compact)[0] == "fact"
+    assert extract_observation(json.dumps(compact)).techniques[0].result == "vulnerable"
+    nested = extract_observation(
+        json.dumps(
+            {
+                "description": "confirmed nested",
+                "techniques_applied": [
+                    {
+                        "technique": "web/xss",
+                        "result": {"confirmed": "**yes**"},
+                    }
+                ],
+            }
+        )
+    )
+    assert nested.techniques[0].result == "vulnerable"
