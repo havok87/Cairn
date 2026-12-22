@@ -344,6 +344,8 @@ def _valid_origin_endpoint_url(url: str) -> bool:
             not label
             or not label.isascii()
             or len(label) > 63
+            or label.startswith("-")
+            or label.endswith("-")
             or any(not (ch.isalnum() or ch in "-_") for ch in label)
             for label in labels
         ):

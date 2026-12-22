@@ -202,6 +202,8 @@ def _valid_dns_labels(value: str) -> bool:
         label
         and label.isascii()
         and len(label) <= 63
+        and not label.startswith("-")
+        and not label.endswith("-")
         and all(ch.isalnum() or ch in "-_" for ch in label)
         for label in value.split(".")
     )
