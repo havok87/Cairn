@@ -673,6 +673,31 @@ def test_upsert_entity_merges_nested_response_headers(client: TestClient, projec
     assert response["headers"] == {"X-A": "1", "content-type": "application/json"}
 
 
+def test_upsert_entity_merges_case_variant_surface_attribute_keys(
+    client: TestClient, project_id: str
+) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/merged-keys",
+        attributes={
+            "Methods": "GET",
+            "methods": ["POST"],
+            "Params": "id",
+            "params": ["role"],
+            "Headers": {"X-A": "1"},
+            "headers": {"Content-Type": "text/plain"},
+        },
+    )["entity"]
+    assert entity["attributes"]["methods"] == ["GET", "POST"]
+    assert entity["attributes"]["params"] == ["id", "role"]
+    assert entity["attributes"]["headers"] == {
+        "X-A": "1",
+        "Content-Type": "text/plain",
+    }
+
+
 def test_upsert_entity_normalizes_case_variant_response_map(client: TestClient, project_id: str) -> None:
     entity = _entity(
         client,

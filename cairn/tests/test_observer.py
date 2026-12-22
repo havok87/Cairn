@@ -158,6 +158,32 @@ def test_extractor_omits_empty_normalized_methods_and_params() -> None:
     assert obs.entities[0].attributes == {"module": "api"}
 
 
+def test_extractor_merges_case_variant_attribute_keys() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/merged-keys",
+                    "attributes": {
+                        "Methods": "GET",
+                        "methods": ["POST"],
+                        "Params": "id",
+                        "params": ["role"],
+                        "Headers": {"X-A": "1"},
+                        "headers": {"Content-Type": "text/plain"},
+                    },
+                }
+            ],
+        )
+    )
+    attrs = obs.entities[0].attributes
+    assert attrs["methods"] == ["GET", "POST"]
+    assert attrs["params"] == ["id", "role"]
+    assert attrs["headers"] == {"X-A": "1", "Content-Type": "text/plain"}
+
+
 def test_extracted_duplicate_entities_merge_response_headers() -> None:
     obs = extract_observation(
         _wrapped(

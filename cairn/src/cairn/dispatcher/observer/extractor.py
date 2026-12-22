@@ -62,6 +62,76 @@ def canonical_attribute_key(raw_key: object) -> str | None:
     compact = "".join(char for char in lowered if char.isalnum())
     return ATTRIBUTE_KEY_ALIASES.get(compact)
 
+
+def _surface_list_items(value: object) -> list[str]:
+    if isinstance(value, str):
+        parts = value.replace(";", ",").split(",") if ("," in value or ";" in value) else value.split()
+        return [part.strip() for part in parts if part.strip()]
+    if isinstance(value, list):
+        return [item.strip() for item in value if isinstance(item, str) and item.strip()]
+    return []
+
+
+def _coerce_header_map(value: object) -> dict[str, object] | None:
+    if isinstance(value, dict):
+        return _normalize_header_mapping(value)
+    if isinstance(value, list):
+        return _parse_header_list(value)
+    return None
+
+
+def _merge_surface_attribute_values(
+    canonical_key: str, existing: Any, incoming: Any
+) -> Any:
+    if canonical_key in ("methods", "params"):
+        return [*_surface_list_items(existing), *_surface_list_items(incoming)]
+    if canonical_key in ("headers", "response_headers"):
+        existing_map = _coerce_header_map(existing)
+        incoming_map = _coerce_header_map(incoming)
+        if existing_map is not None and incoming_map is not None:
+            existing_value = existing_map or {}
+            incoming_value = incoming_map
+            merged = dict(existing_value)
+            for header_name, header_value in incoming_value.items():
+                clean_name = str(header_name).strip()
+                if not clean_name:
+                    continue
+                clean_value = header_value.strip() if isinstance(header_value, str) else header_value
+                lowered = clean_name.lower()
+                for existing_name in list(merged):
+                    if str(existing_name).strip().lower() == lowered:
+                        merged.pop(existing_name)
+                merged[clean_name] = clean_value
+            return merged
+        return existing
+    if canonical_key == "response" and isinstance(existing, dict) and isinstance(incoming, dict):
+        merged_response = dict(existing)
+        for subkey, subvalue in incoming.items():
+            if subkey in ("headers", "response_headers"):
+                existing_map = _coerce_header_map(merged_response.get(subkey)) or {}
+                incoming_map = _coerce_header_map(subvalue)
+                if incoming_map is not None:
+                    merged_headers = dict(existing_map)
+                    for header_name, header_value in incoming_map.items():
+                        clean_name = str(header_name).strip()
+                        if not clean_name:
+                            continue
+                        clean_value = (
+                            header_value.strip() if isinstance(header_value, str) else header_value
+                        )
+                        lowered = clean_name.lower()
+                        for existing_name in list(merged_headers):
+                            if str(existing_name).strip().lower() == lowered:
+                                merged_headers.pop(existing_name)
+                        merged_headers[clean_name] = clean_value
+                    merged_response[subkey] = merged_headers
+                else:
+                    merged_response[subkey] = subvalue
+            else:
+                merged_response[subkey] = subvalue
+        return merged_response
+    return existing
+
 STATIC_CONTENT_TYPE_PREFIXES = (
     "image/", "audio/", "video/", "font/", "text/css", "application/javascript",
     "text/javascript", "application/x-javascript", "text/ecmascript",
@@ -526,7 +596,12 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
         canonical_key = canonical_attribute_key(attr_key)
         if canonical_key is not None and attr_key != canonical_key:
             value = attributes.pop(attr_key)
-            attributes.setdefault(canonical_key, value)
+            if canonical_key in attributes:
+                attributes[canonical_key] = _merge_surface_attribute_values(
+                    canonical_key, attributes[canonical_key], value
+                )
+            else:
+                attributes[canonical_key] = value
     for header_field in ("headers", "response_headers"):
         raw_headers = attributes.get(header_field)
         parsed_headers: dict[str, object] | None = None

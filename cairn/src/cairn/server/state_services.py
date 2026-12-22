@@ -132,6 +132,42 @@ def canonical_attribute_key(raw_key: object) -> str | None:
     return ATTRIBUTE_KEY_ALIASES.get(compact)
 
 
+def _surface_list_items(value: object) -> list[str]:
+    if isinstance(value, str):
+        parts = value.replace(";", ",").split(",") if ("," in value or ";" in value) else value.split()
+        return [part.strip() for part in parts if part.strip()]
+    if isinstance(value, list):
+        return [item.strip() for item in value if isinstance(item, str) and item.strip()]
+    return []
+
+
+def _merge_surface_attribute_values(
+    canonical_key: str, existing: Any, incoming: Any
+) -> Any:
+    if canonical_key in ("methods", "params"):
+        return [*_surface_list_items(existing), *_surface_list_items(incoming)]
+    if canonical_key in ("headers", "response_headers"):
+        existing_map = _coerce_header_map(existing)
+        incoming_map = _coerce_header_map(incoming)
+        if existing_map is not None and incoming_map is not None:
+            return _merge_header_map(existing_map, incoming_map)
+        return existing
+    if canonical_key == "response" and isinstance(existing, dict) and isinstance(incoming, dict):
+        merged_response = dict(existing)
+        for subkey, subvalue in incoming.items():
+            if subkey in ("headers", "response_headers"):
+                existing_map = _coerce_header_map(merged_response.get(subkey)) or {}
+                incoming_map = _coerce_header_map(subvalue)
+                if incoming_map is not None:
+                    merged_response[subkey] = _merge_header_map(existing_map, incoming_map)
+                else:
+                    merged_response[subkey] = subvalue
+            else:
+                merged_response[subkey] = subvalue
+        return merged_response
+    return existing
+
+
 def _valid_dns_labels(value: str) -> bool:
     return all(
         label
@@ -147,7 +183,12 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
         canonical_key = canonical_attribute_key(attr_key)
         if canonical_key is not None and attr_key != canonical_key:
             value = normalized.pop(attr_key)
-            normalized.setdefault(canonical_key, value)
+            if canonical_key in normalized:
+                normalized[canonical_key] = _merge_surface_attribute_values(
+                    canonical_key, normalized[canonical_key], value
+                )
+            else:
+                normalized[canonical_key] = value
     for field in ("methods", "params"):
         raw_value = normalized.get(field)
         if isinstance(raw_value, str):
