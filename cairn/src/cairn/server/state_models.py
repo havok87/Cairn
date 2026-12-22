@@ -229,7 +229,7 @@ class SeedCoverageItem(BaseModel):
     @field_validator("target_entity_id", mode="before")
     @classmethod
     def strip_target_entity_id(cls, value: Any) -> Any:
-        return value.strip() if isinstance(value, str) else value
+        return strip_markdown_wrappers(value) if isinstance(value, str) else value
 
     @field_validator("technique", mode="before")
     @classmethod
@@ -272,7 +272,7 @@ class CreateRelationRequest(BaseModel):
     @field_validator("from_entity_id", "to_entity_id", mode="before")
     @classmethod
     def trim_entity_ids(cls, value: Any) -> Any:
-        return value.strip() if isinstance(value, str) else value
+        return strip_markdown_wrappers(value) if isinstance(value, str) else value
 
     @field_validator("relation_type", mode="before")
     @classmethod
