@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ipaddress
+import math
 import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -646,13 +647,23 @@ def _normalize_header_mapping(raw_headers: dict[object, object]) -> dict[str, ob
     return parsed_headers
 
 
+def _normalize_confidence(value: object) -> float:
+    try:
+        confidence = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return 1.0
+    if not math.isfinite(confidence):
+        return 1.0
+    return max(0.0, min(1.0, confidence))
+
+
 def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     key = _entity_key(item)
     if key is None:
         observation.warnings.append(f"skipped malformed entity {item!r:.120}")
         return
     attributes = item.get("attributes", {})
-    confidence = item.get("confidence", 1.0)
+    confidence = _normalize_confidence(item.get("confidence", 1.0))
     if not isinstance(attributes, dict):
         attributes = {}
     else:
