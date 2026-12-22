@@ -422,7 +422,8 @@ def canonical_attribute_key(raw_key: object) -> str | None:
     return ATTRIBUTE_KEY_ALIASES.get(compact)
 
 
-def _surface_list_items(value: object) -> list[str]:
+def surface_list_items(value: object) -> list[str]:
+    """Normalize string/list surface tokens, including descriptor mappings with names."""
     if isinstance(value, str):
         stripped_value = value.lstrip("\ufeff").strip()
         if stripped_value.startswith("["):
@@ -431,25 +432,39 @@ def _surface_list_items(value: object) -> list[str]:
             except json.JSONDecodeError:
                 parsed_list = None
             if isinstance(parsed_list, list):
-                return [
-                    clean_item
-                    for item in parsed_list
-                    if isinstance(item, str)
-                    and (clean_item := clean_surface_token(item))
-                ]
+                return surface_list_items(parsed_list)
         return [
             clean_part
             for part in re.split(r"[,;\s&|]+", value)
             if (clean_part := clean_surface_token(part))
         ]
     if isinstance(value, list):
-        return [
-            clean_item
-            for item in value
-            if isinstance(item, str) and item.strip()
-            and (clean_item := clean_surface_token(item))
-        ]
+        cleaned_items: list[str] = []
+        for item in value:
+            if isinstance(item, str) and item.strip():
+                clean_item = clean_surface_token(item)
+                if clean_item:
+                    cleaned_items.append(clean_item)
+            elif isinstance(item, dict):
+                candidate = next(
+                    (
+                        item.get(key)
+                        for key in ("name", "key", "param", "parameter", "method", "verb", "value")
+                        if isinstance(item.get(key), str) and item.get(key, "").strip()
+                    ),
+                    None,
+                )
+                if isinstance(candidate, str):
+                    clean_item = clean_surface_token(candidate)
+                    if clean_item:
+                        cleaned_items.append(clean_item)
+            elif isinstance(item, list):
+                cleaned_items.extend(surface_list_items(item))
+        return cleaned_items
     return []
+
+
+_surface_list_items = surface_list_items
 
 
 def coerce_json_mapping(value: object) -> dict[str, Any] | None:
@@ -848,6 +863,20 @@ def _params_from_request_value(value: object) -> set[str]:
         return params
     if isinstance(value, list):
         for item in value:
+            if isinstance(item, dict):
+                candidate_name = next(
+                    (
+                        item.get(key)
+                        for key in ("name", "key", "param", "parameter")
+                        if isinstance(item.get(key), str) and item.get(key, "").strip()
+                    ),
+                    None,
+                )
+                if isinstance(candidate_name, str):
+                    cleaned = normalize_parameter_name(candidate_name)
+                    if cleaned:
+                        params.add(cleaned)
+                    continue
             params.update(_params_from_request_value(item))
     return params
 
@@ -2844,9 +2873,9 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             if field not in attributes:
                 continue
             raw_value = attributes.get(field)
-            if isinstance(raw_value, str):
-                attributes[field] = _surface_list_items(raw_value)
-            elif not isinstance(raw_value, list):
+            if isinstance(raw_value, (str, list)):
+                attributes[field] = surface_list_items(raw_value)
+            else:
                 attributes.pop(field, None)
         raw_entity_name = _raw_entity_name(item)
         if isinstance(raw_entity_name, str):

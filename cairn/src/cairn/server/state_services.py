@@ -36,6 +36,7 @@ from cairn.dispatcher.observer.extractor import (
     normalize_relation_type,
     params_from_request_metadata,
     params_from_template_metadata,
+    surface_list_items,
     normalize_secret_value,
     normalize_technique_id,
     strip_markdown_wrappers,
@@ -210,41 +211,11 @@ def _coerce_header_map(value: Any) -> dict[str, Any] | None:
     return None
 
 
-def _surface_list_items(value: object) -> list[str]:
-    if isinstance(value, str):
-        stripped_value = value.lstrip("\ufeff").strip()
-        if stripped_value.startswith("["):
-            try:
-                parsed_list = load_json_tolerant(stripped_value)
-            except json.JSONDecodeError:
-                parsed_list = None
-            if isinstance(parsed_list, list):
-                return [
-                    clean_item
-                    for item in parsed_list
-                    if isinstance(item, str)
-                    and (clean_item := clean_surface_token(item))
-                ]
-        return [
-            clean_part
-            for part in re.split(r"[,;\s&|]+", value)
-            if (clean_part := clean_surface_token(part))
-        ]
-    if isinstance(value, list):
-        return [
-            clean_item
-            for item in value
-            if isinstance(item, str) and item.strip()
-            and (clean_item := clean_surface_token(item))
-        ]
-    return []
-
-
 def _merge_surface_attribute_values(
     canonical_key: str, existing: Any, incoming: Any
 ) -> Any:
     if canonical_key in ("methods", "params"):
-        return [*_surface_list_items(existing), *_surface_list_items(incoming)]
+        return [*surface_list_items(existing), *surface_list_items(incoming)]
     if canonical_key in ("headers", "response_headers"):
         existing_map = _coerce_header_map(existing)
         incoming_map = _coerce_header_map(incoming)
@@ -318,9 +289,9 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
         if field not in normalized:
             continue
         raw_value = normalized.get(field)
-        if isinstance(raw_value, str):
-            normalized[field] = _surface_list_items(raw_value)
-        elif not isinstance(raw_value, list):
+        if isinstance(raw_value, (str, list)):
+            normalized[field] = surface_list_items(raw_value)
+        else:
             normalized.pop(field, None)
     if isinstance(normalized.get("methods"), list):
         clean_methods = sorted(

@@ -3408,3 +3408,40 @@ def test_state_seed_and_relation_entity_ids_trim_edge_punctuation(
     assert relation.status_code == 201, relation.text
     assert relation.json()["from_entity_id"] == source
     assert relation.json()["to_entity_id"] == target
+
+
+def test_state_accepts_descriptor_mappings_for_methods_and_parameters(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/descriptor-lists-state",
+        attributes={
+            "methods": [{"method": "PATCH"}],
+            "params": [{"name": "id", "in": "query"}],
+            "request": {"query": [{"name": "page", "in": "query"}]},
+        },
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["PATCH"]
+    assert endpoint["attributes"]["params"] == ["id", "page"]
+    inventory = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                {
+                    "url": "https://app.test/descriptor-inventory",
+                    "methods": '[{"method": "DELETE"}]',
+                    "params": '[{"name": "slug", "in": "path"}]',
+                }
+            ]
+        },
+    )
+    assert inventory.status_code == 200, inventory.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    target = next(
+        e for e in state["entities"] if e["name"] == "https://app.test/descriptor-inventory"
+    )
+    assert target["attributes"]["methods"] == ["DELETE"]
+    assert target["attributes"]["params"] == ["slug"]

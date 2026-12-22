@@ -5460,3 +5460,33 @@ def test_extractor_parses_json_stringified_nested_request_auth_and_response_mark
     assert endpoint.attributes["methods"] == ["POST"]
     assert endpoint.attributes["params"] == ["token"]
     assert is_static_asset(endpoint.name, endpoint.attributes)
+
+
+def test_extractor_accepts_descriptor_mappings_for_methods_and_parameters() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/descriptor-lists",
+                        "attributes": {
+                            "methods": [{"method": "POST"}],
+                            "params": [
+                                {"name": "id", "in": "query"},
+                                {"name": "filter[name]"},
+                            ],
+                            "request": {
+                                "query": [{"name": "page", "in": "query"}]
+                            },
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attrs = obs.entities[0].attributes
+    assert attrs["methods"] == ["POST"]
+    assert attrs["params"] == ["filter[name]", "id", "page"]

@@ -19,6 +19,7 @@ from cairn.dispatcher.observer.extractor import (
     normalize_numeric_text,
     normalize_parameter_name,
     normalize_relation_type,
+    surface_list_items,
     normalize_technique_id,
     strip_markdown_wrappers,
 )
@@ -512,26 +513,13 @@ class InventoryEndpoint(BaseModel):
     @field_validator("methods", "params", mode="before")
     @classmethod
     def split_surface_lists(cls, value: Any) -> Any:
-        if not isinstance(value, str):
-            return value
-        stripped_value = value.lstrip("\ufeff").strip()
-        if stripped_value.startswith("["):
-            try:
-                parsed_list = load_json_tolerant(stripped_value)
-            except json.JSONDecodeError:
-                parsed_list = None
-            if isinstance(parsed_list, list):
-                return [
-                    clean_item
-                    for item in parsed_list
-                    if isinstance(item, str)
-                    and (clean_item := clean_surface_token(item))
-                ]
-        return [
-            clean_part
-            for part in re.split(r"[,;\s&|]+", value)
-            if (clean_part := clean_surface_token(part))
-        ]
+        if isinstance(value, str):
+            return surface_list_items(value)
+        if isinstance(value, list) and all(
+            isinstance(item, (str, dict, list)) for item in value
+        ):
+            return surface_list_items(value)
+        return value
 
     @field_validator("module", mode="before")
     @classmethod
