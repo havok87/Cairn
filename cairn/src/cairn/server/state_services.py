@@ -494,11 +494,12 @@ def upsert_entity(
                     pass
                 if not _valid_dns_labels(host):
                     raise HTTPException(422, "service host contains invalid label characters")
-            if port.isdigit():
-                port_number = int(port)
-                if not 1 <= port_number <= 65535:
-                    raise HTTPException(422, "service port must be between 1 and 65535")
-                port = str(port_number)
+            if not port.isdigit():
+                raise HTTPException(422, "service port must be between 1 and 65535")
+            port_number = int(port)
+            if not 1 <= port_number <= 65535:
+                raise HTTPException(422, "service port must be between 1 and 65535")
+            port = str(port_number)
             entity_name = f"{host}:{port}{slash}{proto}"
         else:
             host = hostport.rstrip(".").lower()
