@@ -262,17 +262,19 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(response_map, dict):
         normalized.pop("response", None)
     if isinstance(response_map, dict):
-        cleaned_response = dict(response_map)
-        for response_key in list(cleaned_response):
+        cleaned_response: dict[str, object] = {}
+        for response_key, raw_value in response_map.items():
             canonical_key = canonical_attribute_key(response_key)
-            if canonical_key is None or response_key == canonical_key:
+            if canonical_key is None:
+                cleaned_response[response_key] = raw_value
                 continue
-            value = cleaned_response.pop(response_key)
+            value = raw_value
             if canonical_key in ("content_type", "content-type", "mime_type", "mime-type"):
-                if isinstance(value, str):
-                    value = value.strip()
-                    if not value:
-                        continue
+                if not isinstance(value, str):
+                    continue
+                value = value.strip()
+                if not value:
+                    continue
             if canonical_key in cleaned_response:
                 cleaned_response[canonical_key] = _merge_surface_attribute_values(
                     canonical_key, cleaned_response[canonical_key], value

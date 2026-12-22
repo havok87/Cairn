@@ -223,7 +223,9 @@ def test_extractor_normalizes_nested_response_content_type_alias() -> None:
                     "name": "https://app.test/api/response-content-type",
                     "attributes": {
                         "response": {
+                            "content_type": "  ",
                             "ContentType": " image/png ",
+                            "mime_type": 9,
                             "Status": 200,
                         }
                     },
