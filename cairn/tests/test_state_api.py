@@ -2985,3 +2985,22 @@ def test_state_clear_markers_tolerate_nested_wrappers_and_punctuation(
     )["entity"]
     assert "module" not in cleared["attributes"]
     assert "role" not in cleared["attributes"]
+
+
+def test_inventory_lists_clean_nested_wrappers_and_punctuation(
+    client: TestClient, project_id: str
+) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "modules": ["**`catalog`**."],
+            "hosts": ["**app.test**."],
+            "domains": ["`app.example.test`."],
+        },
+    )
+    assert response.status_code == 200, response.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    names = {(entity["entity_type"], entity["name"]) for entity in state["entities"]}
+    assert ("module", "catalog") in names
+    assert ("host", "app.test") in names
+    assert ("domain", "app.example.test") in names
