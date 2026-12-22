@@ -562,6 +562,9 @@ def test_normalize_endpoint_url_lowercases_scheme_and_host_preserves_path() -> N
     assert normalize_endpoint_url("https://App.test/a/../b//c/?x=1") == (
         "https://app.test/b/c/"
     )
+    assert normalize_endpoint_url("https://app.test/%7euser/%2fitem") == (
+        "https://app.test/%7Euser/%2Fitem"
+    )
     assert normalize_endpoint_url("https://BÜCHER.Example/Path") == (
         "https://xn--bcher-kva.example/Path"
     )

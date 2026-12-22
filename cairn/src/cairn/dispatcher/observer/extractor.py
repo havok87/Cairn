@@ -2929,6 +2929,9 @@ def normalize_endpoint_url(url: str) -> str:
                     pass
         authority = f"{userinfo}@{hostport}" if at else hostport
         if path:
+            path = re.sub(
+                r"%[0-9A-Fa-f]{2}", lambda match: match.group(0).upper(), path
+            )
             normalized_path = posixpath.normpath(path)
             if normalized_path == ".":
                 normalized_path = ""
