@@ -320,6 +320,16 @@ def _observe(probe: _Probe, model_output: str, fact_id: str | None) -> str:
             result.target_id == target_id
             or (result.target_id is None and result.target_key is None)
             or result.target_key == target_key
+            or (
+                isinstance(result.target_id, str)
+                and result.target_id.casefold() == target_key[1].casefold()
+            )
+            or (
+                isinstance(result.target_id, str)
+                and target_key[0] == "endpoint"
+                and endpoint_canonical_key(result.target_id).casefold()
+                == endpoint_canonical_key(target_key[1]).casefold()
+            )
         )
         if (
             not target_matches
