@@ -574,6 +574,18 @@ def test_extractor_normalizes_camel_case_attribute_key_aliases() -> None:
     assert attrs["response_headers"] == {"X-A": "1"}
 
 
+def test_extractor_accepts_follow_ups_alias_with_deduplication() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            techniques_applied=[],
+            follow_up_suggestions=["Check /admin"],
+            follow_ups=[" check /admin ", "Enumerate /api/users", 5],
+        )
+    )
+    assert obs.follow_ups == ["Check /admin", "Enumerate /api/users"]
+
+
 def test_extractor_normalizes_entity_and_relation_types() -> None:
     obs = extract_observation(
         _wrapped(

@@ -301,7 +301,10 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     for item in _list(data, "techniques_applied", observation.warnings):
         _add_technique(observation, item)
     seen_follow_ups: set[str] = set()
-    for item in _list(data, "follow_up_suggestions", observation.warnings):
+    follow_up_items = _list(data, "follow_up_suggestions", observation.warnings)
+    if "follow_ups" in data:
+        follow_up_items.extend(_list(data, "follow_ups", observation.warnings))
+    for item in follow_up_items:
         if not isinstance(item, str):
             continue
         follow_up = item.strip()
