@@ -1555,3 +1555,23 @@ def test_hint_path_and_service_matching_tolerates_sentence_period() -> None:
         9,
     )
     assert commands[0].target.id == "e001"
+
+
+def test_hint_full_url_matching_does_not_boost_longer_path_prefix() -> None:
+    entities = [
+        _entity("e001", "endpoint", "https://app.test/api"),
+        _entity("e002", "endpoint", "https://app.test/api/users"),
+    ]
+    gaps = [
+        _cell("e001", "web/sqli", 0.5),
+        _cell("e002", "web/sqli", 0.5),
+    ]
+    commands = plan_probes(
+        gaps,
+        entities,
+        EngagementPolicy(),
+        ["focus on https://app.test/api/users"],
+        set(),
+        9,
+    )
+    assert commands[0].target.id == "e002"

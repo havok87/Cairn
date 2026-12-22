@@ -311,7 +311,11 @@ def plan_probes(
 def _entity_mentioned_in_hint(hint_text: str, entity: Entity) -> bool:
     """Match an entity by full name, or an endpoint by its standalone URL path."""
     name = entity.name.lower()
-    if name in hint_text:
+    if name and re.search(
+        rf"(?<![A-Za-z0-9_.%-]){re.escape(name)}"
+        r"(?!(?:[A-Za-z0-9_-]|\.[A-Za-z0-9_-]|/[A-Za-z0-9_-]))",
+        hint_text,
+    ):
         return True
     entity_id = entity.id.lower()
     if entity_id and re.search(
@@ -319,7 +323,11 @@ def _entity_mentioned_in_hint(hint_text: str, entity: Entity) -> bool:
     ):
         return True
     canonical_name = name.rstrip("/")
-    if canonical_name and canonical_name in hint_text:
+    if canonical_name and canonical_name != name and re.search(
+        rf"(?<![A-Za-z0-9_.%-]){re.escape(canonical_name)}"
+        r"(?!(?:[A-Za-z0-9_-]|\.[A-Za-z0-9_-]|/[A-Za-z0-9_-]))",
+        hint_text,
+    ):
         return True
     if entity.entity_type == "service":
         hostport = name.split("/", 1)[0].strip()
