@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from cairn.dispatcher.controller.techniques import applicable_techniques
 from cairn.dispatcher.observer.extractor import (
     EntityObservation,
@@ -2571,6 +2573,24 @@ def test_accepted_envelope_aliases_are_unwrapped_for_probes_and_observations() -
     assert description == "wrapped result"
     obs = extract_observation(json.dumps(payload))
     assert obs.entities[0].key == ("host", "10.0.0.9")
+
+
+def test_unflagged_result_and_data_wrappers_are_unwrapped() -> None:
+    from cairn.dispatcher.contracts import validate_probe_payload
+
+    wrapped = {
+        "result": {
+            "description": "unflagged wrapper",
+            "techniques": [],
+            "entities": [{"type": "endpoint", "name": "https://app.test/wrapped"}],
+        }
+    }
+    assert validate_probe_payload(wrapped) == ("fact", "unflagged wrapper")
+    obs = extract_observation(json.dumps(wrapped))
+    assert obs.description == "unflagged wrapper"
+    assert ("endpoint", "https://app.test/wrapped") in {e.key for e in obs.entities}
+    with pytest.raises(ValueError):
+        validate_probe_payload({"result": {"description": "missing structure"}})
 
 
 def test_accepted_boolean_aliases_are_supported() -> None:

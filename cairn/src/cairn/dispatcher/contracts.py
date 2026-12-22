@@ -16,6 +16,34 @@ def parse_json_output(stdout: str) -> dict[str, Any]:
     return extract_json_object(stdout)
 
 
+def _wrapper_candidate(payload: dict[str, Any], key: str) -> dict[str, Any] | None:
+    candidate = payload.get(key)
+    if isinstance(candidate, str):
+        stripped_candidate = candidate.lstrip("\ufeff").strip()
+        if stripped_candidate.startswith("{"):
+            try:
+                candidate = load_json_tolerant(stripped_candidate)
+            except json.JSONDecodeError:
+                candidate = None
+    return candidate if isinstance(candidate, dict) else None
+
+
+def _looks_like_probe_data(candidate: dict[str, Any]) -> bool:
+    compact_value = (
+        candidate.get("technique")
+        or candidate.get("technique_id")
+        or candidate.get("techniqueId")
+    )
+    has_compact_technique = isinstance(compact_value, (str, dict)) and (
+        bool(COMPACT_TECHNIQUE_SIGNAL_KEYS & set(candidate))
+        or (
+            isinstance(compact_value, dict)
+            and bool(COMPACT_TECHNIQUE_SIGNAL_KEYS & set(compact_value))
+        )
+    )
+    return bool(PROBE_STRUCTURED_KEYS & set(candidate) or has_compact_technique)
+
+
 def _unwrap_wrapped_payload(payload: dict[str, Any]) -> tuple[bool | None, dict[str, Any] | None]:
     accepted = coerce_accepted_flag(payload.get("accepted"))
     accepted_from_alias = False
@@ -29,18 +57,15 @@ def _unwrap_wrapped_payload(payload: dict[str, Any]) -> tuple[bool | None, dict[
                     break
     if accepted is False:
         return False, None
+    for key in ("data", "result", "response", "output", "payload"):
+        candidate = _wrapper_candidate(payload, key)
+        if candidate is None:
+            continue
+        if accepted is True:
+            return True, candidate
+        if _looks_like_probe_data(candidate):
+            return None, candidate
     if accepted is True:
-        for key in ("data", "result", "response", "output", "payload"):
-            candidate = payload.get(key)
-            if isinstance(candidate, str):
-                stripped_candidate = candidate.lstrip("\ufeff").strip()
-                if stripped_candidate.startswith("{"):
-                    try:
-                        candidate = load_json_tolerant(stripped_candidate)
-                    except json.JSONDecodeError:
-                        candidate = None
-            if isinstance(candidate, dict):
-                return True, candidate
         if accepted_from_alias:
             return None, None
         raise ValueError("data must be an object")
@@ -202,23 +227,10 @@ def validate_probe_payload(payload: dict[str, Any]) -> tuple[str, str | None]:
     if accepted is False:
         return "rejected", None
     if accepted is None:
-        compact_value = (
-            payload.get("technique")
-            or payload.get("technique_id")
-            or payload.get("techniqueId")
-        )
-        has_compact_technique = isinstance(compact_value, (str, dict)) and (
-            bool(COMPACT_TECHNIQUE_SIGNAL_KEYS & set(payload))
-            or (
-                isinstance(compact_value, dict)
-                and bool(COMPACT_TECHNIQUE_SIGNAL_KEYS & set(compact_value))
-            )
-        )
-        if not extract_description(payload) or not (
-            PROBE_STRUCTURED_KEYS & set(payload) or has_compact_technique
-        ):
+        if data is None:
+            data = payload
+        if not extract_description(data) or not _looks_like_probe_data(data):
             raise ValueError("accepted must be true or false")
-        data = payload
     assert data is not None
     description = extract_description(data)
     if not description:

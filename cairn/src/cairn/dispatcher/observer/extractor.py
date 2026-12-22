@@ -2795,13 +2795,35 @@ def _append_follow_up_items(
 
 def _unwrap(payload: dict[str, Any]) -> dict[str, Any]:
     is_accepted = False
+    explicit_flag = False
     for key in ("accepted", "ok", "success"):
         if key not in payload:
             continue
         accepted = coerce_accepted_flag(payload.get(key))
         if accepted is not None:
+            explicit_flag = True
             is_accepted = accepted
             break
+    for key in ("data", "result", "response", "output", "payload"):
+        data = coerce_json_mapping(payload.get(key))
+        if data is None:
+            continue
+        compact_value = (
+            data.get("technique")
+            or data.get("technique_id")
+            or data.get("techniqueId")
+        )
+        has_compact_technique = isinstance(compact_value, (str, dict)) and (
+            bool(COMPACT_TECHNIQUE_SIGNAL_KEYS & set(data))
+            or (
+                isinstance(compact_value, dict)
+                and bool(COMPACT_TECHNIQUE_SIGNAL_KEYS & set(compact_value))
+            )
+        )
+        if not (PROBE_STRUCTURED_KEYS & set(data) or has_compact_technique):
+            continue
+        if is_accepted or not explicit_flag:
+            return data
     if is_accepted:
         for key in ("data", "result", "response", "output", "payload"):
             data = coerce_json_mapping(payload.get(key))
