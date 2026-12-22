@@ -1597,6 +1597,33 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             attributes[first_key] = _merge_surface_attribute_values(
                 first_key, attributes[first_key], attributes.pop(second_key)
             )
+    for field in ("module", "role", "username"):
+        if field not in attributes:
+            continue
+        value = attributes.get(field)
+        if isinstance(value, str):
+            attributes[field] = strip_markdown_wrappers(value)
+        elif value is not None:
+            attributes.pop(field, None)
+    if "password" in attributes:
+        password_value = attributes.get("password")
+        if isinstance(password_value, str):
+            attributes["password"] = normalize_secret_value(password_value)
+        elif password_value is not None:
+            attributes.pop("password", None)
+    verified = attributes.get("verified")
+    if isinstance(verified, str):
+        lowered = strip_markdown_wrappers(verified).lower()
+        if lowered in ("true", "yes", "1", "verified"):
+            attributes["verified"] = True
+        elif lowered in ("false", "no", "0", "unverified"):
+            attributes["verified"] = False
+        elif not lowered:
+            attributes["verified"] = ""
+        else:
+            attributes.pop("verified", None)
+    elif verified is not None and not isinstance(verified, bool):
+        attributes.pop("verified", None)
     if key[0] == "endpoint":
         for field in ("methods", "params"):
             if field not in attributes:
@@ -1657,40 +1684,6 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 attributes["params"] = clean_params
             else:
                 attributes.pop("params", None)
-        if "module" in attributes:
-            module_value = attributes.get("module")
-            if isinstance(module_value, str):
-                attributes["module"] = strip_markdown_wrappers(module_value)
-            elif module_value is not None:
-                attributes.pop("module", None)
-    elif key[0] == "credential":
-        for field in ("role", "username"):
-            if field not in attributes:
-                continue
-            value = attributes.get(field)
-            if isinstance(value, str):
-                attributes[field] = strip_markdown_wrappers(value)
-            elif value is not None:
-                attributes.pop(field, None)
-        if "password" in attributes:
-            password_value = attributes.get("password")
-            if isinstance(password_value, str):
-                attributes["password"] = normalize_secret_value(password_value)
-            elif password_value is not None:
-                attributes.pop("password", None)
-        verified = attributes.get("verified")
-        if isinstance(verified, str):
-            lowered = strip_markdown_wrappers(verified).lower()
-            if lowered in ("true", "yes", "1", "verified"):
-                attributes["verified"] = True
-            elif lowered in ("false", "no", "0", "unverified"):
-                attributes["verified"] = False
-            elif not lowered:
-                attributes["verified"] = ""
-            else:
-                attributes.pop("verified", None)
-        elif verified is not None and not isinstance(verified, bool):
-            attributes.pop("verified", None)
     observation.entities.append(EntityObservation(key[0], key[1], attributes, confidence))
 
 

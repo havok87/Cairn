@@ -3187,3 +3187,35 @@ def test_output_parser_decodes_double_encoded_json_inside_fence() -> None:
     payload = {"accepted": True, "data": {"description": "fenced encoded", "techniques": []}}
     raw = "Final answer:\n```json\n" + json.dumps(json.dumps(payload)) + "\n```"
     assert extract_json_object(raw) == payload
+
+
+def test_extractor_normalizes_scalar_metadata_consistently_across_entity_types() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "service",
+                        "name": "10.0.0.1:443/tcp",
+                        "attributes": {
+                            "module": "‘billing’",
+                            "role": "`edge`",
+                            "username": "**svc**",
+                            "password": "`secret`",
+                            "verified": "**yes**",
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attributes = obs.entities[0].attributes
+    assert attributes == {
+        "module": "billing",
+        "role": "edge",
+        "username": "svc",
+        "password": "secret",
+        "verified": True,
+    }
