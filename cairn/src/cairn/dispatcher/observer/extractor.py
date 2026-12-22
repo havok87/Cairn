@@ -1284,9 +1284,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 attributes.pop("verified", None)
         elif verified is not None and not isinstance(verified, bool):
             attributes.pop("verified", None)
-    if not isinstance(confidence, (int, float)) or not 0.0 <= confidence <= 1.0:
-        confidence = 1.0
-    observation.entities.append(EntityObservation(key[0], key[1], attributes, float(confidence)))
+    observation.entities.append(EntityObservation(key[0], key[1], attributes, confidence))
 
 
 def _add_relation(observation: ExtractedObservation, item: Any) -> None:
