@@ -496,6 +496,21 @@ def test_upsert_credential_clears_role_and_username(client: TestClient, project_
 
 
 
+def test_upsert_service_rejects_malformed_host_names(client: TestClient, project_id: str) -> None:
+    for bad_name in (
+        "[bad:1]:443/tcp",
+        "[127.0.0.1]:443/tcp",
+        "bad host:443/tcp",
+        "bad..test:443/tcp",
+        "2001:db8::1:443/tcp",
+    ):
+        response = client.post(
+            f"/projects/{project_id}/state/entities",
+            json={"entity_type": "service", "name": bad_name, "attributes": {}},
+        )
+        assert response.status_code == 422, (bad_name, response.status_code, response.text)
+
+
 def test_upsert_service_canonicalizes_ip_literals(client: TestClient, project_id: str) -> None:
     first = _entity(
         client,

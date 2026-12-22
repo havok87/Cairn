@@ -396,28 +396,34 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
         if ":" in hostport:
             host, _, port = hostport.rpartition(":")
             bracketed_v6 = host.startswith("[") and host.endswith("]")
-            if bracketed_v6 or ":" not in host:
-                raw_host = host.strip("[]") if bracketed_v6 else host
+            if bracketed_v6:
                 try:
-                    parsed = ipaddress.ip_address(raw_host)
+                    parsed = ipaddress.ip_address(host[1:-1])
                 except ValueError:
-                    parsed = None
-                if parsed is not None:
-                    host = f"[{parsed}]" if parsed.version == 6 else str(parsed)
-                else:
-                    host = host.rstrip(".").lower()
-                    if not host:
-                        return None
-                    try:
-                        host = host.encode("idna").decode("ascii")
-                    except (UnicodeError, ValueError):
-                        pass
-                if port.isdigit():
-                    port_number = int(port)
-                    if not 1 <= port_number <= 65535:
-                        return None
-                    port = str(port_number)
-                value = f"{host}:{port}{slash}{proto}"
+                    return None
+                if parsed.version != 6:
+                    return None
+                host = f"[{parsed}]"
+            elif ":" in host:
+                return None
+            else:
+                host = host.rstrip(".").lower()
+                if not host:
+                    return None
+                if any(ch.isspace() or ch in "[]/\\" for ch in host):
+                    return None
+                if any(not label for label in host.split(".")):
+                    return None
+                try:
+                    host = host.encode("idna").decode("ascii")
+                except (UnicodeError, ValueError):
+                    pass
+            if port.isdigit():
+                port_number = int(port)
+                if not 1 <= port_number <= 65535:
+                    return None
+                port = str(port_number)
+            value = f"{host}:{port}{slash}{proto}"
         return value
     return clean
 

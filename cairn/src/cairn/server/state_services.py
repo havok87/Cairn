@@ -326,28 +326,34 @@ def upsert_entity(
         if ":" in hostport:
             host, _, port = hostport.rpartition(":")
             bracketed_v6 = host.startswith("[") and host.endswith("]")
-            if bracketed_v6 or ":" not in host:
-                raw_host = host.strip("[]") if bracketed_v6 else host
+            if bracketed_v6:
                 try:
-                    parsed = ipaddress.ip_address(raw_host)
-                except ValueError:
-                    parsed = None
-                if parsed is not None:
-                    host = f"[{parsed}]" if parsed.version == 6 else str(parsed)
-                else:
-                    host = host.rstrip(".").lower()
-                    if not host:
-                        raise HTTPException(422, "service host must not be blank")
-                    try:
-                        host = host.encode("idna").decode("ascii")
-                    except (UnicodeError, ValueError):
-                        pass
-                if port.isdigit():
-                    port_number = int(port)
-                    if not 1 <= port_number <= 65535:
-                        raise HTTPException(422, "service port must be between 1 and 65535")
-                    port = str(port_number)
-                entity_name = f"{host}:{port}{slash}{proto}"
+                    parsed = ipaddress.ip_address(host[1:-1])
+                except ValueError as exc:
+                    raise HTTPException(422, "service IPv6 host is malformed") from exc
+                if parsed.version != 6:
+                    raise HTTPException(422, "service bracketed host must be IPv6")
+                host = f"[{parsed}]"
+            elif ":" in host:
+                raise HTTPException(422, "IPv6 service hosts must be bracketed")
+            else:
+                host = host.rstrip(".").lower()
+                if not host:
+                    raise HTTPException(422, "service host must not be blank")
+                if any(ch.isspace() or ch in "[]/\\" for ch in host):
+                    raise HTTPException(422, "service host contains invalid characters")
+                if any(not label for label in host.split(".")):
+                    raise HTTPException(422, "service host has invalid labels")
+                try:
+                    host = host.encode("idna").decode("ascii")
+                except (UnicodeError, ValueError):
+                    pass
+            if port.isdigit():
+                port_number = int(port)
+                if not 1 <= port_number <= 65535:
+                    raise HTTPException(422, "service port must be between 1 and 65535")
+                port = str(port_number)
+            entity_name = f"{host}:{port}{slash}{proto}"
     if body.entity_type == "endpoint":
         from cairn.dispatcher.observer.extractor import extract_url_params, normalize_endpoint_url
 
