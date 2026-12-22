@@ -2149,6 +2149,31 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                 candidate_urls.append(
                     (raw_url, normalize_endpoint_url(strip_url_wrappers(raw_url)))
                 )
+            for js_url_match in re.finditer(
+                r"""(?x)
+                (?:\bfetch|\baxios\.(?:get|post|put|patch|delete|head|options)|\.open|\bnew\s+Request)\s*\(
+                (?:\s*['"](?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)['"]\s*,\s*)?
+                \s*['"`]([^'"`\s]+)['"`]
+                |\b(?:window\.)?location(?:\.href)?\s*=\s*['"`]([^'"`\s]+)['"`]
+                """,
+                body_text,
+            ):
+                raw_js = strip_url_wrappers(
+                    next((group for group in js_url_match.groups() if group), "")
+                )
+                lowered_js = raw_js.lower()
+                if (
+                    not raw_js
+                    or "${" in raw_js
+                    or lowered_js.startswith(
+                        ("#", "data:", "javascript:", "mailto:", "tel:", "about:", "blob:")
+                    )
+                    or not raw_js.startswith(("./", "../", "/", "//"))
+                    and not lowered_js.startswith(("http://", "https://"))
+                ):
+                    continue
+                resolved_js = urljoin(entity.name, raw_js)
+                candidate_urls.append((raw_js, normalize_endpoint_url(resolved_js)))
             for markdown_match in re.finditer(
                 r"\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+['\"][^'\"]*['\"])?\s*\)",
                 body_text,

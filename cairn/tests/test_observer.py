@@ -1788,6 +1788,9 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "import main from './chunk.js';\n"
                                     "const legacy = require('/static/legacy.js');\n"
                                     "import('./lazy.js');\n"
+                                    "fetch('/api/fetch?limit=10');\n"
+                                    "axios.post('/api/create', {});\n"
+                                    "location.href = '/logout';\n"
                                 )
                             }
                         },
@@ -1811,6 +1814,11 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     assert ("endpoint", "https://app.test/static/chunk.js") in by_key
     assert ("endpoint", "https://app.test/static/legacy.js") in by_key
     assert ("endpoint", "https://app.test/static/lazy.js") in by_key
+    assert by_key[("endpoint", "https://app.test/api/fetch")].attributes[
+        "params"
+    ] == ["limit"]
+    assert ("endpoint", "https://app.test/api/create") in by_key
+    assert ("endpoint", "https://app.test/logout") in by_key
     assert not any("other.test" in name for _, name in by_key)
 
 
