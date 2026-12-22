@@ -117,12 +117,16 @@ def camel_to_snake(value: str) -> str:
 
 
 def normalize_entity_type(value: str) -> str:
-    cleaned = camel_to_snake(value)
+    cleaned = camel_to_snake(strip_markdown_wrappers(value))
     return ENTITY_TYPE_ALIASES.get(cleaned, cleaned)
 
 
 def normalize_technique_id(value: str) -> str:
-    cleaned = re.sub(r"/+", "/", re.sub(r"\s*/\s*", "/", camel_to_snake(value)))
+    cleaned = re.sub(
+        r"/+",
+        "/",
+        re.sub(r"\s*/\s*", "/", camel_to_snake(strip_markdown_wrappers(value))),
+    )
     cleaned = cleaned.strip("/")
     cleaned = re.sub(r"[\s-]+", "_", cleaned)
     return TECHNIQUE_ALIASES.get(cleaned, cleaned)
