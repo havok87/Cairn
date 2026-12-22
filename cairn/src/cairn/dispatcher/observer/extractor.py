@@ -795,7 +795,9 @@ def _add_relation(observation: ExtractedObservation, item: Any) -> None:
     target = _entity_key(item.get("to"))
     raw_relation_type = item.get("relation_type") or item.get("type")
     relation_type = (
-        raw_relation_type.strip().lower() if isinstance(raw_relation_type, str) else ""
+        re.sub(r"[\s-]+", "_", raw_relation_type.strip().lower())
+        if isinstance(raw_relation_type, str)
+        else ""
     )
     if source is None or target is None or not relation_type:
         observation.warnings.append(f"skipped malformed relation {item!r:.120}")

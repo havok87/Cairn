@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import re
 import sqlite3
 from typing import Any
 from urllib.parse import urlsplit
@@ -463,8 +464,6 @@ def upsert_entity(
         if not entity_name or not entity_name.strip("."):
             raise HTTPException(422, "host name must not be blank")
     elif body.entity_type == "service":
-        import re
-
         entity_name = re.sub(r"\s*/\s*", "/", re.sub(r"\s*:\s*", ":", entity_name.lower()))
         hostport, slash, proto = entity_name.partition("/")
         if ":" in hostport:
@@ -669,7 +668,7 @@ def create_relation(
 ) -> EntityRelation:
     from_entity_id = from_entity_id.strip()
     to_entity_id = to_entity_id.strip()
-    relation_type = relation_type.strip().lower()
+    relation_type = re.sub(r"[\s-]+", "_", relation_type.strip().lower())
     if not relation_type:
         raise HTTPException(422, "relation_type must not be blank")
     get_entity_or_404(conn, project_id, from_entity_id)
