@@ -902,10 +902,11 @@ def extract_html_links(
             if entry not in seen_forms:
                 seen_forms.add(entry)
                 links.append((action, list(entry[1]), list(entry[2])))
-        seen_links: set[str] = set()
+        seen_links: set[tuple[str, tuple[str, ...]]] = set()
         for tag_match in link_tag_pattern.finditer(markup):
             tag_name = tag_match.group(1).lower()
             tag_attrs = _parse_html_attributes(tag_match.group(2))
+            link_methods: list[str] = []
             if tag_name == "meta":
                 if tag_attrs.get("http-equiv", "").strip().lower() != "refresh":
                     continue
@@ -917,9 +918,12 @@ def extract_html_links(
             else:
                 key = "src" if tag_name in ("script", "iframe") else "href"
                 target = tag_attrs.get(key, "").strip()
-            if target and target not in seen_links:
-                seen_links.add(target)
-                links.append((target, [], []))
+                if tag_name == "a" and tag_attrs.get("data-method"):
+                    link_methods = sorted(_method_tokens(tag_attrs["data-method"]))
+            link_key = (target, tuple(link_methods))
+            if target and link_key not in seen_links:
+                seen_links.add(link_key)
+                links.append((target, link_methods, []))
     return links
 
 def params_from_template_metadata(attributes: dict[str, object]) -> list[str]:

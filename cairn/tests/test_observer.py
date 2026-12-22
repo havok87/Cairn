@@ -5167,6 +5167,7 @@ def test_extractor_discovers_endpoints_and_form_details_from_html_bodies() -> No
                             "response": {
                                 "body": (
                                     "<a href='/next?page=2'>Next</a>"
+                                    "<a data-method='delete' href='/item/1'>Delete</a>"
                                     "<a href='https://other.test/ext'>External</a>"
                                     "<form method='post' action='/login'>"
                                     "<input name='user'><input name='_method' value='PATCH'>"
@@ -5191,6 +5192,9 @@ def test_extractor_discovers_endpoints_and_form_details_from_html_bodies() -> No
     assert ("endpoint", "https://app.test/login") in by_key
     assert ("endpoint", "https://app.test/app.js") in by_key
     assert ("endpoint", "https://app.test/refreshed") in by_key
+    assert by_key[("endpoint", "https://app.test/item/1")].attributes["methods"] == [
+        "DELETE"
+    ]
     assert ("endpoint", "https://app.test/ignored") not in by_key
     assert ("endpoint", "https://other.test/ext") not in by_key
     login = by_key[("endpoint", "https://app.test/login")]
