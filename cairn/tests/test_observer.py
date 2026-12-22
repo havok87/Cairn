@@ -2823,3 +2823,32 @@ def test_extractor_rejects_punctuation_only_module_and_credential_names() -> Non
         )
     )
     assert obs.entities[0].key == ("module", "billing")
+
+
+def test_extractor_accepts_boolean_alias_flags_for_technique_results() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "isVulnerable": "**yes**",
+                    },
+                    {
+                        "technique": "web/xss",
+                        "result": {"is_vulnerable": 0, "verdict": "not_vulnerable"},
+                    },
+                    {
+                        "technique": "web/ssrf",
+                        "verdict": "`confirmed`",
+                    },
+                ],
+            }
+        )
+    )
+    assert [result.result for result in obs.techniques] == [
+        "vulnerable",
+        "not_vulnerable",
+        "vulnerable",
+    ]

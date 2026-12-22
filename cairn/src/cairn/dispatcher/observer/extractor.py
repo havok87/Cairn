@@ -1305,6 +1305,20 @@ def _normalize_header_mapping(raw_headers: dict[object, object]) -> dict[str, ob
     return parsed_headers
 
 
+def _coerce_bool_flag(value: object) -> bool | None:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        cleaned = strip_markdown_wrappers(value).lower()
+        if cleaned in ("true", "yes", "1", "confirmed", "found"):
+            return True
+        if cleaned in ("false", "no", "0", "unconfirmed", "none"):
+            return False
+    return None
+
+
 def _normalize_confidence(value: object) -> float:
     try:
         confidence = float(value)  # type: ignore[arg-type]
@@ -1597,20 +1611,31 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
     if raw_result_value is None or (
         isinstance(raw_result_value, str) and not raw_result_value.strip()
     ):
-        raw_result_value = item.get("status") or item.get("outcome")
+        raw_result_value = (
+            item.get("status") or item.get("outcome") or item.get("verdict")
+        )
     if raw_result_value is None:
-        vulnerable_flag = item.get("vulnerable")
-        if isinstance(vulnerable_flag, bool):
-            raw_result_value = "vulnerable" if vulnerable_flag else "not_vulnerable"
+        for flag_key in ("vulnerable", "is_vulnerable", "isVulnerable"):
+            vulnerable_flag = _coerce_bool_flag(item.get(flag_key))
+            if vulnerable_flag is not None:
+                raw_result_value = (
+                    "vulnerable" if vulnerable_flag else "not_vulnerable"
+                )
+                break
     if isinstance(raw_result_value, dict):
-        nested_flag = raw_result_value.get("vulnerable")
-        if isinstance(nested_flag, bool):
+        nested_flag: bool | None = None
+        for flag_key in ("vulnerable", "is_vulnerable", "isVulnerable"):
+            nested_flag = _coerce_bool_flag(raw_result_value.get(flag_key))
+            if nested_flag is not None:
+                break
+        if nested_flag is not None:
             raw_result_value = "vulnerable" if nested_flag else "not_vulnerable"
         else:
             raw_result_value = (
                 raw_result_value.get("result")
                 or raw_result_value.get("status")
                 or raw_result_value.get("outcome")
+                or raw_result_value.get("verdict")
             )
     if raw_result_value is None:
         raw_result_value = ""
