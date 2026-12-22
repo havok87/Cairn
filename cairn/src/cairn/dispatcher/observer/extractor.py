@@ -4354,6 +4354,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
                 _add_technique(observation, compact_technique)
             else:
                 _add_technique(observation, data)
+    _add_technique_target_entities(observation)
     _append_follow_up_items(
         observation,
         _collect_follow_up_items(data, observation.warnings),
@@ -5733,6 +5734,59 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         observation,
         _collect_follow_up_items(item, observation.warnings),
     )
+
+
+def _add_technique_target_entities(observation: ExtractedObservation) -> None:
+    """Materialize endpoint entities named only in technique target fields."""
+    known_keys = {
+        ("endpoint", endpoint_canonical_key(entity.name))
+        for entity in observation.entities
+        if entity.entity_type == "endpoint"
+    }
+    for result in observation.techniques:
+        candidates: list[str] = []
+        target_key = result.target_key
+        if (
+            isinstance(target_key, (tuple, list))
+            and len(target_key) == 2
+            and str(target_key[0]).lower() == "endpoint"
+            and isinstance(target_key[1], str)
+        ):
+            candidates.append(target_key[1])
+        if isinstance(result.target_id, str) and result.target_id.lower().startswith(
+            ("http://", "https://", "/")
+        ):
+            candidates.append(result.target_id)
+        for raw_candidate in candidates:
+            name = _canonical_entity_name("endpoint", raw_candidate)
+            if name is None:
+                continue
+            key = ("endpoint", endpoint_canonical_key(name))
+            if key in known_keys:
+                continue
+            attrs: dict[str, object] = {}
+            params = extract_url_params(raw_candidate)
+            if params:
+                attrs["params"] = params
+            if result.http_method:
+                clean_method = normalize_http_method(result.http_method)
+                if clean_method:
+                    attrs["methods"] = [clean_method]
+            if result.parameter:
+                clean_param = normalize_parameter_name(result.parameter)
+                if clean_param and clean_param not in attrs.get("params", []):
+                    attrs["params"] = sorted(
+                        {*attrs.get("params", []), clean_param}  # type: ignore[list-item]
+                    )
+            observation.entities.append(
+                EntityObservation(
+                    "endpoint",
+                    name,
+                    attrs,
+                    max(TEXT_FALLBACK_CONFIDENCE, 0.8),
+                )
+            )
+            known_keys.add(key)
 
 
 def _from_text(text: str) -> ExtractedObservation:

@@ -7173,3 +7173,65 @@ def test_processor_ingests_bootstrap_structured_claims_and_evidence(live_server)
     assert evidence
     assert evidence[0].request["method"] == "GET"
     assert evidence[0].response["status"] == 200
+
+
+def test_bootstrap_claim_with_url_target_materializes_endpoint_and_verified_coverage(
+    live_server,
+) -> None:
+    client, pid = live_server.client, live_server.project_id
+    raw = _wrapped(
+        fact={"description": "Confirmed JWKS private key exposure."},
+        complete={"description": "Administrator access demonstrated."},
+        techniques_applied=[
+            {
+                "technique": "web/information_disclosure/jwks_private_key_exposure",
+                "target": "https://app.test/.well-known/jwks.json",
+                "identity_id": "anonymous",
+                "http_method": "GET",
+                "result": "vulnerable",
+                "details": "JWKS exposes RSA private key parameters",
+                "verified": True,
+                "scope_conditions": {"identity": "anonymous", "method": "GET"},
+                "evidence": [
+                    {
+                        "request": {
+                            "method": "GET",
+                            "url": "https://app.test/.well-known/jwks.json",
+                        },
+                        "response": {"status": 200, "body": "{\"keys\":[{\"d\":\"...\"}]}"},
+                        "summary": "private key parameters exposed",
+                        "verdict": "vulnerable",
+                    }
+                ],
+            }
+        ],
+        entities=[],
+        relations=[],
+    )
+    process_worker_output(
+        client,
+        pid,
+        "bootstrap-worker",
+        raw,
+        intent_id="i001",
+        fact_id="f001",
+    )
+    state = client.get_system_state(pid)
+    endpoint = next(
+        entity
+        for entity in state.entities
+        if entity.entity_type == "endpoint"
+        and entity.name == "https://app.test/.well-known/jwks.json"
+    )
+    assert any(
+        method in endpoint.attributes.get("methods", []) for method in ("GET",)
+    )
+    cell = next(
+        cell
+        for cell in state.coverage
+        if cell.target_entity_id == endpoint.id
+        and cell.technique == "web/information_disclosure/jwks_private_key_exposure"
+    )
+    assert cell.status == "vulnerable"
+    assert cell.verification == "verified"
+    assert cell.evidence_ids
