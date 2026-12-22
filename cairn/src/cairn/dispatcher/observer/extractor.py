@@ -1430,6 +1430,12 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
                     "redirect",
                     "redirect_url",
                     "redirect_location",
+                    "x-original-url",
+                    "x-rewrite-url",
+                    "x-accel-redirect",
+                    "x-sendfile",
+                    "x-forwarded-path",
+                    "x-forwarded-url",
                 },
             )
         ]

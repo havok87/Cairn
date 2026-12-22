@@ -1618,6 +1618,7 @@ def test_extractor_discovers_header_endpoints_and_allow_methods() -> None:
                             "headers": {
                                 "Location": "next?x=1",
                                 "Link": "<https://app.test/api>; rel=next",
+                                "X-Original-URL": "/proxied?view=full",
                             },
                             "response": {
                                 "headers": [
@@ -1634,6 +1635,7 @@ def test_extractor_discovers_header_endpoints_and_allow_methods() -> None:
     assert "https://app.test/next" in by_name
     assert by_name["https://app.test/next"].attributes["params"] == ["x"]
     assert "https://app.test/api" in by_name
+    assert by_name["https://app.test/proxied"].attributes["params"] == ["view"]
     assert by_name["https://app.test/start"].attributes["methods"] == ["GET", "POST"]
 
 
