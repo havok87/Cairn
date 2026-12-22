@@ -654,7 +654,7 @@ def _add_structured_credentials(observation: ExtractedObservation) -> None:
                         candidate = coerce_json_mapping(item)
                         if isinstance(candidate, dict):
                             found.append(candidate)
-            elif normalized_key in ("request", "response", "data"):
+            elif normalized_key in ("request", "response", "data", "payload"):
                 nested = (
                     coerce_json_mapping(raw_value)
                     if isinstance(raw_value, str)
@@ -793,7 +793,7 @@ def _content_type_values(
     attributes: dict[str, object], *, depth: int = 0
 ) -> list[object]:
     content_type_keys = ("content_type", "content-type", "mime_type", "mime-type")
-    nested_keys = ("headers", "response_headers", "response")
+    nested_keys = ("headers", "response_headers", "response", "data", "payload")
     candidates: list[object] = []
     for key, value in attributes.items():
         canonical_key = canonical_attribute_key(key)
@@ -918,7 +918,7 @@ def _html_markup_values(attributes: dict[str, object]) -> list[str]:
                 for char in camel_to_snake(clean_edge_wrapped_token(str(raw_name)))
                 if char.isalnum()
             )
-            if normalized_key in ("response", "request", "data"):
+            if normalized_key in ("response", "request", "data", "payload"):
                 nested = (
                     coerce_json_mapping(raw_value)
                     if isinstance(raw_value, str)
@@ -1226,7 +1226,7 @@ def methods_from_allow_headers(attributes: dict[str, object]) -> list[str]:
                     methods.update(_method_tokens(request_line_match.group(1)))
         for field in ("headers", "response_headers"):
             methods.update(_allow_header_methods(mapping.get(field)))
-        for field in ("response", "request"):
+        for field in ("response", "request", "data", "payload"):
             nested = coerce_json_mapping(mapping.get(field))
             if nested is not None:
                 collect(nested, depth + 1)
@@ -1266,7 +1266,7 @@ def _header_field_values(
                 raw_name, raw_value = item.split(":", 1)
                 if header_lookup_name(raw_name) in normalized_names:
                     values.append(raw_value.strip())
-    for nested_field in ("response", "request"):
+    for nested_field in ("response", "request", "data", "payload"):
         nested = coerce_json_mapping(attributes.get(nested_field))
         if nested is not None:
             values.extend(_header_field_values(nested, names, depth=depth + 1))

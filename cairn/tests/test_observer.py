@@ -5573,3 +5573,36 @@ def test_extractor_reads_html_surface_from_data_and_payload_markup_fields() -> N
     assert ("endpoint", "https://app.test/next-data") in {
         e.key for e in obs.entities
     }
+
+
+def test_extractor_recurses_data_and_payload_wrappers_for_headers_markup_and_auth() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/data-wrapper",
+                        "attributes": {
+                            "response": {
+                                "payload": {
+                                    "headers": {"Location": "/from-payload"},
+                                    "html": "<form method='post'><input name='token'></form>",
+                                    "auth": {"username": "eve", "password": "pw"},
+                                }
+                            },
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = next(e for e in obs.entities if e.entity_type == "endpoint")
+    assert endpoint.attributes["methods"] == ["POST"]
+    assert endpoint.attributes["params"] == ["token"]
+    assert ("endpoint", "https://app.test/from-payload") in {
+        e.key for e in obs.entities
+    }
+    assert any(e.key == ("credential", "eve:pw") for e in obs.entities)
