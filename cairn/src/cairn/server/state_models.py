@@ -11,6 +11,10 @@ CoverageStatus = Literal["untested", "queued", "testing", "vulnerable", "not_vul
 CoverageBasis = Literal["discovered", "inventory"]
 
 
+def _normalize_policy_technique(value: str) -> str:
+    return re.sub(r"\s*/\s*", "/", value.strip().lower())
+
+
 class Entity(BaseModel):
     id: str
     entity_type: EntityType
@@ -112,7 +116,7 @@ class EngagementPolicy(BaseModel):
         if isinstance(value, list):
             return list(
                 dict.fromkeys(
-                    item.strip().lower()
+                    _normalize_policy_technique(item)
                     for item in value
                     if isinstance(item, str) and item.strip()
                 )
@@ -138,7 +142,7 @@ class EngagementPolicy(BaseModel):
         if isinstance(value, dict):
             cleaned: dict[str, Any] = {}
             for key, weight in value.items():
-                clean_key = str(key).strip().lower()
+                clean_key = _normalize_policy_technique(str(key))
                 if not clean_key:
                     continue
                 try:
