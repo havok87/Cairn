@@ -108,6 +108,11 @@ def _coerce_header_map(value: Any) -> dict[str, Any] | None:
             if header_name:
                 parsed_headers[header_name] = header_value.strip()
         return _merge_header_map({}, parsed_headers)
+    if isinstance(value, str) and ":" in value:
+        header_name, header_value = value.split(":", 1)
+        header_name = header_name.strip()
+        if header_name:
+            return _merge_header_map({}, {header_name: header_value})
     return None
 
 
@@ -121,6 +126,9 @@ ATTRIBUTE_KEY_ALIASES = {
     "mimetype": "mime_type",
     "responseheaders": "response_headers",
     "responseheader": "response_headers",
+    "method": "methods",
+    "param": "params",
+    "header": "headers",
 }
 
 

@@ -689,6 +689,29 @@ def test_identity_username_is_resolved_to_credential_entity_id() -> None:
     assert innovation.details["identity_id"] == "e004"
 
 
+def test_extractor_normalizes_singular_attribute_aliases_and_header_text() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/singular-aliases",
+                    "attributes": {
+                        "Method": "GET",
+                        "Param": "id",
+                        "Header": " X-Test : 1 ",
+                    },
+                }
+            ],
+        )
+    )
+    attrs = obs.entities[0].attributes
+    assert attrs["methods"] == ["GET"]
+    assert attrs["params"] == ["id"]
+    assert attrs["headers"] == {"X-Test": "1"}
+
+
 def test_extractor_normalizes_camel_case_attribute_key_aliases() -> None:
     obs = extract_observation(
         _wrapped(

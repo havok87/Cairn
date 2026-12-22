@@ -52,6 +52,9 @@ ATTRIBUTE_KEY_ALIASES = {
     "mimetype": "mime_type",
     "responseheaders": "response_headers",
     "responseheader": "response_headers",
+    "method": "methods",
+    "param": "params",
+    "header": "headers",
 }
 
 
@@ -77,6 +80,11 @@ def _coerce_header_map(value: object) -> dict[str, object] | None:
         return _normalize_header_mapping(value)
     if isinstance(value, list):
         return _parse_header_list(value)
+    if isinstance(value, str) and ":" in value:
+        header_name, header_value = value.split(":", 1)
+        header_name = header_name.strip()
+        if header_name:
+            return _normalize_header_mapping({header_name: header_value})
     return None
 
 
