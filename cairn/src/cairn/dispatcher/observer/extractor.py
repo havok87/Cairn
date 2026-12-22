@@ -3277,7 +3277,15 @@ def _unwrap(payload: dict[str, Any]) -> dict[str, Any]:
             explicit_flag = True
             is_accepted = accepted
             break
-    for key in ("data", "result", "response", "output", "payload"):
+    for key in (
+        "data",
+        "result",
+        "response",
+        "output",
+        "payload",
+        "finding",
+        "observation",
+    ):
         data = coerce_json_mapping(payload.get(key))
         if data is None:
             continue
@@ -3298,7 +3306,15 @@ def _unwrap(payload: dict[str, Any]) -> dict[str, Any]:
         if is_accepted or not explicit_flag:
             return data
     if is_accepted:
-        for key in ("data", "result", "response", "output", "payload"):
+        for key in (
+            "data",
+            "result",
+            "response",
+            "output",
+            "payload",
+            "finding",
+            "observation",
+        ):
             data = coerce_json_mapping(payload.get(key))
             if data is not None:
                 return data

@@ -57,7 +57,15 @@ def _unwrap_wrapped_payload(payload: dict[str, Any]) -> tuple[bool | None, dict[
                     break
     if accepted is False:
         return False, None
-    for key in ("data", "result", "response", "output", "payload"):
+    for key in (
+        "data",
+        "result",
+        "response",
+        "output",
+        "payload",
+        "finding",
+        "observation",
+    ):
         candidate = _wrapper_candidate(payload, key)
         if candidate is None:
             continue

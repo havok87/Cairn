@@ -2765,6 +2765,16 @@ def test_unflagged_result_and_data_wrappers_are_unwrapped() -> None:
     assert ("endpoint", "https://app.test/wrapped") in {e.key for e in obs.entities}
     with pytest.raises(ValueError):
         validate_probe_payload({"result": {"description": "missing structure"}})
+    finding_wrapper = {
+        "finding": {
+            "description": "wrapped finding",
+            "techniques": [],
+            "entities": [{"type": "host", "name": "app.test"}],
+        }
+    }
+    assert validate_probe_payload(finding_wrapper) == ("fact", "wrapped finding")
+    finding_obs = extract_observation(json.dumps(finding_wrapper))
+    assert ("host", "app.test") in {e.key for e in finding_obs.entities}
 
 
 def test_accepted_boolean_aliases_are_supported() -> None:
