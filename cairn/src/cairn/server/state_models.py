@@ -220,7 +220,10 @@ class SeedCoverageItem(BaseModel):
     def normalize_technique(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        return normalize_technique_id(value)
+        normalized = normalize_technique_id(value)
+        if normalized and not any(char.isalnum() for char in normalized):
+            raise ValueError("technique must contain an alphanumeric character")
+        return normalized
 
     @field_validator("identity_id", mode="before")
     @classmethod

@@ -876,7 +876,7 @@ def update_coverage(
     from cairn.dispatcher.observer.extractor import normalize_technique_id
 
     technique = normalize_technique_id(technique)
-    if not technique:
+    if not technique or not any(char.isalnum() for char in technique):
         raise HTTPException(422, "technique must not be blank")
     get_entity_or_404(conn, project_id, target_entity_id)
     now = utcnow()

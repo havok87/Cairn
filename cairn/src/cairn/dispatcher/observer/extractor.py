@@ -1207,7 +1207,10 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
     if not isinstance(item, dict):
         observation.warnings.append(f"skipped malformed technique {item!r:.120}")
         return
-    technique = item.get("technique") or item.get("technique_id") or item.get("name")
+    raw_technique = (
+        item.get("technique") or item.get("technique_id") or item.get("name")
+    )
+    technique = normalize_technique_id(raw_technique) if isinstance(raw_technique, str) else None
     raw_result_value = item.get("result")
     if raw_result_value is None or (
         isinstance(raw_result_value, str) and not raw_result_value.strip()
@@ -1228,7 +1231,11 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         or RESULT_ALIASES.get(result_key.replace("_", ""))
         or RESULT_ALIASES.get(raw_result)
     )
-    if not isinstance(technique, str) or not technique.strip() or result is None:
+    if (
+        not technique
+        or not any(char.isalnum() for char in technique)
+        or result is None
+    ):
         observation.warnings.append(f"skipped malformed technique {item!r:.120}")
         return
     target = item.get("target")
@@ -1269,7 +1276,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
     parameter = raw_param.strip() if isinstance(raw_param, str) and raw_param.strip() else None
     observation.techniques.append(
         TechniqueResult(
-            technique=normalize_technique_id(technique),
+            technique=technique,
             result=result,
             details=details if isinstance(details, str) else str(details),
             target_id=target_id,
