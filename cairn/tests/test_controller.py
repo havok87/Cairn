@@ -456,6 +456,21 @@ def test_origin_entities_parse_bare_ipv6_hosts() -> None:
     ]
 
 
+def test_origin_entities_and_relations_parse_unicode_host_port_services() -> None:
+    origin = "Check BÜCHER.Example:08443"
+    assert origin_entities(origin) == [
+        ("service", "xn--bcher-kva.example:8443/tcp"),
+        ("domain", "xn--bcher-kva.example"),
+    ]
+    assert origin_relations(origin) == [
+        (
+            ("service", "xn--bcher-kva.example:8443/tcp"),
+            ("domain", "xn--bcher-kva.example"),
+            "runs_on",
+        )
+    ]
+
+
 def test_origin_entities_parse_unicode_domains_with_idna() -> None:
     assert origin_entities("Check BÜCHER.Example and config.yaml") == [
         ("domain", "xn--bcher-kva.example")
