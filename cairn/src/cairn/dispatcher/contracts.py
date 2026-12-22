@@ -3,9 +3,11 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from cairn.dispatcher.observer.extractor import clean_edge_wrapped_token
 from cairn.dispatcher.output_parser import (
     COMPACT_TECHNIQUE_SIGNAL_KEYS,
     extract_json_object,
+    load_json_tolerant,
 )
 
 
@@ -19,7 +21,7 @@ def _accepted_flag(value: Any) -> bool | None:
     if isinstance(value, (int, float)) and value in (0, 1):
         return bool(value)
     if isinstance(value, str):
-        cleaned = value.strip().strip("`\"'*\u201c\u201d\u2018\u2019").strip().lower()
+        cleaned = clean_edge_wrapped_token(value).lower()
         if cleaned in ("true", "yes", "1"):
             return True
         if cleaned in ("false", "no", "0"):
@@ -29,18 +31,31 @@ def _accepted_flag(value: Any) -> bool | None:
 
 def _unwrap_wrapped_payload(payload: dict[str, Any]) -> tuple[bool | None, dict[str, Any] | None]:
     accepted = _accepted_flag(payload.get("accepted"))
+    accepted_from_alias = False
+    if accepted is None:
+        for alias in ("ok", "success"):
+            if alias in payload:
+                alias_flag = _accepted_flag(payload.get(alias))
+                if alias_flag is not None:
+                    accepted = alias_flag
+                    accepted_from_alias = True
+                    break
     if accepted is False:
         return False, None
     if accepted is True:
         for key in ("data", "result", "response", "output", "payload"):
             candidate = payload.get(key)
-            if isinstance(candidate, str) and candidate.strip().startswith("{"):
-                try:
-                    candidate = json.loads(candidate)
-                except json.JSONDecodeError:
-                    candidate = None
+            if isinstance(candidate, str):
+                stripped_candidate = candidate.lstrip("\ufeff").strip()
+                if stripped_candidate.startswith("{"):
+                    try:
+                        candidate = load_json_tolerant(stripped_candidate)
+                    except json.JSONDecodeError:
+                        candidate = None
             if isinstance(candidate, dict):
                 return True, candidate
+        if accepted_from_alias:
+            return None, None
         raise ValueError("data must be an object")
     return None, None
 

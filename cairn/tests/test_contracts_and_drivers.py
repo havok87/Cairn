@@ -94,3 +94,20 @@ def test_close_stream_closes_response_even_when_stream_close_fails() -> None:
 
     assert stream._response.closed
 
+
+
+def test_contracts_accept_ok_envelope_and_wrapped_accepted_aliases() -> None:
+    kind, intents = validate_reason_payload(
+        {
+            "ok": "**true**.",
+            "data": '{"intents": [{"from": ["f001"], "description": "next",},],}',
+        },
+        open_intents_empty=False,
+        max_intents=3,
+    )
+    assert kind == "intents"
+    assert intents == [{"from": ["f001"], "description": "next"}]
+    assert validate_explore_payload({"success": False, "data": {}}) == (
+        "rejected",
+        None,
+    )

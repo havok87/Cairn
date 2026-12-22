@@ -1313,15 +1313,22 @@ def _append_follow_up_items(
 
 
 def _unwrap(payload: dict[str, Any]) -> dict[str, Any]:
-    accepted = payload.get("accepted")
-    if isinstance(accepted, bool):
-        is_accepted = accepted
-    elif isinstance(accepted, (int, float)):
-        is_accepted = accepted == 1
-    elif isinstance(accepted, str):
-        is_accepted = strip_markdown_wrappers(accepted).lower() in ("true", "yes", "1")
-    else:
-        is_accepted = False
+    is_accepted = False
+    for key in ("accepted", "ok", "success"):
+        if key not in payload:
+            continue
+        accepted = payload.get(key)
+        if isinstance(accepted, bool):
+            is_accepted = accepted
+        elif isinstance(accepted, (int, float)):
+            is_accepted = accepted == 1
+        elif isinstance(accepted, str):
+            is_accepted = clean_edge_wrapped_token(accepted).lower() in (
+                "true",
+                "yes",
+                "1",
+            )
+        break
     if is_accepted:
         for key in ("data", "result", "response", "output", "payload"):
             data = coerce_json_mapping(payload.get(key))
