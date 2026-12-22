@@ -1086,6 +1086,8 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
             return str(ipaddress.ip_network(clean, strict=False))
         except ValueError:
             return None
+    if entity_type in ("module", "credential"):
+        return clean if any(char.isalnum() for char in clean) else None
     if entity_type == "service":
         value = re.sub(r"\s*/\s*", "/", re.sub(r"\s*:\s*", ":", clean.lower()))
         hostport, slash, proto = value.partition("/")

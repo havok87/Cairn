@@ -517,6 +517,10 @@ def upsert_entity(
     entity_name = strip_markdown_wrappers(body.name)
     if not entity_name:
         raise HTTPException(422, "entity name must not be blank")
+    if body.entity_type in ("module", "credential") and not any(
+        char.isalnum() for char in entity_name
+    ):
+        raise HTTPException(422, "entity name must contain an alphanumeric character")
     if body.entity_type == "domain":
         entity_name = entity_name.lower().rstrip(".")
         if not entity_name:

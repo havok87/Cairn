@@ -2176,3 +2176,14 @@ def test_state_and_inventory_split_wrapped_delimited_method_strings(
     )
     assert inv["attributes"]["methods"] == ["GET", "POST"]
     assert inv["attributes"]["params"] == ["id", "page"]
+
+
+def test_state_rejects_punctuation_only_module_and_credential_names(
+    client: TestClient, project_id: str
+) -> None:
+    for entity_type, name in (("module", "*"), ("credential", ":")):
+        response = client.post(
+            f"/projects/{project_id}/state/entities",
+            json={"entity_type": entity_type, "name": name, "attributes": {}},
+        )
+        assert response.status_code == 422

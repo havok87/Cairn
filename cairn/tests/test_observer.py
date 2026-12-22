@@ -2806,3 +2806,20 @@ def test_content_type_normalization_trims_unmatched_wrapper_edges() -> None:
         )
     )
     assert obs.entities[0].attributes["content_type"] == "image/png; charset=binary"
+
+
+def test_extractor_rejects_punctuation_only_module_and_credential_names() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {"type": "module", "name": "*"},
+                    {"type": "credential", "name": "`"},
+                    {"type": "module", "name": "`billing`"},
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.entities[0].key == ("module", "billing")
