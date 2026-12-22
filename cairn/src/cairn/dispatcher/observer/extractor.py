@@ -1589,7 +1589,7 @@ def _coerce_bool_flag(value: object) -> bool | None:
 
 def _normalize_confidence(value: object) -> float:
     if isinstance(value, str):
-        cleaned = clean_surface_token(value)
+        cleaned = clean_surface_token(value).strip(".,;:!?")
         try:
             if cleaned.endswith("%"):
                 confidence = float(cleaned[:-1].strip()) / 100.0

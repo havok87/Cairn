@@ -3004,7 +3004,7 @@ def test_extractor_normalizes_wrapped_and_percentage_confidence_values() -> None
                     {
                         "type": "host",
                         "name": "10.0.0.13",
-                        "confidence": "**90%**",
+                        "confidence": "**90%.**",
                     },
                     {
                         "type": "host",
