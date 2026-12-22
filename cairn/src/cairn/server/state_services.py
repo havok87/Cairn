@@ -679,7 +679,12 @@ def upsert_entity(
             existing_params = incoming_attributes.get("params")
             merged_params = set(url_params)
             if isinstance(existing_params, list):
-                merged_params.update(str(p) for p in existing_params if str(p).strip())
+                merged_params.update(
+                    clean_param
+                    for p in existing_params
+                    if isinstance(p, str)
+                    and (clean_param := normalize_parameter_name(p))
+                )
             incoming_attributes["params"] = sorted(merged_params)
         if not entity_name:
             raise HTTPException(422, "endpoint name must not be blank after normalization")
@@ -745,13 +750,13 @@ def upsert_entity(
                 raise
 
     old_attributes = json.loads(row["attributes"])
-    old_module_raw = old_attributes.get("module")
+    merged: dict[str, Any] = _normalize_surface_attributes(old_attributes)
+    old_module_raw = merged.get("module")
     old_module = (
         old_module_raw.strip()
         if isinstance(old_module_raw, str) and old_module_raw.strip()
         else None
     )
-    merged: dict[str, Any] = _normalize_surface_attributes(old_attributes)
     for key, value in incoming_attributes.items():
         if key in ("content_type", "content-type"):
             merged.pop("content-type" if key == "content_type" else "content_type", None)
