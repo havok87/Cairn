@@ -2478,6 +2478,27 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                             )
                             if clean_config_param:
                                 js_config_params.append(clean_config_param)
+                if after_call:
+                    for search_params_match in re.finditer(
+                        r"""(?is)new\s+URLSearchParams\s*\(\s*(?:\{([^{}]*)\}|(['\"])(.*?)\2)\s*\)""",
+                        after_call,
+                    ):
+                        if search_params_match.group(1) is not None:
+                            raw_search_params = re.findall(
+                                r"(?:^|,)\s*['\"]?([A-Za-z_$][A-Za-z0-9_$]*)['\"]?\s*:",
+                                search_params_match.group(1),
+                            )
+                        else:
+                            raw_search_params = re.findall(
+                                r"(?:^|[&;])(?:amp;)?([A-Za-z_][A-Za-z0-9_]*)\s*=",
+                                search_params_match.group(3),
+                            )
+                        for raw_param_name in raw_search_params:
+                            clean_config_param = normalize_parameter_name(
+                                raw_param_name
+                            )
+                            if clean_config_param:
+                                js_config_params.append(clean_config_param)
                 if js_config_params:
                     separator = "&" if "?" in raw_js else "?"
                     raw_js = raw_js + separator + "&".join(
