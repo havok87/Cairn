@@ -7,7 +7,10 @@ from dataclasses import dataclass
 from cairn.dispatcher.config import DispatchConfig, ProbeTaskConfig, WorkerConfig
 from cairn.dispatcher.contracts import parse_json_output, validate_probe_payload
 from cairn.dispatcher.controller.planner import ProbeCommand
-from cairn.dispatcher.observer.extractor import endpoint_canonical_key
+from cairn.dispatcher.observer.extractor import (
+    endpoint_canonical_key,
+    strip_markdown_wrappers,
+)
 from cairn.dispatcher.observer.processor import process_worker_output
 from cairn.dispatcher.prompting import load_prompt, probe_prompt_replacements, render_prompt
 from cairn.dispatcher.protocol.client import CairnClient
@@ -283,12 +286,16 @@ def _observe(probe: _Probe, model_output: str, fact_id: str | None) -> str:
         _set_cell(probe, "error", "observer failed to process the probe result")
         return "failed"
     target_key = (probe.command.target.entity_type, probe.command.target.name)
-    identity_aliases = {identity_id.casefold()}
+    identity_aliases = {strip_markdown_wrappers(identity_id).casefold()}
     if probe.command.identity is not None:
-        identity_aliases.add(probe.command.identity.name.casefold())
+        identity_aliases.add(
+            strip_markdown_wrappers(probe.command.identity.name).casefold()
+        )
         username = probe.command.identity.attributes.get("username")
-        if isinstance(username, str) and username.strip():
-            identity_aliases.add(username.strip().casefold())
+        if isinstance(username, str):
+            clean_username = strip_markdown_wrappers(username).strip()
+            if clean_username:
+                identity_aliases.add(clean_username.casefold())
     answered_exact = False
     answered_specialized = False
     specialized_statuses: list[str] = []
