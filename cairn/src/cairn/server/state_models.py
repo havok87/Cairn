@@ -440,11 +440,14 @@ class ImportInventoryRequest(BaseModel):
     @classmethod
     def clean_inventory_lists(cls, value: Any) -> Any:
         if isinstance(value, list):
-            return list(
-                dict.fromkeys(
-                    item.strip() for item in value if isinstance(item, str) and item.strip()
-                )
-            )
+            cleaned: list[str] = []
+            for item in value:
+                if not isinstance(item, str):
+                    continue
+                clean_item = strip_markdown_wrappers(item).strip()
+                if clean_item:
+                    cleaned.append(clean_item)
+            return list(dict.fromkeys(cleaned))
         return value
 
 

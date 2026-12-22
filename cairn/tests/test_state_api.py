@@ -2215,3 +2215,24 @@ def test_upsert_normalizes_password_attribute_aliases_preserving_value(
         attributes={"passwd": "`pw`"},
     )["entity"]
     assert stripped["attributes"]["password"] == "pw"
+
+
+def test_import_inventory_normalizes_wrapped_list_items_and_dedupes(
+    client: TestClient, project_id: str
+) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "modules": ["`billing`", "billing", "**"],
+            "hosts": ["`10.0.0.5`", "“10.0.0.5”"],
+            "credentials": [{"name": "`alice:secret`"}],
+        },
+    )
+    assert response.status_code == 200, response.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    by_type: dict[str, list[str]] = {}
+    for entity in state["entities"]:
+        by_type.setdefault(entity["entity_type"], []).append(entity["name"])
+    assert by_type["module"] == ["billing"]
+    assert by_type["host"] == ["10.0.0.5"]
+    assert by_type["credential"] == ["alice:secret"]
