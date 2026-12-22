@@ -2367,9 +2367,15 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
             continue
         if not parent_host:
             continue
+        body_methods: set[str] = set()
         for body_text in _html_markup_values(entity.attributes):
             if len(body_text) > 1_000_000:
                 continue
+            for method_header_match in re.finditer(
+                r"(?im)^\s*(allow|access-control-allow-methods|x-http-method-override|x-method-override|x-http-method)\s*:\s*(.+?)\s*$",
+                body_text,
+            ):
+                body_methods.update(_method_tokens(method_header_match.group(2)))
             candidate_urls: list[tuple[str, str, list[str]]] = []
             for match in URL_RE.finditer(body_text):
                 raw_url = match.group(0)
@@ -2491,7 +2497,7 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                     )
                 )
             for header_match in re.finditer(
-                r"(?im)^\s*(location|content-location|x-original-url|x-rewrite-url|x-accel-redirect|x-sendfile|x-forwarded-path|x-forwarded-url|refresh|link|content-security-policy)\s*:\s*(.+?)\s*$",
+                r"(?im)^\s*(location|content-location|x-original-url|x-rewrite-url|x-accel-redirect|x-sendfile|x-forwarded-path|x-forwarded-url|refresh|link|content-security-policy)(?:-report-only)?\s*:\s*(.+?)\s*$",
                 body_text,
             ):
                 header_name = header_match.group(1).lower()
@@ -2734,6 +2740,18 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                         observation.relations.append(relation)
             if len(extra) >= 50:
                 break
+        if body_methods:
+            existing_methods = entity.attributes.get("methods")
+            merged_methods = set(body_methods)
+            if isinstance(existing_methods, list):
+                merged_methods.update(
+                    normalize_http_method(item)
+                    for item in existing_methods
+                    if isinstance(item, str) and item.strip()
+                )
+            entity.attributes["methods"] = sorted(
+                method for method in merged_methods if method
+            )
     observation.entities.extend(extra)
 
 

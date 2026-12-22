@@ -1623,6 +1623,9 @@ def test_extractor_discovers_endpoints_from_raw_http_header_text_bodies() -> Non
                                     "X-Original-URL: /raw-proxy\n"
                                     "Content-Security-Policy: default-src 'self'; "
                                     "script-src /raw-csp.js\n"
+                                    "Allow: GET, POST\n"
+                                    "Content-Security-Policy-Report-Only: default-src 'self'; "
+                                    "report-uri /raw-report\n"
                                 )
                             }
                         },
@@ -1638,6 +1641,9 @@ def test_extractor_discovers_endpoints_from_raw_http_header_text_bodies() -> Non
     assert ("endpoint", "https://app.test/raw-api") in by_key
     assert ("endpoint", "https://app.test/raw-proxy") in by_key
     assert ("endpoint", "https://app.test/raw-csp.js") in by_key
+    assert ("endpoint", "https://app.test/raw-report") in by_key
+    raw_parent = by_key[("endpoint", "https://app.test/raw")]
+    assert raw_parent.attributes["methods"] == ["GET", "POST"]
 
 
 def test_extractor_discovers_header_endpoints_and_allow_methods() -> None:
