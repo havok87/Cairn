@@ -185,17 +185,25 @@ PROBE_STRUCTURED_KEYS = frozenset(
 )
 
 
+def _probe_description(data: dict[str, Any]) -> str | None:
+    for key in ("description", "summary", "message"):
+        value = data.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
 def validate_probe_payload(payload: dict[str, Any]) -> tuple[str, str | None]:
     """Accept a wrapped probe result, or an unwrapped one carrying description plus findings."""
     accepted, data = _unwrap_wrapped_payload(payload)
     if accepted is False:
         return "rejected", None
     if accepted is None:
-        if "description" not in payload or not PROBE_STRUCTURED_KEYS & set(payload):
+        if _probe_description(payload) is None or not PROBE_STRUCTURED_KEYS & set(payload):
             raise ValueError("accepted must be true or false")
         data = payload
     assert data is not None
-    description = data.get("description")
-    if not isinstance(description, str) or not description.strip():
+    description = _probe_description(data)
+    if description is None:
         raise ValueError("description is required")
-    return "fact", description.strip()
+    return "fact", description
