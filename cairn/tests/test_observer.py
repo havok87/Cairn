@@ -4031,3 +4031,28 @@ def test_identifier_normalizers_unwrap_angle_and_parenthesis_pairs() -> None:
     assert obs.relations[0].relation_type == "discovered_from"
     assert obs.techniques[0].technique == "web/sqli"
     assert obs.techniques[0].result == "vulnerable"
+
+
+def test_extractor_normalizes_angle_wrapped_target_ids() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [{"type": "endpoint", "name": "https://app.test/wrapped-target"}],
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "target": "<e001>",
+                        "result": "vulnerable",
+                    },
+                    {
+                        "technique": "web/xss",
+                        "target": {"id": "(e001)"},
+                        "result": "not_vulnerable",
+                    },
+                ],
+            }
+        )
+    )
+    assert obs.techniques[0].target_id == "e001"
+    assert obs.techniques[1].target_id == "e001"

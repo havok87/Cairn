@@ -2048,7 +2048,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         if decoded_target is not None:
             target = decoded_target
     target_id = (
-        strip_markdown_wrappers(target)
+        clean_surface_token(target) or None
         if isinstance(target, str) and target.strip()
         else None
     )
@@ -2062,7 +2062,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
             or target.get("value")
         )
         if isinstance(raw_target_id, str) and raw_target_id.strip():
-            target_id = strip_markdown_wrappers(raw_target_id)
+            target_id = clean_surface_token(raw_target_id) or None
     details = (
         item.get("details")
         or item.get("summary")
