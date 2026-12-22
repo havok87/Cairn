@@ -550,6 +550,29 @@ def test_identity_username_is_resolved_to_credential_entity_id() -> None:
     assert innovation.details["identity_id"] == "e004"
 
 
+def test_extractor_normalizes_camel_case_attribute_key_aliases() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/aliases",
+                    "attributes": {
+                        "ContentType": " image/png ", 
+                        "MimeType": "image/png",
+                        "ResponseHeaders": ["X-A: 1"],
+                    },
+                }
+            ],
+        )
+    )
+    attrs = obs.entities[0].attributes
+    assert attrs["content_type"] == "image/png"
+    assert attrs["mime_type"] == "image/png"
+    assert attrs["response_headers"] == {"X-A": "1"}
+
+
 def test_extractor_normalizes_entity_and_relation_types() -> None:
     obs = extract_observation(
         _wrapped(

@@ -194,6 +194,25 @@ def test_upsert_entity_ignores_non_string_methods_and_params(client: TestClient,
     assert entity["attributes"]["params"] == ["id"]
 
 
+def test_upsert_entity_normalizes_camel_case_attribute_key_aliases(
+    client: TestClient, project_id: str
+) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/aliases",
+        attributes={
+            "ContentType": " image/png ",
+            "MimeType": "image/png",
+            "ResponseHeaders": ["X-A: 1"],
+        },
+    )["entity"]
+    assert entity["attributes"]["content_type"] == "image/png"
+    assert entity["attributes"]["mime_type"] == "image/png"
+    assert entity["attributes"]["response_headers"] == {"X-A": "1"}
+
+
 def test_upsert_entity_normalizes_case_variant_known_attribute_keys(client: TestClient, project_id: str) -> None:
     entity = _entity(
         client,

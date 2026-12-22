@@ -47,6 +47,20 @@ KNOWN_ATTRIBUTE_KEYS = frozenset({
     "content_type", "content-type", "mime_type", "mime-type",
     "role", "username", "verified",
 })
+ATTRIBUTE_KEY_ALIASES = {
+    "contenttype": "content_type",
+    "mimetype": "mime_type",
+    "responseheaders": "response_headers",
+    "responseheader": "response_headers",
+}
+
+
+def canonical_attribute_key(raw_key: object) -> str | None:
+    lowered = str(raw_key).strip().lower()
+    if lowered in KNOWN_ATTRIBUTE_KEYS:
+        return lowered
+    compact = "".join(char for char in lowered if char.isalnum())
+    return ATTRIBUTE_KEY_ALIASES.get(compact)
 
 STATIC_CONTENT_TYPE_PREFIXES = (
     "image/", "audio/", "video/", "font/", "text/css", "application/javascript",
@@ -450,10 +464,10 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     else:
         attributes = dict(attributes)
     for attr_key in list(attributes):
-        lowered_key = str(attr_key).strip().lower()
-        if lowered_key in KNOWN_ATTRIBUTE_KEYS and attr_key != lowered_key:
+        canonical_key = canonical_attribute_key(attr_key)
+        if canonical_key is not None and attr_key != canonical_key:
             value = attributes.pop(attr_key)
-            attributes.setdefault(lowered_key, value)
+            attributes.setdefault(canonical_key, value)
     for header_field in ("headers", "response_headers"):
         raw_headers = attributes.get(header_field)
         if isinstance(raw_headers, list):
