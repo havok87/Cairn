@@ -5031,7 +5031,10 @@ def test_extractor_infers_methods_from_method_override_headers() -> None:
                         "type": "endpoint",
                         "name": "https://app.test/method-override",
                         "attributes": {
-                            "headers": {"X-HTTP-Method-Override": "PATCH"},
+                            "headers": {
+                                "X-HTTP-Method-Override": "PATCH",
+                                "X-HTTP-Method": "DELETE",
+                            },
                             "response": {"headers": {"X-Method-Override": "PUT"}},
                         },
                     }
@@ -5040,7 +5043,7 @@ def test_extractor_infers_methods_from_method_override_headers() -> None:
             }
         )
     )
-    assert obs.entities[0].attributes["methods"] == ["PATCH", "PUT"]
+    assert obs.entities[0].attributes["methods"] == ["DELETE", "PATCH", "PUT"]
 
 
 def test_extractor_ignores_malformed_json_request_parameter_values() -> None:

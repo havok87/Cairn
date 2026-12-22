@@ -1187,6 +1187,7 @@ def _allow_header_methods(headers: object) -> set[str]:
             "access-control-allow-methods",
             "x-http-method-override",
             "x-method-override",
+            "x-http-method",
         ):
             continue
         methods.update(_method_tokens(value))
@@ -1206,6 +1207,7 @@ def methods_from_allow_headers(attributes: dict[str, object]) -> list[str]:
                 "access-control-allow-methods",
                 "x-http-method-override",
                 "x-method-override",
+                "x-http-method",
             ):
                 methods.update(_method_tokens(raw_value))
             elif canonical_attribute_key(raw_name) == "methods":
