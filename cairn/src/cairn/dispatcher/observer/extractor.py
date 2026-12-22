@@ -435,6 +435,10 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
         for entity in observation.entities
         if entity.entity_type == "endpoint"
     }
+    seen_relations = {
+        (relation.source, relation.target, relation.relation_type)
+        for relation in observation.relations
+    }
     extra: list[EntityObservation] = []
     for entity in list(observation.entities):
         candidates = [
@@ -497,6 +501,14 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
                             item for item in existing_params if isinstance(item, str) and item
                         )
                     known_endpoint.attributes["params"] = sorted(merged_params)
+                if known_endpoint.key != entity.key:
+                    relation = RelationObservation(
+                        known_endpoint.key, entity.key, "discovered_from"
+                    )
+                    relation_key = (relation.source, relation.target, relation.relation_type)
+                    if relation_key not in seen_relations:
+                        seen_relations.add(relation_key)
+                        observation.relations.append(relation)
                 continue
             attrs = {"params": params} if params else {}
             discovered = EntityObservation(
@@ -508,9 +520,13 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
             endpoints_by_key[key] = discovered
             extra.append(discovered)
             if discovered.key != entity.key:
-                observation.relations.append(
-                    RelationObservation(discovered.key, entity.key, "discovered_from")
+                relation = RelationObservation(
+                    discovered.key, entity.key, "discovered_from"
                 )
+                relation_key = (relation.source, relation.target, relation.relation_type)
+                if relation_key not in seen_relations:
+                    seen_relations.add(relation_key)
+                    observation.relations.append(relation)
     observation.entities.extend(extra)
 
 

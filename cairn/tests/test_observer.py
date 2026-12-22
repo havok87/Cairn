@@ -2916,3 +2916,40 @@ def test_extractor_builds_credential_name_from_username_and_password_fields() ->
         ("credential", "bob"),
     ]
     assert obs.entities[0].attributes["username"] == "alice"
+
+
+def test_header_discovery_records_provenance_from_each_parent_entity() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/first",
+                        "headers": {"Location": "/shared"},
+                    },
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/second",
+                        "headers": {"Location": "https://app.test/shared"},
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    relations = {
+        (relation.source, relation.target, relation.relation_type)
+        for relation in obs.relations
+    }
+    assert (
+        ("endpoint", "https://app.test/shared"),
+        ("endpoint", "https://app.test/first"),
+        "discovered_from",
+    ) in relations
+    assert (
+        ("endpoint", "https://app.test/shared"),
+        ("endpoint", "https://app.test/second"),
+        "discovered_from",
+    ) in relations
