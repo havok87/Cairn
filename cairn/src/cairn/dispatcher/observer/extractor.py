@@ -2623,6 +2623,22 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                         fields = formdata_fields.get(form_body_match.group(1))
                         if fields:
                             js_config_params.extend(sorted(fields))
+                if after_call and re.search(
+                    r"axios\.(?:post|put|patch)", call_text
+                ):
+                    direct_data_match = re.match(
+                        r"\s*,\s*\{([^{}]*)\}", after_call
+                    )
+                    if direct_data_match is not None:
+                        for raw_param_name in re.findall(
+                            r"(?:^|,)\s*['\"]?([A-Za-z_$][A-Za-z0-9_$]*)['\"]?\s*:",
+                            direct_data_match.group(1),
+                        ):
+                            clean_config_param = normalize_parameter_name(
+                                raw_param_name
+                            )
+                            if clean_config_param:
+                                js_config_params.append(clean_config_param)
                 if js_config_params:
                     separator = "&" if "?" in raw_js else "?"
                     raw_js = raw_js + separator + "&".join(

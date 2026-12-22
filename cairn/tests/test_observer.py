@@ -1864,7 +1864,8 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "img.setAttribute('src', '/attr-image.png');\n"
                                     "anchor.setAttribute('href', '/attr-link');\n"
                                     "fetch(`/api/users/${userId}?limit=10`);\n"
-                                    "axios.post('/api/create', {});\n"
+                                    "axios.post('/api/create', { name: 'x', tags: [] });\n"
+                                    "axios.patch('/api/item', { status: 'done' });\n"
                                     "axios.get('/api/list', { params: { page: 2, sort: 'asc' } });\n"
                                     "axios({ url: '/api/config?mode=full', method: 'PUT', "
                                     "params: { detail: 1, page: 2 }, data: { title: 'x' } });\n"
@@ -1963,9 +1964,12 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     assert by_key[("endpoint", "https://app.test/attr-link")].attributes[
         "methods"
     ] == ["GET"]
-    assert by_key[("endpoint", "https://app.test/api/create")].attributes[
-        "methods"
-    ] == ["POST"]
+    create = by_key[("endpoint", "https://app.test/api/create")]
+    assert create.attributes["methods"] == ["POST"]
+    assert create.attributes["params"] == ["name", "tags"]
+    item = by_key[("endpoint", "https://app.test/api/item")]
+    assert item.attributes["methods"] == ["PATCH"]
+    assert item.attributes["params"] == ["status"]
     listing = by_key[("endpoint", "https://app.test/api/list")]
     assert listing.attributes["methods"] == ["GET"]
     assert listing.attributes["params"] == ["page", "sort"]
