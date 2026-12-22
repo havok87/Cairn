@@ -2694,7 +2694,7 @@ def test_extractor_normalizes_query_syntax_in_parameter_lists_and_results() -> N
                         "type": "endpoint",
                         "name": "https://app.test/params",
                         "attributes": {
-                            "params": ["?id", "&q=", "**page=2**", "item#section", "``"]
+                            "params": ["?id", "&q=", "**page=2**", "item#section", "[size]", "``"]
                         },
                     }
                 ],
@@ -2708,7 +2708,7 @@ def test_extractor_normalizes_query_syntax_in_parameter_lists_and_results() -> N
             }
         )
     )
-    assert obs.entities[0].attributes["params"] == ["id", "item", "page", "q"]
+    assert obs.entities[0].attributes["params"] == ["id", "item", "page", "q", "size"]
     assert obs.techniques[0].parameter == "id"
 
 

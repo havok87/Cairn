@@ -768,6 +768,15 @@ def normalize_parameter_name(value: str) -> str:
     """Normalize a parameter name by removing wrappers and query-string syntax."""
     cleaned = clean_surface_token(value).lstrip("?&")
     cleaned = cleaned.split("#", 1)[0].split("=", 1)[0].strip()
+    if (
+        len(cleaned) >= 2
+        and cleaned.startswith("[")
+        and cleaned.endswith("]")
+        and "[" not in cleaned[1:-1]
+        and "]" not in cleaned[1:-1]
+    ):
+        inner = cleaned[1:-1].strip()
+        return inner
     return cleaned
 
 
