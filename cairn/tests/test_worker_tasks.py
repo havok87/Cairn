@@ -262,3 +262,45 @@ def test_scope_relation_accepts_specialized_results_only_when_commanded_scope_is
     assert _scope_relation("GET", "id", "GET", "id") == "exact"
     assert _scope_relation("GET", "id", "POST", "id") is None
     assert _scope_relation("GET", "id", "GET", "other") is None
+
+
+def test_bootstrap_recovers_malformed_completion_json_and_completes(monkeypatch) -> None:
+    config = make_config()
+    intent = make_intent()
+    project = make_project(intents=[intent])
+    client = FakeClient(project)
+    containers = FakeContainerManager()
+    driver = FakeDriver()
+    lease = FakeLease()
+
+    monkeypatch.setattr(bootstrap, "get_driver", lambda *_a, **_k: driver)
+    monkeypatch.setattr(bootstrap.HeartbeatLease, "for_intent", _lease_factory(lease))
+    monkeypatch.setattr(
+        bootstrap,
+        "run_worker_process",
+        lambda *_args, **_kwargs: ProcessResult(
+            0,
+            '{"accepted":true,"data":{"fact":{"description":"recovered fact\nline"},'
+            '"complete":{"description":"recovered goal complete"}',
+            "",
+        ),
+    )
+
+    outcome = bootstrap.run_bootstrap_task(
+        config,
+        client,
+        containers,
+        project,
+        intent,
+        config.workers[0],
+        TaskCancellation(),
+    )
+
+    assert outcome == "success"
+    assert client.concluded == [
+        ("proj_001", "i001", "test-worker", "recovered fact\nline")
+    ]
+    assert client.completed == [
+        ("proj_001", ["f002"], "recovered goal complete", "test-worker")
+    ]
+    assert lease.started and lease.stopped

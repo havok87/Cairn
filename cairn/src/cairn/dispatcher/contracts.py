@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from cairn.dispatcher.observer.extractor import coerce_accepted_flag, extract_description
@@ -100,9 +101,56 @@ def _looks_like_reason_data(payload: dict[str, Any]) -> bool:
 
 
 def _looks_like_bootstrap_execute_data(payload: dict[str, Any]) -> bool:
-    if not isinstance(payload, dict) or set(payload) != {"fact", "complete"}:
+    if not isinstance(payload, dict):
+        return False
+    if not {"fact", "complete"}.issubset(payload):
         return False
     return _is_dict(payload.get("fact")) and _is_dict(payload.get("complete"))
+
+
+def recover_bootstrap_descriptions(
+    text: str, *, require_complete: bool = True
+) -> tuple[str, str | None] | None:
+    """Recover fact/complete descriptions from slightly malformed bootstrap JSON text."""
+    if not isinstance(text, str) or not text.strip():
+        return None
+
+    def _description_for(name: str) -> str | None:
+        key_match = re.search(
+            rf"""(?is)["']?{name}["']?\s*:\s*\{{""",
+            text,
+        )
+        if key_match is None:
+            return None
+        tail = text[key_match.end() : key_match.end() + 200_000]
+        description_match = re.search(
+            r"""(?is)["']?(?:description|summary|details|detail|message)["']?\s*:\s*("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')""",
+            tail,
+        )
+        if description_match is None:
+            return None
+        literal = description_match.group(1)
+        value: Any = None
+        try:
+            value = json.loads(literal)
+        except json.JSONDecodeError:
+            try:
+                value = load_json_tolerant(literal)
+            except (json.JSONDecodeError, ValueError):
+                return None
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+        return None
+
+    fact_description = _description_for("fact")
+    complete_description = _description_for("complete")
+    if require_complete:
+        if fact_description and complete_description:
+            return fact_description, complete_description
+        return None
+    if fact_description or complete_description:
+        return fact_description or "", complete_description
+    return None
 
 
 def _looks_like_bootstrap_conclude_data(payload: dict[str, Any]) -> bool:
@@ -170,6 +218,8 @@ def validate_bootstrap_execute_payload(payload: dict[str, Any]) -> tuple[str, di
         data = payload
     if not isinstance(data, dict):
         raise ValueError("accepted must be true or false")
+    if not isinstance(data, dict):
+        raise ValueError("accepted must be true or false")
 
     fact = data.get("fact")
     if not isinstance(fact, dict):
@@ -201,9 +251,6 @@ def validate_bootstrap_conclude_payload(payload: dict[str, Any]) -> tuple[str, s
         data = payload
     if not isinstance(data, dict):
         raise ValueError("accepted must be true or false")
-    extra_keys = set(data) - {"fact", "complete"}
-    if extra_keys:
-        raise ValueError("unexpected keys in conclude payload")
     fact = data.get("fact")
     if not isinstance(fact, dict):
         raise ValueError("fact is required")

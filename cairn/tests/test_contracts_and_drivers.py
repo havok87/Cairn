@@ -168,3 +168,56 @@ def test_contracts_accept_summary_and_bom_description_aliases() -> None:
     assert validate_explore_payload(
         {"accepted": True, "data": {"summary": "explore summary"}}
     ) == ("fact", "explore summary")
+
+
+def test_bootstrap_accepts_extra_structured_fields_and_recovers_malformed_json() -> None:
+    from cairn.dispatcher.contracts import (
+        recover_bootstrap_descriptions,
+        validate_bootstrap_execute_payload,
+    )
+
+    structured_payload = {
+        "accepted": True,
+        "data": {
+            "fact": {"description": "fact with structured evidence"},
+            "complete": {"description": "goal complete"},
+            "techniques_applied": [{"technique": "web/sqli", "result": "vulnerable"}],
+            "entities": [{"type": "endpoint", "name": "https://app.test/x"}],
+            "relations": [],
+            "evidence": [{"request": {"method": "GET"}, "response": {"status": 200}}],
+        },
+    }
+    kind, result = validate_bootstrap_execute_payload(structured_payload)
+    assert kind == "complete"
+    assert result == {
+        "fact_description": "fact with structured evidence",
+        "complete_description": "goal complete",
+    }
+    unwrapped = {
+        "fact": {"description": "unwrapped fact"},
+        "complete": {"description": "unwrapped complete"},
+        "entities": [{"type": "endpoint", "name": "https://app.test/y"}],
+    }
+    assert validate_bootstrap_execute_payload(unwrapped) == (
+        "complete",
+        {
+            "fact_description": "unwrapped fact",
+            "complete_description": "unwrapped complete",
+        },
+    )
+    malformed = (
+        '{"accepted":true,"data":{"fact":{"description":"line one\nline two"},\n'
+        '"complete":{"description":"done with \'quotes\'"}'
+    )
+    recovered = recover_bootstrap_descriptions(malformed)
+    assert recovered is not None
+    assert recovered[0] == "line one\nline two"
+    assert recovered[1] == "done with 'quotes'"
+    conclude_malformed = (
+        '{"accepted":true,"data":{"fact":{"description":"conclude fact\nstill valid"}}'
+    )
+    recovered_fact = recover_bootstrap_descriptions(
+        conclude_malformed, require_complete=False
+    )
+    assert recovered_fact is not None
+    assert recovered_fact[0] == "conclude fact\nstill valid"

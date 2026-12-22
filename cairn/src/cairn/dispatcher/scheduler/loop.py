@@ -580,12 +580,18 @@ class DispatcherLoop:
         policy = dashboard.policy
         # In goal/hybrid policy modes, allow the v1-style bootstrap/goal-solving
         # worker to pursue the objective before the coverage loop takes over.
-        if (
-            policy.policy.mode in ("goal", "hybrid")
-            and self._is_initial_project(project)
-            and self._project_requires_bootstrap(project)
-        ):
-            return self._dispatch_initial_project(project)
+        if policy.policy.mode in ("goal", "hybrid"):
+            if (
+                self._is_initial_project(project)
+                and self._project_requires_bootstrap(project)
+            ):
+                return self._dispatch_initial_project(project)
+            if self._bootstrap_concluded(project) and any(
+                "reason" in worker.task_types for worker in self.config.workers
+            ):
+                # Bootstrap concluded with a fact-only fallback (or partial goal result):
+                # hand back to the goal-directed reason/explore path before coverage mode.
+                return None
         if not state.coverage and not in_flight and self._seed_from_origin(project):
             dashboard = self.client.get_dashboard(project_id, observations=20)
             state = dashboard.state
@@ -1046,6 +1052,15 @@ class DispatcherLoop:
             and intent.creator == BOOTSTRAP_INTENT_CREATOR
             and intent.from_ == ["origin"]
             and intent.to is None
+        )
+
+    def _bootstrap_concluded(self, project: ProjectDetail) -> bool:
+        return any(
+            intent.description == BOOTSTRAP_INTENT_DESCRIPTION
+            and intent.creator == BOOTSTRAP_INTENT_CREATOR
+            and intent.from_ == ["origin"]
+            and intent.to is not None
+            for intent in project.intents
         )
 
     def _get_bootstrap_intent(self, project: ProjectDetail) -> Intent | None:

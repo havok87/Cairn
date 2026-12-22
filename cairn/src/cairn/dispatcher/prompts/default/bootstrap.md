@@ -11,7 +11,21 @@ When rejecting a task, return the following (under no circumstances should you r
 
 Only return the following after you have confirmed that Goal has been satisfied:
 ```json
-{"accepted": true, "data": {"fact": {"description": "..."}, "complete": {"description": "..."}}}
+{
+  "accepted": true,
+  "data": {
+    "fact": {"description": "..."},
+    "complete": {"description": "..."},
+    "techniques_applied": [
+      {"target": "https://app.example/admin", "technique": "web/authz_bypass", "identity_id": "anonymous", "http_method": "GET", "parameter": "", "result": "vulnerable", "details": "...", "verified": true, "scope_conditions": {"identity": "anonymous", "method": "GET"}, "evidence": [{"request": {"method": "GET", "url": "..."}, "response": {"status": 200, "body": "..."}, "summary": "..."}]}
+    ],
+    "entities": [],
+    "relations": [],
+    "evidence": [
+      {"request": {"method": "GET", "url": "..."}, "response": {"status": 200, "body": "..."}, "summary": "...", "tool": "http", "content_hash": "sha256:..."}
+    ]
+  }
+}
 ```
 
 # Rules
@@ -21,6 +35,7 @@ Only return the following after you have confirmed that Goal has been satisfied:
 - `fact.description` must clearly state the confirmed key objective results. For example, in a CTF scenario, it may include multiple flags, shells, privilege proofs, key exploitation results, and similar evidence.
 - `complete.description` should explain why the currently confirmed results are sufficient to prove that Goal has been achieved.
 - Do not put long data blobs in `description`. Long data should be placed in a file and referenced from `description` instead.
+- Also include structured `techniques_applied`, `entities`, `relations`, and `evidence` arrays under `data` whenever they apply so the Observer can ingest confirmed findings into the structured coverage and evidence map. Every `vulnerable` result requires bounded request/response evidence, and conditional outcomes must include `scope_conditions` or explicit conditions in `details`. Write large bodies to files and reference their paths in evidence metadata instead of pasting blobs.
 
 # Context
 ## Origin

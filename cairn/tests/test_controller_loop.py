@@ -612,3 +612,29 @@ def test_v2_verification_policy_schedules_verification_pass(
     ]
     assert verify_intents
     assert verify_intents[0].description.startswith("[verify web/sqli")
+
+
+def test_v2_goal_mode_routes_concluded_bootstrap_fact_to_reason_not_coverage(
+    tmp_path, live_server, monkeypatch, close_loops
+) -> None:
+    loop = _loop(
+        tmp_path,
+        live_server,
+        monkeypatch,
+        mode="v2",
+        probe=_probe("not_vulnerable"),
+    )
+    close_loops.append(loop)
+    project_id = _origin(live_server, "https://app.test/")
+    response = live_server.http.put(
+        f"/projects/{project_id}/state/policy", json={"mode": "goal"}
+    )
+    response.raise_for_status()
+    assert _tick(loop) == 1  # bootstrap task (fact-only fallback)
+    detail = live_server.client.get_project(project_id)
+    assert any(intent.creator == "dispatcher.bootstrap" for intent in detail.intents)
+    assert _tick(loop) >= 1  # goal-directed reason/explore path, not coverage probe
+    detail = live_server.client.get_project(project_id)
+    assert not any(
+        intent.creator == PROBE_INTENT_CREATOR for intent in detail.intents
+    )

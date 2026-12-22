@@ -7113,3 +7113,63 @@ def test_verified_contradiction_downgrades_previous_vulnerability(live_server) -
     assert cell.status == "not_vulnerable"
     assert cell.verification == "contradicted"
     assert cell.evidence_ids
+
+
+def test_processor_ingests_bootstrap_structured_claims_and_evidence(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    endpoint, _ = client.upsert_entity(
+        pid, "endpoint", "https://app.test/bootstrap-claim", {"methods": ["GET"]}
+    )
+    raw = _wrapped(
+        fact={"description": "Bootstrap confirmed an authorization bypass."},
+        complete={"description": "Administrator access demonstrated."},
+        techniques_applied=[
+            {
+                "target": endpoint.id,
+                "technique": "web/authz_bypass",
+                "identity_id": "anonymous",
+                "http_method": "GET",
+                "parameter": "",
+                "result": "vulnerable",
+                "details": "GET /bootstrap-claim returned admin panel anonymously",
+                "verified": True,
+                "scope_conditions": {"identity": "anonymous", "method": "GET"},
+                "evidence": [
+                    {
+                        "request": {"method": "GET", "url": "https://app.test/bootstrap-claim"},
+                        "response": {"status": 200, "body": "admin panel"},
+                        "summary": "admin panel exposed",
+                        "verdict": "vulnerable",
+                        "tool": "http",
+                    }
+                ],
+            }
+        ],
+        entities=[],
+        relations=[],
+    )
+    process_worker_output(
+        client,
+        pid,
+        "bootstrap-worker",
+        raw,
+        intent_id="i001",
+        fact_id="f001",
+        default_target_id=endpoint.id,
+    )
+    state = client.get_system_state(pid)
+    cell = next(
+        cell
+        for cell in state.coverage
+        if cell.target_entity_id == endpoint.id
+        and cell.technique == "web/authz_bypass"
+    )
+    assert cell.status == "vulnerable"
+    assert cell.verification == "verified"
+    assert cell.evidence_ids
+    evidence = client.list_evidence(
+        pid, target_entity_id=endpoint.id, technique="web/authz_bypass"
+    )
+    assert evidence
+    assert evidence[0].request["method"] == "GET"
+    assert evidence[0].response["status"] == 200

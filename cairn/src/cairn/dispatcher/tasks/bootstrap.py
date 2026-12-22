@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import json
 import logging
 import time
 
 from cairn.dispatcher.config import DispatchConfig, WorkerConfig
 from cairn.dispatcher.contracts import (
     parse_json_output,
+    recover_bootstrap_descriptions,
     validate_bootstrap_conclude_payload,
     validate_bootstrap_execute_payload,
 )
@@ -135,11 +137,47 @@ def run_bootstrap_task(
             best_effort_release(client, project.project.id, intent.id, worker.name)
             return "failed"
         if not did_timeout(first) and first.returncode == 0:
+            model_output = driver.extract_response_text(first.stdout, first.stderr)
             try:
-                model_output = driver.extract_response_text(first.stdout, first.stderr)
                 payload = parse_json_output(model_output)
                 kind, data = validate_bootstrap_execute_payload(payload)
             except Exception as exc:
+                recovered = recover_bootstrap_descriptions(model_output, require_complete=True)
+                if recovered is not None:
+                    fact_description, complete_description = (
+                        recovered[0],
+                        recovered[1] or recovered[0],
+                    )
+                    LOG.info(
+                        "bootstrap recovered completion descriptions from malformed JSON project=%s intent=%s worker=%s error=%s execute_ms=%s",
+                        project.project.id,
+                        intent.id,
+                        worker.name,
+                        exc,
+                        execute_ms,
+                    )
+                    canonical_output = json.dumps(
+                        {
+                            "accepted": True,
+                            "data": {
+                                "fact": {"description": fact_description},
+                                "complete": {"description": complete_description},
+                            },
+                        },
+                        ensure_ascii=False,
+                    )
+                    return _write_bootstrap_complete_result(
+                        client,
+                        project.project.id,
+                        intent.id,
+                        worker.name,
+                        fact_description,
+                        complete_description,
+                        source="bootstrap_recovered",
+                        phase_ms=execute_ms,
+                        total_ms=int((time.perf_counter() - task_started) * 1000),
+                        observe_text=observer_text(config, canonical_output),
+                    )
                 LOG.warning(
                     "bootstrap parse failed project=%s intent=%s worker=%s error=%s execute_ms=%s total_ms=%s stdout_preview=%s stderr_preview=%s",
                     project.project.id,
@@ -349,6 +387,35 @@ def _try_conclude_fallback(
             )
         kind, fact_description = validate_bootstrap_conclude_payload(payload)
     except Exception as exc:
+        recovered = None
+        raw_output = driver.extract_response_text(result.stdout, result.stderr)
+        recovered_pair = recover_bootstrap_descriptions(raw_output, require_complete=False)
+        if recovered_pair is not None:
+            recovered = recovered_pair[0] or recovered_pair[1]
+        if recovered is not None:
+            LOG.info(
+                "bootstrap conclude recovered fact description from malformed JSON project=%s intent=%s worker=%s error=%s",
+                project.project.id,
+                intent.id,
+                worker.name,
+                exc,
+            )
+            return write_conclude_result(
+                client,
+                project.project.id,
+                intent.id,
+                worker.name,
+                recovered,
+                source="bootstrap_conclude_recovered",
+                phase_ms=conclude_ms,
+                observe_text=observer_text(
+                    config,
+                    json.dumps(
+                        {"accepted": True, "data": {"fact": {"description": recovered}}},
+                        ensure_ascii=False,
+                    ),
+                ),
+            )
         LOG.warning(
             "bootstrap conclude parse failed project=%s intent=%s worker=%s error=%s conclude_ms=%s stdout_preview=%s stderr_preview=%s",
             project.project.id,
