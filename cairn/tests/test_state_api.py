@@ -3066,3 +3066,22 @@ def test_state_extracts_parameters_from_request_body_metadata(
         },
     )["entity"]
     assert endpoint["attributes"]["params"] == ["next", "remember", "role", "username"]
+
+
+def test_state_unwraps_entity_names_with_trailing_punctuation_but_preserves_plain_ones(
+    client: TestClient, project_id: str
+) -> None:
+    wrapped = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="**`wrapped:pass`**.",
+    )["entity"]
+    plain = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="plain:pass.",
+    )["entity"]
+    assert wrapped["name"] == "wrapped:pass"
+    assert plain["name"] == "plain:pass."

@@ -1041,12 +1041,25 @@ MARKDOWN_WRAPPER_PAIRS = {
 def strip_markdown_wrappers(value: str) -> str:
     """Strip matching outer quote, backtick, or emphasis wrappers from a scalar value."""
     text = value.lstrip("\ufeff").strip()
-    while len(text) >= 2 and text[-1] == MARKDOWN_WRAPPER_PAIRS.get(text[0]):
-        inner = text[1:-1].strip()
-        if not inner:
-            return ""
-        text = inner
-    return text
+    while True:
+        if len(text) >= 2 and text[-1] == MARKDOWN_WRAPPER_PAIRS.get(text[0]):
+            inner = text[1:-1].strip()
+            if not inner:
+                return ""
+            text = inner
+            continue
+        candidate = text.rstrip(".,;:!?")
+        if (
+            candidate != text
+            and len(candidate) >= 2
+            and candidate[-1] == MARKDOWN_WRAPPER_PAIRS.get(candidate[0])
+        ):
+            inner = candidate[1:-1].strip()
+            if not inner:
+                return ""
+            text = inner
+            continue
+        return text
 
 
 def clean_surface_token(value: str) -> str:
@@ -1116,11 +1129,6 @@ def normalize_secret_value(value: str) -> str:
     stripped = strip_markdown_wrappers(core)
     if stripped and stripped != core:
         return stripped
-    candidate = core.strip(".,;:!?")
-    if candidate != core:
-        stripped_candidate = strip_markdown_wrappers(candidate)
-        if stripped_candidate and stripped_candidate != candidate:
-            return stripped_candidate
     return value
 
 

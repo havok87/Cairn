@@ -4885,3 +4885,23 @@ def test_extractor_preserves_plain_secret_punctuation_but_unwraps_wrapped_secret
     by_key = {entity.key: entity for entity in obs.entities}
     assert by_key[("credential", "plain:secret")].attributes["password"] == "secret."
     assert by_key[("credential", "wrapped:secret")].attributes["password"] == "secret"
+
+
+def test_strip_markdown_wrappers_unwraps_with_trailing_punctuation_but_preserves_plain_text() -> None:
+    from cairn.dispatcher.observer.extractor import strip_markdown_wrappers
+
+    assert strip_markdown_wrappers("**`user:pass`**.") == "user:pass"
+    assert strip_markdown_wrappers("user:pass.") == "user:pass."
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {"type": "credential", "name": "**`user:pass`**."},
+                    {"type": "credential", "name": "plain:pass."},
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert [entity.name for entity in obs.entities] == ["user:pass", "plain:pass."]
