@@ -1082,7 +1082,15 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
     if raw_result_value is None or (
         isinstance(raw_result_value, str) and not raw_result_value.strip()
     ):
-        raw_result_value = item.get("status") or item.get("outcome") or ""
+        raw_result_value = item.get("status") or item.get("outcome")
+    if raw_result_value is None:
+        vulnerable_flag = item.get("vulnerable")
+        if isinstance(vulnerable_flag, bool):
+            raw_result_value = "vulnerable" if vulnerable_flag else "not_vulnerable"
+    if raw_result_value is None:
+        raw_result_value = ""
+    if isinstance(raw_result_value, bool):
+        raw_result_value = "vulnerable" if raw_result_value else "not_vulnerable"
     raw_result = str(raw_result_value).strip().strip(".,;:!?").lower()
     result_key = re.sub(r"[\s-]+", "_", raw_result)
     result = (
