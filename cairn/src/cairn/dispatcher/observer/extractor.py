@@ -73,7 +73,7 @@ TECHNIQUE_ALIASES: dict[str, str] = {
 
 def normalize_technique_id(value: str) -> str:
     cleaned = re.sub(r"\s*/\s*", "/", value.strip().lower())
-    cleaned = re.sub(r"\s+", "_", cleaned)
+    cleaned = re.sub(r"[\s-]+", "_", cleaned)
     return TECHNIQUE_ALIASES.get(cleaned, cleaned)
 
 EntityKey = tuple[str, str]
