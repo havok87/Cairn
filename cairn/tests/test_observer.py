@@ -1656,7 +1656,10 @@ def test_extractor_discovers_endpoints_from_embedded_openapi_spec() -> None:
                     "type": "object",
                     "properties": {"code": {"type": "string"}},
                 },
-            }
+            },
+            "pathItems": {
+                "Health": {"get": {"responses": {}}},
+            },
         },
         "paths": {
             "/pets/{petId}": {
@@ -1680,7 +1683,7 @@ def test_extractor_discovers_endpoints_from_embedded_openapi_spec() -> None:
                     "responses": {},
                 },
             },
-            "/health": {"get": {"responses": {}}},
+            "/health": {"$ref": "#/components/pathItems/Health"},
         },
     }
     obs = extract_observation(

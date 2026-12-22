@@ -1889,6 +1889,7 @@ def _add_api_spec_endpoints(observation: ExtractedObservation) -> None:
             elif isinstance(mapping.get("basePath"), str) and mapping.get("basePath"):
                 base_url = urljoin(root_url + "/", strip_url_wrappers(mapping["basePath"])).rstrip("/")
             for raw_path, path_item in paths.items():
+                path_item = _resolve_api_ref(path_item, mapping)
                 if not isinstance(raw_path, str) or not isinstance(path_item, dict):
                     continue
                 clean_path = raw_path.strip()
