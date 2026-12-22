@@ -251,6 +251,8 @@ def upsert_entity(
             if raw_value is None or (isinstance(raw_value, str) and not raw_value.strip()):
                 clear_keys.add(field)
     incoming_attributes = _normalize_surface_attributes(body.attributes)
+    for clear_key in clear_keys:
+        incoming_attributes.pop(clear_key, None)
     entity_name = body.name.strip()
     if body.entity_type == "domain":
         entity_name = entity_name.lower().rstrip(".")

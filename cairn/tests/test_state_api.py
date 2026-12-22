@@ -130,6 +130,25 @@ def test_upsert_host_and_service_canonicalize_idna(client: TestClient, project_i
     assert service["name"] == "xn--bcher-kva.example:443/tcp"
 
 
+def test_upsert_new_entity_drops_explicit_null_attributes(client: TestClient, project_id: str) -> None:
+    cred = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="nulls@app.test",
+        attributes={"role": None, "username": None, "verified": None},
+    )["entity"]
+    assert cred["attributes"] == {}
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/null-content",
+        attributes={"content_type": None, "mime_type": None, "module": None},
+    )["entity"]
+    assert endpoint["attributes"] == {}
+
+
 def test_credential_blank_verified_clears_previous_value(client: TestClient, project_id: str) -> None:
     cred = _entity(
         client,
