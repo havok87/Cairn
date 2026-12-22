@@ -11,6 +11,7 @@ from cairn.dispatcher.observer.extractor import (
     IPV4_RE,
     STATIC_ASSET_EXTENSIONS,
     URL_RE,
+    _valid_dns_labels,
     endpoint_canonical_key,
     extract_url_params,
     is_static_asset,
@@ -317,6 +318,15 @@ def _canonical_host(host: str) -> str:
             return cleaned
 
 
+def _valid_origin_host(host: str) -> bool:
+    cleaned = host.strip("[]")
+    try:
+        ipaddress.ip_address(cleaned)
+        return True
+    except ValueError:
+        return _valid_dns_labels(_canonical_host(host))
+
+
 def _service_name(host: str, port: int) -> str:
     host = host.lower().rstrip(".")
     try:
@@ -396,7 +406,13 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
         except ValueError:
             parsed = None
             port = None
-        if parsed is not None and parsed.hostname and port is not None and 1 <= port <= 65535:
+        if (
+            parsed is not None
+            and parsed.hostname
+            and _valid_origin_host(parsed.hostname)
+            and port is not None
+            and 1 <= port <= 65535
+        ):
             found.append(("service", _service_name(parsed.hostname, port)))
     remaining = URL_RE.sub(" ", remaining)
     for match in IPV6_SERVICE_RE.finditer(remaining):
@@ -422,6 +438,8 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
     remaining = BRACKETED_IPV6_RE.sub(" ", remaining)
     for match in HOST_PORT_RE.finditer(remaining):
         host = _canonical_host(match.group(1))
+        if not _valid_origin_host(host):
+            continue
         if not IPV4_RE.fullmatch(host) and host.rsplit(".", 1)[-1] in NON_DOMAIN_EXTENSIONS:
             continue
         port = int(match.group(2))
@@ -448,6 +466,8 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
             domain = domain.encode("idna").decode("ascii")
         except (UnicodeError, ValueError):
             pass
+        if not _valid_dns_labels(domain):
+            continue
         found.append(("domain", domain))
     return list(dict.fromkeys(found))
 
