@@ -1055,8 +1055,12 @@ def extract_html_links(
             r"(?im)^\s*(?:allow|disallow|sitemap)\s*:\s*(\S+)", markup
         ):
             robots_target = robots_match.group(1).strip()
-            if not robots_target or any(char in robots_target for char in "*$"):
+            if not robots_target:
                 continue
+            if any(char in robots_target for char in "*$"):
+                robots_target = re.split(r"[*$]", robots_target, maxsplit=1)[0].strip()
+                if not robots_target or not robots_target.strip("/"):
+                    continue
             link_key = (robots_target, ())
             if link_key not in seen_links:
                 seen_links.add(link_key)

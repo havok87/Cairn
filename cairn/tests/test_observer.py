@@ -5685,3 +5685,34 @@ def test_extractor_handles_greater_than_inside_quoted_html_attributes() -> None:
     keys = {e.key for e in obs.entities}
     assert ("endpoint", "https://app.test/quoted-action") in keys
     assert ("endpoint", "https://app.test/quoted-link") in keys
+
+
+def test_extractor_uses_static_prefix_from_wildcard_robots_rules() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/robots.txt",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "Disallow: /admin/*\n"
+                                    "Disallow: /*.json\n"
+                                )
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    keys = {entity.key for entity in obs.entities}
+    assert any(
+        entity_type == "endpoint" and name.rstrip("/") == "https://app.test/admin"
+        for entity_type, name in keys
+    )
+    assert not any("*.json" in name for _, name in keys)
