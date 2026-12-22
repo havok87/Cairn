@@ -9,6 +9,11 @@ from urllib.parse import urlsplit
 
 from fastapi import HTTPException
 
+from cairn.dispatcher.controller.techniques import (
+    authenticated_coverage_seed,
+    coverage_seed,
+    endpoint_surface_seed,
+)
 from cairn.dispatcher.observer.extractor import (
     extract_url_params,
     is_static_asset,
@@ -1009,11 +1014,6 @@ def import_inventory(
     conn: sqlite3.Connection, project_id: str, body: ImportInventoryRequest
 ) -> ImportInventoryResponse:
     """Seed System State and fine-grained coverage cells from an external attack-surface inventory."""
-    from cairn.dispatcher.controller.techniques import (
-        authenticated_coverage_seed,
-        coverage_seed,
-        endpoint_surface_seed,
-    )
     entities_created = 0
     cells_to_seed: list[SeedCoverageItem] = []
 
