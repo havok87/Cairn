@@ -1516,3 +1516,15 @@ def test_hint_matches_credential_username_alias() -> None:
         9,
     )
     assert commands[0].target.id == "e004"
+
+
+def test_hint_matches_entity_id_with_word_boundaries() -> None:
+    gaps = [_cell("e001", "web/sqli", 0.5), _cell("e002", "recon/port_scan", 0.6)]
+    commands = plan_probes(
+        gaps, ENTITIES, EngagementPolicy(), ["focus on e001"], set(), 9
+    )
+    assert commands[0].target.id == "e001"
+    commands = plan_probes(
+        gaps, ENTITIES, EngagementPolicy(), ["focus on e0010"], set(), 9
+    )
+    assert commands[0].target.id == "e002"

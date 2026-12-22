@@ -313,6 +313,11 @@ def _entity_mentioned_in_hint(hint_text: str, entity: Entity) -> bool:
     name = entity.name.lower()
     if name in hint_text:
         return True
+    entity_id = entity.id.lower()
+    if entity_id and re.search(
+        rf"(?<![A-Za-z0-9_]){re.escape(entity_id)}(?![A-Za-z0-9_])", hint_text
+    ):
+        return True
     canonical_name = name.rstrip("/")
     if canonical_name and canonical_name in hint_text:
         return True
