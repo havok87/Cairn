@@ -791,7 +791,7 @@ URL_WRAPPER_PAIRS = {
 
 def strip_url_wrappers(url: str) -> str:
     """Strip matching outer wrappers and trailing punctuation without mangling URL paths."""
-    text = url.strip()
+    text = url.lstrip("\ufeff").strip()
     unmatched_closers = {")": "(", "]": "[", "}": "{", ">": "<"}
     while True:
         updated = text.rstrip(".,;:*!\u2026").strip()
@@ -826,7 +826,7 @@ MARKDOWN_WRAPPER_PAIRS = {
 
 def strip_markdown_wrappers(value: str) -> str:
     """Strip matching outer quote, backtick, or emphasis wrappers from a scalar value."""
-    text = value.strip()
+    text = value.lstrip("\ufeff").strip()
     while len(text) >= 2 and text[-1] == MARKDOWN_WRAPPER_PAIRS.get(text[0]):
         inner = text[1:-1].strip()
         if not inner:

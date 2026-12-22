@@ -4676,3 +4676,36 @@ def test_extractor_maps_word_and_numeric_result_aliases() -> None:
         "not_vulnerable",
         "vulnerable",
     ]
+
+
+def test_extractor_strips_bom_from_nested_tokens_and_wrappers() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "\ufeff`https://app.test/bom-token`",
+                        "attributes": {
+                            "headers": {"\ufeffAllow": "GET"},
+                            "params": ["\ufeff`id`"],
+                        },
+                    }
+                ],
+                "techniques_applied": [
+                    {
+                        "technique": "\ufeff**web/sqli**",
+                        "target": "https://app.test/bom-token",
+                        "result": "\ufeffvulnerable",
+                    }
+                ],
+            }
+        )
+    )
+    endpoint = obs.entities[0]
+    assert endpoint.name == "https://app.test/bom-token"
+    assert endpoint.attributes["methods"] == ["GET"]
+    assert endpoint.attributes["params"] == ["id"]
+    assert obs.techniques[0].technique == "web/sqli"
+    assert obs.techniques[0].result == "vulnerable"

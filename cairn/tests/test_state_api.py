@@ -3004,3 +3004,16 @@ def test_inventory_lists_clean_nested_wrappers_and_punctuation(
     assert ("module", "catalog") in names
     assert ("host", "app.test") in names
     assert ("domain", "app.example.test") in names
+
+
+def test_state_strips_bom_from_entity_names_and_scopes(client: TestClient, project_id: str) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="\ufeff`https://app.test/bom-state`",
+        attributes={"methods": ["\ufeff`get`"], "params": ["\ufeffid"]},
+    )["entity"]
+    assert endpoint["name"] == "https://app.test/bom-state"
+    assert endpoint["attributes"]["methods"] == ["GET"]
+    assert endpoint["attributes"]["params"] == ["id"]
