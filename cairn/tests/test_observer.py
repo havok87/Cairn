@@ -4076,3 +4076,22 @@ def test_extractor_accepts_pair_array_relation_endpoints() -> None:
     )
     assert obs.relations[0].source == ("endpoint", "https://app.test/pair-source")
     assert obs.relations[0].target == ("host", "10.0.0.150")
+
+
+def test_extractor_accepts_pair_array_entity_items() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    ["host", "10.0.0.160"],
+                    ["endpoint", "https://app.test/pair-entity"],
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert [entity.key for entity in obs.entities] == [
+        ("host", "10.0.0.160"),
+        ("endpoint", "https://app.test/pair-entity"),
+    ]
