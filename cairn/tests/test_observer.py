@@ -1859,6 +1859,8 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "window.open('/popup?mode=1');\n"
                                     "const injected = document.createElement('script');\n"
                                     "injected.src = '/dynamic.js';\n"
+                                    "new Image().src = '/pixel.gif';\n"
+                                    "document.images[0].src = '/images/one.png';\n"
                                     "link.href = '/dynamic.css';\n"
                                     "formEl.action = '/dynamic-form';\n"
                                     "img.setAttribute('src', '/attr-image.png');\n"
@@ -1952,6 +1954,12 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     assert popup.attributes["methods"] == ["GET"]
     assert popup.attributes["params"] == ["mode"]
     assert by_key[("endpoint", "https://app.test/dynamic.js")].attributes[
+        "methods"
+    ] == ["GET"]
+    assert by_key[("endpoint", "https://app.test/pixel.gif")].attributes[
+        "methods"
+    ] == ["GET"]
+    assert by_key[("endpoint", "https://app.test/images/one.png")].attributes[
         "methods"
     ] == ["GET"]
     assert by_key[("endpoint", "https://app.test/dynamic.css")].attributes[

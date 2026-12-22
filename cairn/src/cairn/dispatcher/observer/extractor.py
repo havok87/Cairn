@@ -2812,7 +2812,7 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                     )
                 )
             for dom_prop_match in re.finditer(
-                r"""(?is)\b[A-Za-z_$][A-Za-z0-9_$]*\.(src|href|action)\s*=\s*['"`]([^'"`\s]+)['"`]""",
+                r"""(?is)(?:\b[A-Za-z_$][A-Za-z0-9_$]*|\)|\])\.(src|href|action)\s*=\s*['"`]([^'"`\s]+)['"`]""",
                 body_text,
             ):
                 raw_dom_target = strip_url_wrappers(dom_prop_match.group(2))
