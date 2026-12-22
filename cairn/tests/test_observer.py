@@ -4905,3 +4905,20 @@ def test_strip_markdown_wrappers_unwraps_with_trailing_punctuation_but_preserves
         )
     )
     assert [entity.name for entity in obs.entities] == ["user:pass", "plain:pass."]
+
+
+def test_extractor_maps_confidence_words_to_scores() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {"type": "host", "name": "10.0.0.1", "confidence": "High."},
+                    {"type": "host", "name": "10.0.0.2", "confidence": "moderate"},
+                    {"type": "host", "name": "10.0.0.3", "confidence": "**low**"},
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert [entity.confidence for entity in obs.entities] == [1.0, 0.7, 0.4]

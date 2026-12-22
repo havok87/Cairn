@@ -79,6 +79,17 @@ RESULT_ALIASES: dict[str, str] = {
     "skipped": "error",
 }
 TEXT_FALLBACK_CONFIDENCE = 0.5
+CONFIDENCE_WORDS = {
+    "very_high": 1.0,
+    "very high": 1.0,
+    "critical": 1.0,
+    "high": 1.0,
+    "medium": 0.7,
+    "moderate": 0.7,
+    "low": 0.4,
+    "very_low": 0.2,
+    "very low": 0.2,
+}
 MAX_EXTRACTED_FOLLOW_UPS = 25
 MAX_EXTRACTED_FOLLOW_UP_CHARS = 1000
 MAX_EXTRACTED_WARNINGS = 50
@@ -2104,6 +2115,9 @@ def normalize_numeric_text(value: str) -> str:
 def _normalize_confidence(value: object) -> float:
     if isinstance(value, str):
         cleaned = normalize_numeric_text(value)
+        word_value = CONFIDENCE_WORDS.get(cleaned.lower())
+        if word_value is not None:
+            return word_value
         try:
             if cleaned.endswith("%"):
                 confidence = float(cleaned[:-1].strip()) / 100.0

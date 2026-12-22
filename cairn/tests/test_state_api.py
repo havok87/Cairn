@@ -3085,3 +3085,22 @@ def test_state_unwraps_entity_names_with_trailing_punctuation_but_preserves_plai
     )["entity"]
     assert wrapped["name"] == "wrapped:pass"
     assert plain["name"] == "plain:pass."
+
+
+def test_state_maps_confidence_words_to_scores(client: TestClient, project_id: str) -> None:
+    medium = _entity(
+        client,
+        project_id,
+        entity_type="host",
+        name="10.0.0.21",
+        confidence="medium",
+    )["entity"]
+    low = _entity(
+        client,
+        project_id,
+        entity_type="host",
+        name="10.0.0.22",
+        confidence="(low).",
+    )["entity"]
+    assert medium["confidence"] == pytest.approx(0.7)
+    assert low["confidence"] == pytest.approx(0.4)
