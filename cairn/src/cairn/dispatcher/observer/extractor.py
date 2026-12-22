@@ -1694,6 +1694,28 @@ def _iter_api_spec_mappings(value: object, depth: int = 0) -> list[dict[str, Any
     return []
 
 
+def _schema_property_params(schema: object, depth: int = 2) -> set[str]:
+    if not isinstance(schema, dict) or depth < 0:
+        return set()
+    params: set[str] = set()
+    properties = schema.get("properties")
+    if isinstance(properties, dict):
+        for raw_name, raw_schema in properties.items():
+            clean_param = normalize_parameter_name(str(raw_name))
+            if clean_param:
+                params.add(clean_param)
+            params.update(_schema_property_params(raw_schema, depth - 1))
+    items = schema.get("items")
+    if isinstance(items, dict):
+        params.update(_schema_property_params(items, depth - 1))
+    for combinator in ("allOf", "oneOf", "anyOf"):
+        entries = schema.get(combinator)
+        if isinstance(entries, list):
+            for entry in entries[:10]:
+                params.update(_schema_property_params(entry, depth - 1))
+    return params
+
+
 def _api_operation_params(path_item: object, operation: object) -> list[str]:
     params: set[str] = set()
     for container in (path_item, operation):
@@ -1710,6 +1732,16 @@ def _api_operation_params(path_item: object, operation: object) -> list[str]:
                 clean_param = normalize_parameter_name(raw_name)
                 if clean_param:
                     params.add(clean_param)
+            params.update(_schema_property_params(parameter.get("schema")))
+    if isinstance(operation, dict):
+        request_body = operation.get("requestBody")
+        if isinstance(request_body, dict):
+            content = request_body.get("content")
+            if isinstance(content, dict):
+                for media in content.values():
+                    if not isinstance(media, dict):
+                        continue
+                    params.update(_schema_property_params(media.get("schema")))
     return sorted(params)
 
 

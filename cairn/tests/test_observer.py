@@ -1645,6 +1645,22 @@ def test_extractor_discovers_endpoints_from_embedded_openapi_spec() -> None:
                 "get": {"responses": {}},
                 "post": {
                     "parameters": [{"name": "dryRun", "in": "query"}],
+                    "requestBody": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "name": {"type": "string"},
+                                        "tag": {
+                                            "type": "object",
+                                            "properties": {"label": {"type": "string"}},
+                                        },
+                                    },
+                                }
+                            }
+                        }
+                    },
                     "responses": {},
                 },
             },
@@ -1668,7 +1684,7 @@ def test_extractor_discovers_endpoints_from_embedded_openapi_spec() -> None:
     by_key = {entity.key: entity for entity in obs.entities}
     pets = by_key[("endpoint", "https://app.test/api/pets/{petId}")]
     assert pets.attributes["methods"] == ["GET", "POST"]
-    assert pets.attributes["params"] == ["dryRun", "petId"]
+    assert pets.attributes["params"] == ["dryRun", "label", "name", "petId", "tag"]
     health = by_key[("endpoint", "https://app.test/api/health")]
     assert health.attributes["methods"] == ["GET"]
 
