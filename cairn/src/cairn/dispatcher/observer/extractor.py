@@ -974,7 +974,7 @@ def clean_header_value(value: object) -> object:
     return value
 
 
-def _header_lookup_name(value: object) -> str:
+def header_lookup_name(value: object) -> str:
     normalized = camel_to_snake(clean_edge_wrapped_token(str(value)))
     return re.sub(r"[\s_-]+", "-", normalized).strip("-:.,;")
 
@@ -997,7 +997,7 @@ def _allow_header_methods(headers: object) -> set[str]:
     if not isinstance(headers, dict):
         return methods
     for name, value in headers.items():
-        if _header_lookup_name(name) not in (
+        if header_lookup_name(name) not in (
             "allow",
             "access-control-allow-methods",
             "x-http-method-override",
@@ -1015,7 +1015,7 @@ def methods_from_allow_headers(attributes: dict[str, object]) -> list[str]:
         if not isinstance(mapping, dict) or depth > 2:
             return
         for raw_name, raw_value in mapping.items():
-            normalized_name = _header_lookup_name(raw_name)
+            normalized_name = header_lookup_name(raw_name)
             if normalized_name in (
                 "allow",
                 "access-control-allow-methods",
@@ -1055,10 +1055,10 @@ def _header_field_values(
 ) -> list[str]:
     if depth > 2:
         return []
-    normalized_names = {_header_lookup_name(name) for name in names}
+    normalized_names = {header_lookup_name(name) for name in names}
     values: list[str] = []
     for raw_name, raw_value in attributes.items():
-        if _header_lookup_name(raw_name) not in normalized_names:
+        if header_lookup_name(raw_name) not in normalized_names:
             continue
         if isinstance(raw_value, str):
             values.append(raw_value)
@@ -1068,7 +1068,7 @@ def _header_field_values(
         headers = attributes.get(field)
         if isinstance(headers, dict):
             for raw_name, raw_value in headers.items():
-                if _header_lookup_name(raw_name) not in normalized_names:
+                if header_lookup_name(raw_name) not in normalized_names:
                     continue
                 if isinstance(raw_value, str):
                     values.append(raw_value)
@@ -1079,7 +1079,7 @@ def _header_field_values(
                 if not isinstance(item, str) or ":" not in item:
                     continue
                 raw_name, raw_value = item.split(":", 1)
-                if _header_lookup_name(raw_name) in normalized_names:
+                if header_lookup_name(raw_name) in normalized_names:
                     values.append(raw_value.strip())
     for nested_field in ("response", "request"):
         nested = coerce_json_mapping(attributes.get(nested_field))
@@ -2516,7 +2516,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             continue
         canonical_key = canonical_attribute_key(raw_key)
         if canonical_key is None:
-            if isinstance(raw_key, str) and _header_lookup_name(raw_key) in FLAT_ENTITY_HEADER_NAMES:
+            if isinstance(raw_key, str) and header_lookup_name(raw_key) in FLAT_ENTITY_HEADER_NAMES:
                 flat_header_fields[str(raw_key)] = raw_value
             elif isinstance(raw_key, str):
                 clean_key = clean_edge_wrapped_token(raw_key)

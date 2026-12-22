@@ -3234,3 +3234,22 @@ def test_state_extracts_form_methods_and_parameters_from_html_bodies(
     )["entity"]
     assert endpoint["attributes"]["methods"] == ["GET", "POST"]
     assert endpoint["attributes"]["params"] == ["q", "username"]
+
+
+def test_state_promotes_flat_standard_header_fields_into_headers(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/flat-header-state",
+        attributes={"Allow": "GET, POST", "Location": "/next-state"},
+    )["entity"]
+    assert endpoint["attributes"]["headers"] == {
+        "Allow": "GET, POST",
+        "Location": "/next-state",
+    }
+    assert endpoint["attributes"]["methods"] == ["GET", "POST"]
+    assert "Allow" not in endpoint["attributes"]
+    assert "Location" not in endpoint["attributes"]

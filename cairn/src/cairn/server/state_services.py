@@ -16,6 +16,7 @@ from cairn.dispatcher.controller.techniques import (
 )
 from cairn.dispatcher.output_parser import load_json_tolerant
 from cairn.dispatcher.observer.extractor import (
+    FLAT_ENTITY_HEADER_NAMES,
     URL_WRAPPER_PAIRS,
     canonical_attribute_key,
     clean_header_value,
@@ -25,6 +26,7 @@ from cairn.dispatcher.observer.extractor import (
     coerce_json_mapping,
     extract_html_surface,
     extract_url_params,
+    header_lookup_name,
     is_static_asset,
     methods_from_allow_headers,
     normalize_content_type_value,
@@ -391,6 +393,25 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             normalized[header_field] = coerced
         else:
             normalized.pop(header_field, None)
+    flat_headers: dict[str, object] = {}
+    for raw_key in list(normalized):
+        if not isinstance(raw_key, str) or raw_key in (
+            "headers",
+            "response_headers",
+            "response",
+        ):
+            continue
+        if canonical_attribute_key(raw_key) is not None:
+            continue
+        if header_lookup_name(raw_key) in FLAT_ENTITY_HEADER_NAMES:
+            flat_headers[raw_key] = normalized.pop(raw_key)
+    if flat_headers:
+        existing_headers = (
+            normalized.get("headers")
+            if isinstance(normalized.get("headers"), dict)
+            else {}
+        )
+        normalized["headers"] = _merge_header_map(existing_headers, flat_headers)
     response_map = coerce_json_mapping(normalized.get("response"))
     if response_map is None:
         normalized.pop("response", None)
