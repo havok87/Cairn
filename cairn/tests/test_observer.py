@@ -2404,3 +2404,26 @@ def test_extractor_accepts_typed_string_entities() -> None:
         ("host", "10.0.0.5"),
         ("service", "10.0.0.5:443/tcp"),
     ]
+
+
+def test_extractor_infers_methods_from_stringified_cors_lists() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/cors-methods",
+                        "attributes": {
+                            "headers": {
+                                "Access-Control-Allow-Methods": "['GET', 'PATCH', (POST)]"
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.entities[0].attributes["methods"] == ["GET", "PATCH", "POST"]
