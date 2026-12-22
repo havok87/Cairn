@@ -46,6 +46,19 @@ POLICY_QUOTE_PAIRS = {
 }
 
 
+def _decode_stringified_mapping_list(value: Any) -> Any:
+    if not isinstance(value, list):
+        return value
+    decoded_items: list[Any] = []
+    for item in value:
+        if isinstance(item, str):
+            decoded = coerce_json_mapping(item)
+            decoded_items.append(decoded if decoded is not None else item)
+        else:
+            decoded_items.append(item)
+    return decoded_items
+
+
 def _coerce_numeric_text(value: Any) -> Any:
     if not isinstance(value, str):
         return value
@@ -344,8 +357,8 @@ class SeedCoverageRequest(BaseModel):
                 except json.JSONDecodeError:
                     return value
                 if isinstance(parsed_cells, list):
-                    return parsed_cells
-        return value
+                    return _decode_stringified_mapping_list(parsed_cells)
+        return _decode_stringified_mapping_list(value)
 
 
 class CreateRelationRequest(BaseModel):
@@ -576,8 +589,8 @@ class ImportInventoryRequest(BaseModel):
                 except json.JSONDecodeError:
                     return value
                 if isinstance(parsed_list, list):
-                    return parsed_list
-        return value
+                    return _decode_stringified_mapping_list(parsed_list)
+        return _decode_stringified_mapping_list(value)
 
     @field_validator("modules", "hosts", "domains", "networks", "services", mode="before")
     @classmethod

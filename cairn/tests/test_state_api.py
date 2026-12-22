@@ -3294,3 +3294,45 @@ def test_service_protocol_validation_and_trailing_slash_normalization(
         name="app.test:443/sctp/",
     )["entity"]
     assert valid["name"] == "app.test:443/sctp"
+
+
+def test_coverage_seed_decodes_stringified_cell_items(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/stringified-cells",
+    )["entity"]
+    cell_json = (
+        '{"target_entity_id": "%s", "technique": "web/sqli", "http_method": "GET",}'
+        % endpoint["id"]
+    )
+    response = client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={"cells": [cell_json]},
+    )
+    assert response.status_code == 200, response.text
+    cell = response.json()[0]
+    assert cell["technique"] == "web/sqli"
+    assert cell["http_method"] == "GET"
+
+
+def test_inventory_decodes_stringified_endpoint_and_credential_items(
+    client: TestClient, project_id: str
+) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                '{"url": "https://app.test/stringified-inventory", "methods": "GET|POST",}'
+            ],
+            "credentials": ['{"name": "stringified:cred", }'],
+        },
+    )
+    assert response.status_code == 200, response.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    names = {(e["entity_type"], e["name"]) for e in state["entities"]}
+    assert ("endpoint", "https://app.test/stringified-inventory") in names
+    assert ("credential", "stringified:cred") in names
