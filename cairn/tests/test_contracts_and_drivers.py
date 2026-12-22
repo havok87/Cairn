@@ -140,3 +140,31 @@ def test_contracts_accept_word_form_accepted_flags() -> None:
     assert kind == "fact"
     assert description == "accepted word"
     assert validate_probe_payload({"accepted": "failed", "data": {}})[0] == "rejected"
+
+
+def test_contracts_accept_summary_and_bom_description_aliases() -> None:
+    from cairn.dispatcher.contracts import (
+        validate_bootstrap_conclude_payload,
+        validate_bootstrap_execute_payload,
+    )
+
+    kind, result = validate_bootstrap_execute_payload(
+        {
+            "accepted": True,
+            "data": {
+                "fact": {"summary": "\ufefffact summary"},
+                "complete": {"message": "goal complete"},
+            },
+        }
+    )
+    assert kind == "complete"
+    assert result == {
+        "fact_description": "fact summary",
+        "complete_description": "goal complete",
+    }
+    assert validate_bootstrap_conclude_payload(
+        {"accepted": True, "data": {"fact": {"details": "conclude detail"}}}
+    ) == ("fact", "conclude detail")
+    assert validate_explore_payload(
+        {"accepted": True, "data": {"summary": "explore summary"}}
+    ) == ("fact", "explore summary")

@@ -141,20 +141,20 @@ def validate_bootstrap_execute_payload(payload: dict[str, Any]) -> tuple[str, di
     fact = data.get("fact")
     if not isinstance(fact, dict):
         raise ValueError("fact is required")
-    fact_description = fact.get("description")
-    if not isinstance(fact_description, str) or not fact_description.strip():
+    fact_description = _probe_description(fact)
+    if fact_description is None:
         raise ValueError("fact.description is required")
 
-    result = {"fact_description": fact_description.strip()}
+    result = {"fact_description": fact_description}
     complete = data.get("complete")
     if complete is None:
         raise ValueError("complete is required")
     if not isinstance(complete, dict):
         raise ValueError("complete must be an object")
-    complete_description = complete.get("description")
-    if not isinstance(complete_description, str) or not complete_description.strip():
+    complete_description = _probe_description(complete)
+    if complete_description is None:
         raise ValueError("complete.description is required")
-    result["complete_description"] = complete_description.strip()
+    result["complete_description"] = complete_description
     return "complete", result
 
 
@@ -174,10 +174,10 @@ def validate_bootstrap_conclude_payload(payload: dict[str, Any]) -> tuple[str, s
     fact = data.get("fact")
     if not isinstance(fact, dict):
         raise ValueError("fact is required")
-    fact_description = fact.get("description")
-    if not isinstance(fact_description, str) or not fact_description.strip():
+    fact_description = _probe_description(fact)
+    if fact_description is None:
         raise ValueError("fact.description is required")
-    return "fact", fact_description.strip()
+    return "fact", fact_description
 
 
 def validate_explore_payload(payload: dict[str, Any]) -> tuple[str, str | None]:
@@ -190,17 +190,19 @@ def validate_explore_payload(payload: dict[str, Any]) -> tuple[str, str | None]:
         data = payload
     if not isinstance(data, dict):
         raise ValueError("accepted must be true or false")
-    description = data.get("description")
-    if not isinstance(description, str) or not description.strip():
+    description = _probe_description(data)
+    if description is None:
         raise ValueError("description is required")
-    return "fact", description.strip()
+    return "fact", description
 
 
 def _probe_description(data: dict[str, Any]) -> str | None:
-    for key in ("description", "summary", "message"):
+    for key in ("description", "summary", "message", "details"):
         value = data.get(key)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
+        if isinstance(value, str):
+            cleaned = value.lstrip("\ufeff").strip()
+            if cleaned:
+                return cleaned
     return None
 
 
