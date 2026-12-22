@@ -470,7 +470,7 @@ def _has_static_content_type(attributes: dict[str, object] | None) -> bool:
 
 
 def _header_lookup_name(value: object) -> str:
-    normalized = camel_to_snake(strip_markdown_wrappers(str(value)))
+    normalized = camel_to_snake(clean_surface_token(str(value)))
     return re.sub(r"[\s_-]+", "-", normalized).strip("-:.,;")
 
 
@@ -1523,7 +1523,7 @@ def _parse_header_list(raw_headers: list[object]) -> dict[str, object]:
             if parsed_headers_entry is None:
                 continue
             header_name, header_value = parsed_headers_entry
-            clean_name = strip_markdown_wrappers(header_name)
+            clean_name = clean_surface_token(header_name)
             if not clean_name:
                 continue
             clean_value = raw_value.strip() if isinstance(raw_value, str) else raw_value
@@ -1538,7 +1538,7 @@ def _parse_header_list(raw_headers: list[object]) -> dict[str, object]:
         if isinstance(header_item, (list, tuple)) and len(header_item) == 2:
             header_name, header_value = header_item
             if isinstance(header_name, str):
-                clean_name = strip_markdown_wrappers(header_name)
+                clean_name = clean_surface_token(header_name)
                 if clean_name:
                     clean_value = (
                         header_value.strip() if isinstance(header_value, str) else header_value
@@ -1554,7 +1554,7 @@ def _parse_header_list(raw_headers: list[object]) -> dict[str, object]:
         if not isinstance(header_item, str) or ":" not in header_item:
             continue
         header_name, header_value = header_item.split(":", 1)
-        header_name = strip_markdown_wrappers(header_name)
+        header_name = clean_surface_token(header_name)
         if not header_name:
             continue
         lowered = header_name.lower()
@@ -1568,7 +1568,7 @@ def _parse_header_list(raw_headers: list[object]) -> dict[str, object]:
 def _normalize_header_mapping(raw_headers: dict[object, object]) -> dict[str, object]:
     parsed_headers: dict[str, object] = {}
     for raw_name, raw_value in raw_headers.items():
-        header_name = strip_markdown_wrappers(str(raw_name))
+        header_name = clean_surface_token(str(raw_name))
         if not header_name:
             continue
         header_value = raw_value.strip() if isinstance(raw_value, str) else raw_value

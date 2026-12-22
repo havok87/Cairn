@@ -48,7 +48,7 @@ def _has_valid_clearable_value(attr_key: str, attr_value: object) -> bool:
 def _merge_header_maps(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
     merged = dict(existing)
     for header_name, header_value in incoming.items():
-        clean_name = strip_markdown_wrappers(str(header_name))
+        clean_name = clean_surface_token(str(header_name))
         if not clean_name:
             continue
         clean_value = header_value.strip() if isinstance(header_value, str) else header_value

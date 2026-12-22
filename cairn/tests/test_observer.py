@@ -3588,6 +3588,7 @@ def test_header_lookup_normalizes_spaced_and_underscored_header_names() -> None:
                             "headers": {
                                 "Access Control Allow Methods": "`GET, POST`",
                                 "Content - Type:": "text/css",
+                                "<Location>": "/angle-next",
                             }
                         },
                     }
@@ -3599,6 +3600,7 @@ def test_header_lookup_normalizes_spaced_and_underscored_header_names() -> None:
     endpoint = obs.entities[0]
     assert endpoint.attributes["methods"] == ["GET", "POST"]
     assert endpoint.attributes["headers"]["Content - Type:"] == "text/css"
+    assert ("endpoint", "https://app.test/angle-next") in [e.key for e in obs.entities]
 
 
 def test_extractor_preserves_unknown_flat_entity_metadata_fields() -> None:
