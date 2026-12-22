@@ -2011,3 +2011,38 @@ def test_import_inventory_strips_wrappers_from_endpoint_fields(
     assert endpoint["attributes"]["methods"] == ["GET"]
     assert endpoint["attributes"]["params"] == ["id"]
     assert endpoint["attributes"]["module"] == "billing"
+
+
+def test_upsert_wrapper_only_metadata_values_clear_previous_state(
+    client: TestClient, project_id: str
+) -> None:
+    credential = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="dave@example.test",
+        attributes={"verified": True},
+    )["entity"]
+    cleared = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name=credential["name"],
+        attributes={"verified": "**"},
+    )["entity"]
+    assert "verified" not in cleared["attributes"]
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/wrapper-clear",
+        attributes={"content_type": "text/css"},
+    )["entity"]
+    cleared_endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name=endpoint["name"],
+        attributes={"content_type": "``"},
+    )["entity"]
+    assert "content_type" not in cleared_endpoint["attributes"]
