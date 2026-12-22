@@ -1583,6 +1583,7 @@ def _normalize_header_mapping(raw_headers: dict[object, object]) -> dict[str, ob
 
 
 def _coerce_bool_flag(value: object) -> bool | None:
+    """Coerce direct, numeric, or word-form boolean flags for technique outcomes."""
     if isinstance(value, bool):
         return value
     if isinstance(value, (int, float)) and value in (0, 1):
@@ -1617,6 +1618,7 @@ def _normalize_confidence(value: object) -> float:
 
 
 def _decode_json_object_item(item: Any) -> Any:
+    """Decode a JSON object string item into a dictionary when possible."""
     if isinstance(item, str) and item.lstrip("\ufeff").strip().startswith("{"):
         try:
             parsed = json.loads(item.lstrip("\ufeff").strip())
