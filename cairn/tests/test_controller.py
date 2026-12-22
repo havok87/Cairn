@@ -639,6 +639,21 @@ def test_origin_entities_parse_wrapped_explicit_port_urls() -> None:
     ]
 
 
+def test_origin_entities_seed_explicit_port_service_for_duplicate_endpoint_url() -> None:
+    origin = "Review https://app.test/login and https://app.test:443/login"
+    assert origin_entities(origin) == [
+        ("endpoint", "https://app.test/login"),
+        ("service", "app.test:443/tcp"),
+    ]
+    assert origin_relations(origin) == [
+        (
+            ("endpoint", "https://app.test/login"),
+            ("service", "app.test:443/tcp"),
+            "served_by",
+        )
+    ]
+
+
 def test_origin_entities_strip_trailing_dot_from_url_service_hosts() -> None:
     origin = "Check https://App.Example.Test.:8443/login"
     assert origin_entities(origin) == [

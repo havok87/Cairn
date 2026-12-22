@@ -360,10 +360,9 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
         if not _valid_origin_endpoint_url(url):
             continue
         canonical = endpoint_canonical_key(url)
-        if canonical in seen_endpoints:
-            continue
-        seen_endpoints.add(canonical)
-        found.append(("endpoint", url))
+        if canonical not in seen_endpoints:
+            seen_endpoints.add(canonical)
+            found.append(("endpoint", url))
         try:
             parsed = urlsplit(strip_url_wrappers(raw_url))
             port = parsed.port
