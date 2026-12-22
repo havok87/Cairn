@@ -163,6 +163,7 @@ def plan_probes(
             attempted_by_technique[cell.technique] = attempted_by_technique.get(cell.technique, 0) + 1
             attempted_by_target[cell.target_entity_id] = attempted_by_target.get(cell.target_entity_id, 0) + 1
     has_credentials = any(entity.entity_type == "credential" for entity in entities)
+    endpoint_hosts = _endpoint_hosts(entities)
     discovery_unfinished = False
     if coverage is not None:
         for cell in coverage:
@@ -178,6 +179,10 @@ def plan_probes(
             if cell.technique == "web/content_discovery" and (
                 is_static_asset(discovery_entity.name, discovery_entity.attributes)
                 or discovery_entity.attributes.get("discovery_source") in ("exploit", "finding")
+                or (
+                    discovery_entity.entity_type == "service"
+                    and _service_is_covered(discovery_entity.name, endpoint_hosts)
+                )
             ):
                 continue
             if (
@@ -187,7 +192,6 @@ def plan_probes(
             ):
                 discovery_unfinished = True
                 break
-    endpoint_hosts = _endpoint_hosts(entities)
     hint_text = "\n".join(hints).lower()
     commands: list[ProbeCommand] = []
     for cell in gaps:
