@@ -111,3 +111,18 @@ def test_contracts_accept_ok_envelope_and_wrapped_accepted_aliases() -> None:
         "rejected",
         None,
     )
+
+
+def test_probe_contract_accepts_entity_relationship_and_followup_aliases() -> None:
+    from cairn.dispatcher.contracts import validate_probe_payload
+
+    kind, description = validate_probe_payload(
+        {
+            "description": "aliases",
+            "entity": {"type": "endpoint", "name": "https://app.test/alias"},
+            "relationships": [],
+            "followups": ["next"],
+        }
+    )
+    assert kind == "fact"
+    assert description == "aliases"
