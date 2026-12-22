@@ -2436,6 +2436,32 @@ JSON_HYPERLINK_KEYS = frozenset(
 )
 
 
+def _iter_embedded_script_json_mappings(
+    attributes: dict[str, object],
+) -> list[dict[str, Any]]:
+    """Parse JSON-LD/application-json script blocks embedded in HTML markup."""
+    mappings: list[dict[str, Any]] = []
+    for markup in _iter_html_markup(_html_markup_values(attributes)):
+        for script_match in re.finditer(
+            rf"<script\b({HTML_TAG_BODY})>(.*?)</script>",
+            markup,
+            re.IGNORECASE | re.DOTALL,
+        ):
+            script_attrs = _parse_html_attributes(script_match.group(1))
+            script_type = script_attrs.get("type", "").strip().lower()
+            if "json" not in script_type:
+                continue
+            payload = script_match.group(2).strip()
+            if not payload.startswith(("{", "[")):
+                continue
+            try:
+                parsed = load_json_tolerant(payload)
+            except json.JSONDecodeError:
+                continue
+            mappings.extend(_iter_api_spec_mappings(parsed))
+    return mappings
+
+
 def _add_json_hyperlink_endpoints(observation: ExtractedObservation) -> None:
     """Discover same-host URLs from HAL/JSON hypermedia link fields."""
     endpoints_by_key = {
@@ -2460,7 +2486,9 @@ def _add_json_hyperlink_endpoints(observation: ExtractedObservation) -> None:
         if not parent_host:
             continue
         raw_targets: list[str] = []
-        for mapping in _iter_api_spec_mappings(entity.attributes):
+        mappings = _iter_api_spec_mappings(entity.attributes)
+        mappings.extend(_iter_embedded_script_json_mappings(entity.attributes))
+        for mapping in mappings:
             for raw_key, raw_value in mapping.items():
                 normalized_key = camel_to_snake(
                     clean_edge_wrapped_token(str(raw_key))

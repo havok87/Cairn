@@ -1827,6 +1827,39 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     assert not any("other.test" in name for _, name in by_key)
 
 
+def test_extractor_discovers_endpoints_from_embedded_json_script_blocks() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/page",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "<script type='application/ld+json'>"
+                                    '{"@context":"https://schema.org","url":"/product/7"}'
+                                    "</script>"
+                                    "<script type='application/json'>"
+                                    '{"links":["/api/x?page=2"]}'
+                                    "</script>"
+                                )
+                            }
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert ("endpoint", "https://app.test/product/7") in by_key
+    assert by_key[("endpoint", "https://app.test/api/x")].attributes[
+        "params"
+    ] == ["page"]
+
+
 def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
     obs = extract_observation(
         json.dumps(
