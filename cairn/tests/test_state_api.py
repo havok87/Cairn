@@ -2006,6 +2006,17 @@ def test_coverage_and_relation_entity_ids_accept_markdown_wrappers(
     )
     assert relation.status_code == 201, relation.text
     assert relation.json()["relation_type"] == "adjacent_to"
+    uppercase_relation = client.post(
+        f"/projects/{project_id}/state/relations",
+        json={
+            "from_entity_id": first.upper(),
+            "to_entity_id": second.upper(),
+            "relation_type": "adjacent_to",
+        },
+    )
+    assert uppercase_relation.status_code == 201, uppercase_relation.text
+    assert uppercase_relation.json()["from_entity_id"] == first
+    assert uppercase_relation.json()["to_entity_id"] == second
 
 
 def test_import_inventory_strips_wrappers_from_endpoint_fields(

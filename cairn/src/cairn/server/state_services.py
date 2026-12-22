@@ -97,6 +97,12 @@ def get_entity_or_404(conn: sqlite3.Connection, project_id: str, entity_id: str)
         "SELECT * FROM entities WHERE project_id = ? AND id = ?", (project_id, entity_id)
     ).fetchone()
     if row is None:
+        row = conn.execute(
+            "SELECT * FROM entities WHERE project_id = ? AND id = ? COLLATE NOCASE"
+            " ORDER BY length(id), id LIMIT 1",
+            (project_id, entity_id),
+        ).fetchone()
+    if row is None:
         raise HTTPException(404, f"Entity {entity_id} not found")
     return _entity_from_row(row)
 
@@ -884,8 +890,10 @@ def create_relation(
     ).strip("_.,;:!?")
     if not relation_type or not any(char.isalnum() for char in relation_type):
         raise HTTPException(422, "relation_type must not be blank")
-    get_entity_or_404(conn, project_id, from_entity_id)
-    get_entity_or_404(conn, project_id, to_entity_id)
+    from_entity = get_entity_or_404(conn, project_id, from_entity_id)
+    to_entity = get_entity_or_404(conn, project_id, to_entity_id)
+    from_entity_id = from_entity.id
+    to_entity_id = to_entity.id
     conn.execute(
         "INSERT OR IGNORE INTO entity_relations"
         " (project_id, from_entity_id, to_entity_id, relation_type, created_at)"
@@ -963,21 +971,25 @@ def seed_coverage(
     """Add untested cells; existing cells keep their status but take the max priority."""
     now = utcnow()
     resolved_cells: dict[
-        tuple[str, str, str, str, str], tuple[SeedCoverageItem, str]
+        tuple[str, str, str, str, str], tuple[SeedCoverageItem, str, str]
     ] = {}
-    validated_targets: set[str] = set()
+    validated_targets: dict[str, Entity] = {}
     resolved_identity_cache: dict[str, str] = {}
     for cell in cells:
-        if cell.target_entity_id not in validated_targets:
-            get_entity_or_404(conn, project_id, cell.target_entity_id)
-            validated_targets.add(cell.target_entity_id)
+        target_entity = validated_targets.get(cell.target_entity_id)
+        if target_entity is None:
+            target_entity = get_entity_or_404(
+                conn, project_id, cell.target_entity_id
+            )
+            validated_targets[cell.target_entity_id] = target_entity
+        target_entity_id = target_entity.id
         cached_identity = resolved_identity_cache.get(cell.identity_id)
         if cached_identity is None:
             cached_identity = _resolve_identity_id(conn, project_id, cell.identity_id)
             resolved_identity_cache[cell.identity_id] = cached_identity
         identity_id = cached_identity
         cell_key = (
-            cell.target_entity_id,
+            target_entity_id,
             cell.technique,
             identity_id,
             cell.http_method,
@@ -985,8 +997,8 @@ def seed_coverage(
         )
         existing = resolved_cells.get(cell_key)
         if existing is None or cell.priority > existing[0].priority:
-            resolved_cells[cell_key] = (cell, identity_id)
-    for cell, identity_id in resolved_cells.values():
+            resolved_cells[cell_key] = (cell, identity_id, target_entity_id)
+    for cell, identity_id, target_entity_id in resolved_cells.values():
         conn.execute(
             "INSERT INTO coverage_cells"
             " (project_id, target_entity_id, technique, identity_id, http_method, parameter,"
@@ -997,7 +1009,7 @@ def seed_coverage(
             " updated_at = excluded.updated_at",
             (
                 project_id,
-                cell.target_entity_id,
+                target_entity_id,
                 cell.technique,
                 identity_id,
                 cell.http_method,
@@ -1010,13 +1022,13 @@ def seed_coverage(
         get_coverage_cell(
             conn,
             project_id,
-            cell.target_entity_id,
+            target_entity_id,
             cell.technique,
             identity_id,
             cell.http_method,
             cell.parameter,
         )
-        for cell, identity_id in resolved_cells.values()
+        for cell, identity_id, target_entity_id in resolved_cells.values()
     ]
 
 
@@ -1062,7 +1074,8 @@ def update_coverage(
     technique = normalize_technique_id(technique)
     if not technique or not any(char.isalnum() for char in technique):
         raise HTTPException(422, "technique must not be blank")
-    get_entity_or_404(conn, project_id, target_entity_id)
+    target_entity = get_entity_or_404(conn, project_id, target_entity_id)
+    target_entity_id = target_entity.id
     now = utcnow()
     identity_id = body.identity_id.strip()
     http_method = body.http_method.strip().upper()
