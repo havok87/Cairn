@@ -2530,6 +2530,63 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                 candidate_urls.append(
                     (raw_js, normalize_endpoint_url(resolved_js), js_methods)
                 )
+            for navigation_match in re.finditer(
+                r"""(?is)\bnavigator\.sendBeacon\s*\(\s*['\"`]([^'\"`\s]+)['\"`]""",
+                body_text,
+            ):
+                raw_nav = strip_url_wrappers(navigation_match.group(1))
+                lowered_nav = raw_nav.lower()
+                if (
+                    not raw_nav
+                    or lowered_nav.startswith(
+                        ("#", "data:", "javascript:", "mailto:", "tel:", "about:", "blob:")
+                    )
+                    or not raw_nav.startswith(("/", "./", "../", "//"))
+                    and not lowered_nav.startswith(("http://", "https://"))
+                ):
+                    continue
+                resolved_nav = urljoin(entity.name, raw_nav)
+                candidate_urls.append(
+                    (raw_nav, normalize_endpoint_url(resolved_nav), ["POST"])
+                )
+            for history_match in re.finditer(
+                r"""(?is)\bhistory\.(?:pushState|replaceState)\s*\(\s*[^,]+,\s*[^,]+,\s*['\"`]([^'\"`\s]+)['\"`]""",
+                body_text,
+            ):
+                raw_nav = strip_url_wrappers(history_match.group(1))
+                lowered_nav = raw_nav.lower()
+                if (
+                    not raw_nav
+                    or lowered_nav.startswith(
+                        ("#", "data:", "javascript:", "mailto:", "tel:", "about:", "blob:")
+                    )
+                    or not raw_nav.startswith(("/", "./", "../", "//"))
+                    and not lowered_nav.startswith(("http://", "https://"))
+                ):
+                    continue
+                resolved_nav = urljoin(entity.name, raw_nav)
+                candidate_urls.append(
+                    (raw_nav, normalize_endpoint_url(resolved_nav), ["GET"])
+                )
+            for location_call_match in re.finditer(
+                r"""(?is)\b(?:window\.)?location\.(?:assign|replace)\s*\(\s*['\"`]([^'\"`\s]+)['\"`]""",
+                body_text,
+            ):
+                raw_nav = strip_url_wrappers(location_call_match.group(1))
+                lowered_nav = raw_nav.lower()
+                if (
+                    not raw_nav
+                    or lowered_nav.startswith(
+                        ("#", "data:", "javascript:", "mailto:", "tel:", "about:", "blob:")
+                    )
+                    or not raw_nav.startswith(("/", "./", "../", "//"))
+                    and not lowered_nav.startswith(("http://", "https://"))
+                ):
+                    continue
+                resolved_nav = urljoin(entity.name, raw_nav)
+                candidate_urls.append(
+                    (raw_nav, normalize_endpoint_url(resolved_nav), ["GET"])
+                )
             for worker_match in re.finditer(
                 r"""(?is)\bnavigator\.serviceWorker\.register\s*\(\s*['\"]([^'\"\s]+)['\"]""",
                 body_text,

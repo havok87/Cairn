@@ -1849,6 +1849,9 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "new EventSource('/events');\n"
                                     "navigator.serviceWorker.register('/sw.js');\n"
                                     "importScripts('/worker-helper.js');\n"
+                                    "navigator.sendBeacon('/beacon?event=load', payload);\n"
+                                    "history.pushState({}, '', '/client-route?tab=1');\n"
+                                    "window.location.replace('/replaced?from=old');\n"
                                     "fetch(`/api/users/${userId}?limit=10`);\n"
                                     "axios.post('/api/create', {});\n"
                                     "axios.get('/api/list', { params: { page: 2, sort: 'asc' } });\n"
@@ -1918,6 +1921,15 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     assert by_key[("endpoint", "https://app.test/worker-helper.js")].attributes[
         "methods"
     ] == ["GET"]
+    beacon = by_key[("endpoint", "https://app.test/beacon")]
+    assert beacon.attributes["methods"] == ["POST"]
+    assert beacon.attributes["params"] == ["event"]
+    route = by_key[("endpoint", "https://app.test/client-route")]
+    assert route.attributes["methods"] == ["GET"]
+    assert route.attributes["params"] == ["tab"]
+    replaced = by_key[("endpoint", "https://app.test/replaced")]
+    assert replaced.attributes["methods"] == ["GET"]
+    assert replaced.attributes["params"] == ["from"]
     assert by_key[("endpoint", "https://app.test/api/create")].attributes[
         "methods"
     ] == ["POST"]
