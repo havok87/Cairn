@@ -4613,3 +4613,34 @@ def test_extractor_normalizes_nested_wrappers_and_punctuation_on_content_type() 
         obs.entities[0].attributes["content_type"]
         == "application/json; charset=utf-8"
     )
+
+
+def test_extractor_accepts_additional_method_param_and_role_attribute_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/alias-attrs",
+                        "attributes": {
+                            "requestMethods": ["GET", "POST"],
+                            "queryString": "id=1&page=2",
+                        },
+                    },
+                    {
+                        "type": "credential",
+                        "name": "alias:role",
+                        "attributes": {"privilege": "(admin)."},
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = next(e for e in obs.entities if e.entity_type == "endpoint")
+    credential = next(e for e in obs.entities if e.entity_type == "credential")
+    assert endpoint.attributes["methods"] == ["GET", "POST"]
+    assert endpoint.attributes["params"] == ["id", "page"]
+    assert credential.attributes["role"] == "admin"

@@ -2938,3 +2938,28 @@ def test_coverage_update_resolves_identity_from_credential_name_prefix(
     )
     assert updated.status_code == 200, updated.text
     assert updated.json()["identity_id"] == credential["id"]
+
+
+def test_state_accepts_additional_method_param_and_role_attribute_aliases(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/state-alias-attrs",
+        attributes={
+            "supportedMethods": ["GET", "PATCH"],
+            "pathParams": ["slug"],
+        },
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["GET", "PATCH"]
+    assert endpoint["attributes"]["params"] == ["slug"]
+    credential = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="alias:state-role",
+        attributes={"privileges": "(staff)."},
+    )["entity"]
+    assert credential["attributes"]["role"] == "staff"
