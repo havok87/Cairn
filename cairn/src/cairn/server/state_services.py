@@ -164,7 +164,7 @@ def _coerce_header_map(value: Any) -> dict[str, Any] | None:
                 parsed_headers[header_name] = header_value.strip()
         return _merge_header_map({}, parsed_headers)
     if isinstance(value, str):
-        stripped_value = value.strip()
+        stripped_value = value.lstrip("\ufeff").strip()
         if stripped_value.startswith(("{", "[")):
             try:
                 parsed_json = json.loads(stripped_value)
@@ -230,7 +230,7 @@ def canonical_attribute_key(raw_key: object) -> str | None:
 
 def _surface_list_items(value: object) -> list[str]:
     if isinstance(value, str):
-        stripped_value = value.strip()
+        stripped_value = value.lstrip("\ufeff").strip()
         if stripped_value.startswith("["):
             try:
                 parsed_list = json.loads(stripped_value)

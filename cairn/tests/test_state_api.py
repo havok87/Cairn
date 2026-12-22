@@ -2450,3 +2450,25 @@ def test_coverage_update_resolves_case_insensitive_credential_id(
     )
     assert response.status_code == 200, response.text
     assert response.json()["identity_id"] == credential
+
+
+def test_inventory_surface_arrays_strip_leading_bom(
+    client: TestClient, project_id: str
+) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                {
+                    "url": "https://app.test/bom-array",
+                    "methods": "\ufeff" + '["get", "post"]',
+                    "params": "\ufeff" + '["id"]',
+                }
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    endpoint = next(e for e in state["entities"] if e["name"] == "https://app.test/bom-array")
+    assert endpoint["attributes"]["methods"] == ["GET", "POST"]
+    assert endpoint["attributes"]["params"] == ["id"]

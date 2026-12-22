@@ -3732,3 +3732,21 @@ def test_extractor_falls_back_to_status_when_result_object_is_empty() -> None:
         )
     )
     assert obs.techniques[0].result == "vulnerable"
+
+
+def test_stringified_lists_and_items_strip_leading_bom() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": "\ufeff"
+                + json.dumps([{"type": "host", "name": "10.0.0.90"}]),
+                "techniques_applied": [
+                    "\ufeff"
+                    + json.dumps({"technique": "web/sqli", "result": "vulnerable"})
+                ],
+            }
+        )
+    )
+    assert obs.entities[0].key == ("host", "10.0.0.90")
+    assert obs.techniques[0].result == "vulnerable"

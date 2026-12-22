@@ -266,7 +266,7 @@ def canonical_attribute_key(raw_key: object) -> str | None:
 
 def _surface_list_items(value: object) -> list[str]:
     if isinstance(value, str):
-        stripped_value = value.strip()
+        stripped_value = value.lstrip("\ufeff").strip()
         if stripped_value.startswith("["):
             try:
                 parsed_list = json.loads(stripped_value)
@@ -313,7 +313,7 @@ def _coerce_header_map(value: object) -> dict[str, object] | None:
     if isinstance(value, list):
         return _parse_header_list(value)
     if isinstance(value, str):
-        stripped_value = value.strip()
+        stripped_value = value.lstrip("\ufeff").strip()
         if stripped_value.startswith(("{", "[")):
             try:
                 parsed_json = json.loads(stripped_value)
@@ -1143,9 +1143,9 @@ def _list(
         return value
     if allow_single_mapping and isinstance(value, dict):
         return [value]
-    if isinstance(value, str) and value.strip().startswith(("[", "{")):
+    if isinstance(value, str) and value.lstrip("\ufeff").strip().startswith(("[", "{")):
         try:
-            parsed_value = json.loads(value)
+            parsed_value = json.loads(value.lstrip("\ufeff").strip())
         except json.JSONDecodeError:
             parsed_value = None
         if isinstance(parsed_value, list):
@@ -1574,9 +1574,9 @@ def _normalize_confidence(value: object) -> float:
 
 
 def _decode_json_object_item(item: Any) -> Any:
-    if isinstance(item, str) and item.strip().startswith("{"):
+    if isinstance(item, str) and item.lstrip("\ufeff").strip().startswith("{"):
         try:
-            parsed = json.loads(item)
+            parsed = json.loads(item.lstrip("\ufeff").strip())
         except json.JSONDecodeError:
             return item
         if isinstance(parsed, dict):

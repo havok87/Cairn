@@ -435,7 +435,7 @@ class InventoryEndpoint(BaseModel):
     def split_surface_lists(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        stripped_value = value.strip()
+        stripped_value = value.lstrip("\ufeff").strip()
         if stripped_value.startswith("["):
             try:
                 parsed_list = json.loads(stripped_value)
