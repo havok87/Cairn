@@ -329,15 +329,15 @@ def _valid_origin_endpoint_url(url: str) -> bool:
         except ValueError:
             return False
     else:
-        if any(not label for label in parsed.hostname.split(".")):
-            return False
+        labels = parsed.hostname.split(".")
         if any(
-            not (ch.isalnum() or ch in "-_")
-            for ch in parsed.hostname
-            if ch != "."
+            not label
+            or len(label) > 63
+            or any(not (ch.isalnum() or ch in "-_") for ch in label)
+            for label in labels
         ):
             return False
-    return port is None or 1 <= port <= 65535
+    return port is None or (1 <= port <= 65535)
 
 
 def origin_entities(origin: str) -> list[tuple[str, str]]:
