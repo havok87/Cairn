@@ -422,7 +422,9 @@ class SeedCoverageItem(BaseModel):
 
 
 class SeedCoverageRequest(BaseModel):
-    cells: list[SeedCoverageItem]
+    cells: list[SeedCoverageItem] = Field(
+        validation_alias=AliasChoices("cells", "items", "entries", "coverage")
+    )
 
     @field_validator("cells", mode="before")
     @classmethod

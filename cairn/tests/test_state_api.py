@@ -1417,6 +1417,13 @@ def test_seed_coverage_item_accepts_entity_target_and_weight_aliases() -> None:
     assert item.http_method == "GET"
     assert item.parameter == "id"
     assert item.priority == pytest.approx(0.8)
+    from cairn.server.state_models import SeedCoverageRequest
+
+    request = SeedCoverageRequest.model_validate(
+        {"entries": [{"entityId": "e002", "techniqueId": "web/xss"}]}
+    )
+    assert request.cells[0].target_entity_id == "e002"
+    assert request.cells[0].technique == "web/xss"
 
 
 def test_update_coverage_request_accepts_worker_and_summary_aliases() -> None:
