@@ -1249,6 +1249,11 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         raw_result_value = ""
     if isinstance(raw_result_value, bool):
         raw_result_value = "vulnerable" if raw_result_value else "not_vulnerable"
+    elif isinstance(raw_result_value, (int, float)):
+        if raw_result_value == 1:
+            raw_result_value = "vulnerable"
+        elif raw_result_value == 0:
+            raw_result_value = "not_vulnerable"
     raw_result = str(raw_result_value).strip().strip(".,;:!?").lower()
     result_key = re.sub(r"[\s-]+", "_", raw_result)
     result = (
