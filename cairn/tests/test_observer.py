@@ -2701,6 +2701,8 @@ def test_normalize_technique_id_accepts_category_qualified_aliases() -> None:
     assert normalize_technique_id("`web/Authorization-Bypass`") == "web/authz_bypass"
     assert normalize_technique_id("recon/service_fingerprint") == "recon/service_version"
     assert normalize_technique_id("web/content_discovery") == "web/content_discovery"
+    assert normalize_technique_id("`web/sql_injection.`") == "web/sqli"
+    assert normalize_technique_id(" **web/xss,** ") == "web/xss"
 
 
 def test_extractor_accepts_next_actions_and_recommendations_follow_up_aliases() -> None:

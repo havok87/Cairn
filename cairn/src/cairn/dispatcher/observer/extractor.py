@@ -141,8 +141,8 @@ def normalize_technique_id(value: str) -> str:
         "/",
         re.sub(r"\s*/\s*", "/", camel_to_snake(strip_markdown_wrappers(value))),
     )
-    cleaned = cleaned.strip("/")
-    cleaned = re.sub(r"[\s-]+", "_", cleaned)
+    cleaned = cleaned.strip("/").strip(".,;:!?")
+    cleaned = re.sub(r"[\s-]+", "_", cleaned).strip(".,;:!?")
     if cleaned in TECHNIQUE_ALIASES:
         return TECHNIQUE_ALIASES[cleaned]
     if "/" in cleaned:
