@@ -2765,6 +2765,9 @@ def test_normalize_entity_type_accepts_spaced_and_hyphenated_aliases() -> None:
     assert normalize_entity_type("web-endpoint") == "endpoint"
     assert normalize_entity_type(" Domain Name ") == "domain"
     assert normalize_entity_type("**HTTP Endpoint**") == "endpoint"
+    assert normalize_entity_type("endpoints") == "endpoint"
+    assert normalize_entity_type("Credentials") == "credential"
+    assert normalize_entity_type("services") == "service"
 
 
 def test_extractor_normalizes_smart_quoted_and_punctuated_results() -> None:

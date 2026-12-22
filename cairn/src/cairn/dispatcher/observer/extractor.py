@@ -96,20 +96,30 @@ TECHNIQUE_ALIASES: dict[str, str] = {
 
 ENTITY_TYPE_ALIASES: dict[str, str] = {
     "url": "endpoint",
+    "urls": "endpoint",
     "uri": "endpoint",
+    "uris": "endpoint",
     "http_endpoint": "endpoint",
     "web_endpoint": "endpoint",
+    "endpoints": "endpoint",
     "ip": "host",
+    "ips": "host",
     "ip_address": "host",
     "ipv4": "host",
     "ipv6": "host",
+    "hosts": "host",
     "cidr": "network",
     "subnet": "network",
     "netblock": "network",
+    "networks": "network",
     "cred": "credential",
     "creds": "credential",
+    "credentials": "credential",
     "domain_name": "domain",
+    "domains": "domain",
     "svc": "service",
+    "services": "service",
+    "modules": "module",
 }
 
 
