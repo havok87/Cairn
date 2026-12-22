@@ -950,6 +950,22 @@ def _strip_html_comments(markup: str) -> str:
     return re.sub(r"<!--.*?-->", " ", markup, flags=re.DOTALL)
 
 
+def _iter_html_markup(markup_values: list[str], depth: int = 0):
+    """Yield markup strings plus embedded iframe srcdoc documents recursively."""
+    for raw_markup in markup_values:
+        markup = _strip_html_comments(raw_markup)
+        yield markup
+        if depth >= 2 or "srcdoc" not in markup.lower():
+            continue
+        for frame_match in re.finditer(
+            rf"<\s*(iframe|frame)\b({HTML_TAG_BODY})>", markup, re.IGNORECASE
+        ):
+            frame_attrs = _parse_html_attributes(frame_match.group(2))
+            srcdoc = frame_attrs.get("srcdoc", "").strip()
+            if srcdoc:
+                yield from _iter_html_markup([srcdoc], depth + 1)
+
+
 def _parse_html_attributes(attribute_text: str) -> dict[str, str]:
     parsed: dict[str, str] = {}
     for match in HTML_ATTR_PATTERN.finditer(attribute_text):
@@ -968,7 +984,7 @@ def extract_html_surface(attributes: dict[str, object]) -> tuple[list[str], list
     tag_pattern = re.compile(
         rf"<\s*(form|input|select|textarea)\b({HTML_TAG_BODY})>", re.IGNORECASE
     )
-    for raw_markup in _html_markup_values(attributes):
+    for raw_markup in _iter_html_markup(_html_markup_values(attributes)):
         markup = _strip_html_comments(raw_markup)
         if "<" not in markup:
             continue
@@ -998,7 +1014,7 @@ def extract_html_surface(attributes: dict[str, object]) -> tuple[list[str], list
 def extract_html_base(attributes: dict[str, object]) -> str:
     """Return the first HTML base href value found in markup values, if any."""
     base_pattern = re.compile(rf"<\s*base\b({HTML_TAG_BODY})>", re.IGNORECASE)
-    for raw_markup in _html_markup_values(attributes):
+    for raw_markup in _iter_html_markup(_html_markup_values(attributes)):
         markup = _strip_html_comments(raw_markup)
         for base_match in base_pattern.finditer(markup):
             base_attrs = _parse_html_attributes(base_match.group(1))
@@ -1023,7 +1039,7 @@ def extract_html_links(
         rf"<\s*(a|area|link|script|iframe|meta|embed|source|object|img|video|audio|track|button|input|blockquote|q|ins|del|use|image)\b({HTML_TAG_BODY})>",
         re.IGNORECASE,
     )
-    for raw_markup in _html_markup_values(attributes):
+    for raw_markup in _iter_html_markup(_html_markup_values(attributes)):
         markup = _strip_html_comments(raw_markup)
         seen_forms: set[tuple[str, tuple[str, ...], tuple[str, ...]]] = set()
         for form_match in form_pattern.finditer(markup):

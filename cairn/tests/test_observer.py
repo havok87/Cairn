@@ -5306,6 +5306,37 @@ def test_extractor_discovers_srcset_and_css_url_endpoints() -> None:
         assert ("endpoint", path) in keys
 
 
+def test_extractor_discovers_surface_and_links_inside_iframe_srcdoc() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/page",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    '<iframe srcdoc="&lt;form method=\'post\' action=\'/inner\'&gt;'
+                                    '&lt;input name=\'field\'&gt;&lt;/form&gt;'
+                                    '&lt;a href=\'/inner-link\'&gt;x&lt;/a&gt;"></iframe>'
+                                )
+                            }
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    keys = {entity.key for entity in obs.entities}
+    assert ("endpoint", "https://app.test/inner") in keys
+    assert ("endpoint", "https://app.test/inner-link") in keys
+    page = next(e for e in obs.entities if e.key == ("endpoint", "https://app.test/page"))
+    assert "field" in page.attributes["params"]
+    assert "POST" in page.attributes["methods"]
+
+
 def test_extractor_discovers_endpoints_from_meta_location_and_canonical_urls() -> None:
     obs = extract_observation(
         json.dumps(
