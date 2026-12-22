@@ -610,6 +610,8 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         "entities",
         "relations",
         "techniques_applied",
+        "techniques",
+        "technique_results",
         "follow_up_suggestions",
         "follow_ups",
         "follow_up",
@@ -624,8 +626,13 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     _add_header_discovered_endpoints(observation)
     for item in _list(data, "relations", observation.warnings, allow_single_mapping=True):
         _add_relation(observation, item)
-    for item in _list(data, "techniques_applied", observation.warnings, allow_single_mapping=True):
-        _add_technique(observation, item)
+    for technique_key in ("techniques_applied", "techniques", "technique_results"):
+        if technique_key not in data:
+            continue
+        for item in _list(
+            data, technique_key, observation.warnings, allow_single_mapping=True
+        ):
+            _add_technique(observation, item)
     seen_follow_ups: set[str] = set()
     follow_up_items = _list(
         data,

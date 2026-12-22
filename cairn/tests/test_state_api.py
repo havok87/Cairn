@@ -1802,3 +1802,49 @@ def test_import_inventory_seeds_modules_methods_params_and_sets_basis(
     assert ("anonymous", "POST", "currency") in sqli_scopes
     assert (cred_id, "GET", "id") in sqli_scopes
     assert (cred_id, "POST", "currency") in sqli_scopes
+
+
+def test_upsert_keeps_valid_content_type_when_alias_is_blank(
+    client: TestClient, project_id: str
+) -> None:
+    _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/app.js",
+        attributes={"content_type": "text/css"},
+    )
+    response = client.post(
+        f"/projects/{project_id}/state/entities",
+        json={
+            "entity_type": "endpoint",
+            "name": "https://app.test/app.js",
+            "attributes": {"ContentType": "text/html", "content-type": ""},
+        },
+    )
+    assert response.status_code == 200, response.text
+    attributes = response.json()["entity"]["attributes"]
+    assert attributes.get("content_type") == "text/html"
+    assert "content-type" not in attributes
+
+
+def test_upsert_infers_methods_from_cors_header_and_canonicalizes_portless_service(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/",
+        attributes={"headers": {"Access-Control-Allow-Methods": "GET, PATCH"}},
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["GET", "PATCH"]
+    service = _entity(
+        client, project_id, entity_type="service", name="BÜCHER.Example/TCP"
+    )["entity"]
+    assert service["name"] == "xn--bcher-kva.example/tcp"
+    invalid = client.post(
+        f"/projects/{project_id}/state/entities",
+        json={"entity_type": "service", "name": "app.test:abc/tcp", "attributes": {}},
+    )
+    assert invalid.status_code == 422

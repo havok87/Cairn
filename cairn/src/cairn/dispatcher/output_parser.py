@@ -21,6 +21,8 @@ STRONG_CONTRACT_HINT_KEYS = frozenset(
         "entities",
         "relations",
         "techniques_applied",
+        "techniques",
+        "technique_results",
         "follow_up_suggestions",
         "follow_ups",
         "follow_up",

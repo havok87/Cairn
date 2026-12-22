@@ -1543,3 +1543,86 @@ def test_endpoint_methods_and_params_expand_surface_cells(live_server) -> None:
         if c.target_entity_id == ep.id and c.technique == "web/authz_bypass"
     }
     assert authz_methods == {"GET", "POST"}
+
+
+def test_extractor_accepts_variant_entity_result_and_relation_fields() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "kind": "url",
+                        "url": "https://app.test/search?q=1",
+                        "attrs": {"Method": "get, post"},
+                    }
+                ],
+                "relations": [
+                    {
+                        "source": {"type": "endpoint", "value": "https://app.test/search"},
+                        "target": {"type": "domain", "hostname": "app.test"},
+                        "relationship": "discovered-from",
+                    }
+                ],
+                "techniques": [
+                    {
+                        "name": "SQL injection",
+                        "target": {"id": "e001"},
+                        "status": "notvulnerable",
+                        "identity": {"name": "Anonymous"},
+                        "verb": "get",
+                        "param_name": "q",
+                        "description": "none found",
+                    }
+                ],
+                "next_steps": "check admin",
+            }
+        )
+    )
+    assert obs.structured is True
+    endpoint = obs.entities[0]
+    assert endpoint.entity_type == "endpoint"
+    assert endpoint.name == "https://app.test/search"
+    assert endpoint.attributes == {"methods": ["GET", "POST"], "params": ["q"]}
+    assert obs.relations[0].relation_type == "discovered_from"
+    technique = obs.techniques[0]
+    assert technique.technique == "web/sqli"
+    assert technique.result == "not_vulnerable"
+    assert technique.target_id == "e001"
+    assert technique.identity_id == "anonymous"
+    assert technique.http_method == "GET"
+    assert technique.parameter == "q"
+    assert technique.details == "none found"
+    assert obs.follow_ups == ["check admin"]
+
+
+def test_extractor_discovers_header_endpoints_and_allow_methods() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/start",
+                        "attributes": {
+                            "headers": {
+                                "Location": "next?x=1",
+                                "Link": "<https://app.test/api>; rel=next",
+                            },
+                            "response": {
+                                "headers": [
+                                    {"name": "Allow", "value": "GET, POST"},
+                                ]
+                            },
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    by_name = {entity.name: entity for entity in obs.entities}
+    assert "https://app.test/next" in by_name
+    assert by_name["https://app.test/next"].attributes["params"] == ["x"]
+    assert "https://app.test/api" in by_name
+    assert by_name["https://app.test/start"].attributes["methods"] == ["GET", "POST"]
