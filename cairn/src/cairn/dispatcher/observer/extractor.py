@@ -1895,8 +1895,10 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         )
     technique = normalize_technique_id(raw_technique) if isinstance(raw_technique, str) else None
     raw_result_value = item.get("result")
-    if raw_result_value is None or (
-        isinstance(raw_result_value, str) and not raw_result_value.strip()
+    if (
+        raw_result_value is None
+        or (isinstance(raw_result_value, str) and not raw_result_value.strip())
+        or (isinstance(raw_result_value, dict) and not raw_result_value)
     ):
         raw_result_value = (
             item.get("status") or item.get("outcome") or item.get("verdict")

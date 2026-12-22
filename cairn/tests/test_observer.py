@@ -3714,3 +3714,21 @@ def test_compact_and_nested_technique_flags_accept_exploited_and_confirmed() -> 
         )
     )
     assert nested.techniques[0].result == "vulnerable"
+
+
+def test_extractor_falls_back_to_status_when_result_object_is_empty() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "result": {},
+                        "outcome": "**vulnerable**",
+                    }
+                ],
+            }
+        )
+    )
+    assert obs.techniques[0].result == "vulnerable"
