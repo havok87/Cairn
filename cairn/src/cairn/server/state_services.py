@@ -487,7 +487,8 @@ def upsert_entity(
             else:
                 group = field
             is_blank = raw_value is None or (
-                isinstance(raw_value, str) and not raw_value.strip()
+                isinstance(raw_value, str)
+                and not strip_markdown_wrappers(raw_value).strip()
             )
             clearable_blank[group] = clearable_blank.get(group, True) and is_blank
     clear_keys: set[str] = set()
