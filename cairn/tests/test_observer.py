@@ -2294,3 +2294,26 @@ def test_output_parser_prefers_strong_typed_group_payload() -> None:
     )
     payload = extract_json_object(raw)
     assert payload["description"] == "real"
+
+
+def test_extractor_accepts_target_object_name_without_id() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {"type": "endpoint", "name": "https://app.test/named-target"}
+                ],
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "target": {"name": "`https://app.test/named-target`"},
+                        "result": "vulnerable",
+                    }
+                ],
+            }
+        )
+    )
+    innovations = detect_innovations(obs, _state()).innovations
+    vulnerability = next(i for i in innovations if i.kind == "new_vulnerability")
+    assert vulnerability.details["technique"] == "web/sqli"

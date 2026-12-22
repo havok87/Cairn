@@ -1515,7 +1515,12 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
     )
     if target_id is None and isinstance(target, dict):
         raw_target_id = (
-            target.get("id") or target.get("entity_id") or target.get("entityId")
+            target.get("id")
+            or target.get("entity_id")
+            or target.get("entityId")
+            or target.get("name")
+            or target.get("url")
+            or target.get("value")
         )
         if isinstance(raw_target_id, str) and raw_target_id.strip():
             target_id = strip_markdown_wrappers(raw_target_id)
