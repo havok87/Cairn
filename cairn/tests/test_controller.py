@@ -624,6 +624,21 @@ def test_origin_entities_preserve_balanced_parentheses_in_url_paths() -> None:
     assert origin_entities(origin) == [("endpoint", "https://app.test/wiki/Foo_(bar)")]
 
 
+def test_origin_entities_parse_wrapped_explicit_port_urls() -> None:
+    origin = "Review [https://app.test:443/login]"
+    assert origin_entities(origin) == [
+        ("endpoint", "https://app.test/login"),
+        ("service", "app.test:443/tcp"),
+    ]
+    assert origin_relations(origin) == [
+        (
+            ("endpoint", "https://app.test/login"),
+            ("service", "app.test:443/tcp"),
+            "served_by",
+        )
+    ]
+
+
 def test_origin_entities_strip_trailing_dot_from_url_service_hosts() -> None:
     origin = "Check https://App.Example.Test.:8443/login"
     assert origin_entities(origin) == [

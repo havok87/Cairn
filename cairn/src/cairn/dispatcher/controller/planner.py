@@ -14,6 +14,7 @@ from cairn.dispatcher.observer.extractor import (
     extract_url_params,
     is_static_asset,
     normalize_endpoint_url,
+    strip_url_wrappers,
 )
 from cairn.server.state_models import CoverageCell, EngagementPolicy, Entity
 
@@ -359,7 +360,7 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
         seen_endpoints.add(canonical)
         found.append(("endpoint", url))
         try:
-            parsed = urlsplit(raw_url.strip().rstrip(".,;:"))
+            parsed = urlsplit(strip_url_wrappers(raw_url))
             port = parsed.port
         except ValueError:
             parsed = None
@@ -434,7 +435,7 @@ def origin_relations(
             continue
         target_name = first_url_by_canonical.setdefault(endpoint_canonical_key(name), name)
         try:
-            parsed = urlsplit(raw_url.strip().rstrip(".,;:"))
+            parsed = urlsplit(strip_url_wrappers(raw_url))
             port = parsed.port
         except ValueError:
             parsed = None
