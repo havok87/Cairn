@@ -46,13 +46,17 @@ def extract_json_object(text: str) -> dict[str, Any]:
                 return parsed
 
         first_dict: dict[str, Any] | None = None
+        skip_until = 0
         for start in _object_start_positions(segment):
+            if start < skip_until:
+                continue
             try:
-                parsed, _end = decoder.raw_decode(segment[start:])
+                parsed, end = decoder.raw_decode(segment[start:])
             except json.JSONDecodeError:
                 continue
             if not isinstance(parsed, dict):
                 continue
+            skip_until = start + end
             if set(parsed) & CONTRACT_HINT_KEYS:
                 return parsed
             if first_dict is None:
