@@ -1056,6 +1056,10 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         return
     target = item.get("target")
     target_id = target.strip() if isinstance(target, str) and target.strip() else None
+    if target_id is None and isinstance(target, dict):
+        raw_target_id = target.get("id") or target.get("entity_id")
+        if isinstance(raw_target_id, str) and raw_target_id.strip():
+            target_id = raw_target_id.strip()
     details = item.get("details", "")
     raw_identity = item.get("identity_id") or item.get("identity")
     identity_id = raw_identity.strip() if isinstance(raw_identity, str) and raw_identity.strip() else None
