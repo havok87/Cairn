@@ -580,7 +580,13 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         return _from_text(raw_text.strip())
     data = _unwrap(payload)
     description = _description(data) or raw_text.strip()
-    structured_keys = {"entities", "relations", "techniques_applied"}
+    structured_keys = {
+        "entities",
+        "relations",
+        "techniques_applied",
+        "follow_up_suggestions",
+        "follow_ups",
+    }
     if not structured_keys & set(data):
         return _from_text(description)
 
