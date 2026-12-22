@@ -2841,3 +2841,25 @@ def test_policy_allowed_categories_clean_nested_wrappers() -> None:
 
     policy = EngagementPolicy(allowed_categories=["(**web**)./", " auth "])
     assert policy.allowed_categories == ["web", "auth"]
+
+
+def test_state_accepts_trailing_commas_in_stringified_payload_fields(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/state-lenient-json",
+        attributes='{"headers": {"Allow": "GET,",},}',
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["GET"]
+    seeded = client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={
+            "cells": '[{"target_entity_id": "%s", "technique": "web/sqli", "http_method": "GET",},]'
+            % endpoint["id"]
+        },
+    )
+    assert seeded.status_code == 200, seeded.text
+    assert seeded.json()[0]["http_method"] == "GET"

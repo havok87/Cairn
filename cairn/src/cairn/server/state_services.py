@@ -14,6 +14,7 @@ from cairn.dispatcher.controller.techniques import (
     coverage_seed,
     endpoint_surface_seed,
 )
+from cairn.dispatcher.output_parser import load_json_tolerant
 from cairn.dispatcher.observer.extractor import (
     URL_WRAPPER_PAIRS,
     camel_to_snake,
@@ -184,7 +185,7 @@ def _coerce_header_map(value: Any) -> dict[str, Any] | None:
         stripped_value = value.lstrip("\ufeff").strip()
         if stripped_value.startswith(("{", "[")):
             try:
-                parsed_json = json.loads(stripped_value)
+                parsed_json = load_json_tolerant(stripped_value)
             except json.JSONDecodeError:
                 parsed_json = None
             if isinstance(parsed_json, dict):
@@ -258,7 +259,7 @@ def _surface_list_items(value: object) -> list[str]:
         stripped_value = value.lstrip("\ufeff").strip()
         if stripped_value.startswith("["):
             try:
-                parsed_list = json.loads(stripped_value)
+                parsed_list = load_json_tolerant(stripped_value)
             except json.JSONDecodeError:
                 parsed_list = None
             if isinstance(parsed_list, list):

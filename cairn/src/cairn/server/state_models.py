@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from cairn.dispatcher.output_parser import load_json_tolerant
 from cairn.dispatcher.observer.extractor import (
     camel_to_snake,
     clean_edge_wrapped_token,
@@ -327,7 +328,7 @@ class SeedCoverageRequest(BaseModel):
             stripped_value = value.lstrip("\ufeff").strip()
             if stripped_value.startswith("["):
                 try:
-                    parsed_cells = json.loads(stripped_value)
+                    parsed_cells = load_json_tolerant(stripped_value)
                 except json.JSONDecodeError:
                     return value
                 if isinstance(parsed_cells, list):
@@ -454,7 +455,7 @@ class ProcessObservationRequest(BaseModel):
             stripped_value = value.lstrip("\ufeff").strip()
             if stripped_value.startswith("["):
                 try:
-                    parsed = json.loads(stripped_value)
+                    parsed = load_json_tolerant(stripped_value)
                 except json.JSONDecodeError:
                     return value
                 if isinstance(parsed, list):
@@ -482,7 +483,7 @@ class InventoryEndpoint(BaseModel):
         stripped_value = value.lstrip("\ufeff").strip()
         if stripped_value.startswith("["):
             try:
-                parsed_list = json.loads(stripped_value)
+                parsed_list = load_json_tolerant(stripped_value)
             except json.JSONDecodeError:
                 parsed_list = None
             if isinstance(parsed_list, list):
@@ -550,7 +551,7 @@ class ImportInventoryRequest(BaseModel):
             stripped_value = value.lstrip("\ufeff").strip()
             if stripped_value.startswith("["):
                 try:
-                    parsed_list = json.loads(stripped_value)
+                    parsed_list = load_json_tolerant(stripped_value)
                 except json.JSONDecodeError:
                     return value
                 if isinstance(parsed_list, list):
@@ -564,7 +565,7 @@ class ImportInventoryRequest(BaseModel):
             stripped_value = value.lstrip("\ufeff").strip()
             if stripped_value.startswith("["):
                 try:
-                    parsed_list = json.loads(stripped_value)
+                    parsed_list = load_json_tolerant(stripped_value)
                 except json.JSONDecodeError:
                     parsed_list = None
                 if isinstance(parsed_list, list):

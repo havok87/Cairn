@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, unquote, urljoin, urlsplit
 from cairn.dispatcher.output_parser import (
     COMPACT_TECHNIQUE_SIGNAL_KEYS,
     extract_json_object,
+    load_json_tolerant,
 )
 
 ENTITY_TYPES = frozenset({"host", "service", "endpoint", "credential", "domain", "network", "module"})
@@ -322,7 +323,7 @@ def _surface_list_items(value: object) -> list[str]:
         stripped_value = value.lstrip("\ufeff").strip()
         if stripped_value.startswith("["):
             try:
-                parsed_list = json.loads(stripped_value)
+                parsed_list = load_json_tolerant(stripped_value)
             except json.JSONDecodeError:
                 parsed_list = None
             if isinstance(parsed_list, list):
@@ -353,7 +354,7 @@ def coerce_json_mapping(value: object) -> dict[str, Any] | None:
         return value
     if isinstance(value, str) and value.lstrip("\ufeff").strip().startswith("{"):
         try:
-            parsed = json.loads(value.lstrip("\ufeff").strip())
+            parsed = load_json_tolerant(value.lstrip("\ufeff").strip())
         except json.JSONDecodeError:
             return None
         return parsed if isinstance(parsed, dict) else None
@@ -369,7 +370,7 @@ def _coerce_header_map(value: object) -> dict[str, object] | None:
         stripped_value = value.lstrip("\ufeff").strip()
         if stripped_value.startswith(("{", "[")):
             try:
-                parsed_json = json.loads(stripped_value)
+                parsed_json = load_json_tolerant(stripped_value)
             except json.JSONDecodeError:
                 parsed_json = None
             if isinstance(parsed_json, dict):
@@ -1290,7 +1291,7 @@ def _list(
         return [value]
     if isinstance(value, str) and value.lstrip("\ufeff").strip().startswith(("[", "{")):
         try:
-            parsed_value = json.loads(value.lstrip("\ufeff").strip())
+            parsed_value = load_json_tolerant(value.lstrip("\ufeff").strip())
         except json.JSONDecodeError:
             parsed_value = None
         if isinstance(parsed_value, list):
@@ -1560,7 +1561,7 @@ def _entity_key(value: Any) -> EntityKey | None:
         stripped_value = value.lstrip("\ufeff").strip()
         if stripped_value.startswith("["):
             try:
-                parsed_pair = json.loads(stripped_value)
+                parsed_pair = load_json_tolerant(stripped_value)
             except json.JSONDecodeError:
                 parsed_pair = None
             if (
@@ -1837,7 +1838,7 @@ def _decode_json_object_item(item: Any) -> Any:
     """Decode a JSON object string item into a dictionary when possible."""
     if isinstance(item, str) and item.lstrip("\ufeff").strip().startswith("{"):
         try:
-            parsed = json.loads(item.lstrip("\ufeff").strip())
+            parsed = load_json_tolerant(item.lstrip("\ufeff").strip())
         except json.JSONDecodeError:
             return item
         if isinstance(parsed, dict):

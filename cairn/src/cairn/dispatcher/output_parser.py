@@ -67,7 +67,7 @@ COMPACT_TECHNIQUE_SIGNAL_KEYS = frozenset({
 })
 
 
-def _strip_trailing_commas(text: str) -> str:
+def strip_trailing_json_commas(text: str) -> str:
     """Remove commas that directly precede closing object/array brackets outside strings."""
     output: list[str] = []
     in_string = False
@@ -94,6 +94,20 @@ def _strip_trailing_commas(text: str) -> str:
                 continue
         output.append(char)
     return "".join(output)
+
+
+def load_json_tolerant(text: str) -> Any:
+    """Parse JSON, retrying after removing trailing commas outside strings."""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as exc:
+        sanitized = strip_trailing_json_commas(text)
+        if sanitized != text:
+            try:
+                return json.loads(sanitized)
+            except json.JSONDecodeError:
+                pass
+        raise exc
 
 
 def _scan_json_segment(
@@ -160,7 +174,7 @@ def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
             continue
         seen.add(segment)
         variants = [segment]
-        sanitized = _strip_trailing_commas(segment)
+        sanitized = strip_trailing_json_commas(segment)
         if sanitized != segment:
             variants.append(sanitized)
         for variant in variants:

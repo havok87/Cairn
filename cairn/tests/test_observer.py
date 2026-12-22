@@ -4479,3 +4479,17 @@ def test_extractor_accepts_singular_entity_relationship_and_followups_aliases() 
     assert ("endpoint", "https://app.test/alias-entity") in [e.key for e in obs.entities]
     assert obs.relations[0].relation_type == "links_to"
     assert obs.follow_ups == ["Check the child endpoint"]
+
+
+def test_extractor_tolerates_trailing_commas_in_stringified_nested_json() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": '[{"type": "endpoint", "name": "https://app.test/lenient", "attributes": {"headers": {"Allow": "GET,",},},},]',
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.entities[0].key == ("endpoint", "https://app.test/lenient")
+    assert obs.entities[0].attributes.get("methods") == ["GET"]
