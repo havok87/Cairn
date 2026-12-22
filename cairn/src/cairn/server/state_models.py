@@ -464,7 +464,16 @@ class ProcessObservationRequest(BaseModel):
                 except json.JSONDecodeError:
                     return value
                 if isinstance(parsed, list):
-                    return parsed
+                    value = parsed
+        if isinstance(value, list):
+            cleaned: list[Any] = []
+            for item in value:
+                if isinstance(item, str):
+                    decoded = coerce_json_mapping(item)
+                    cleaned.append(decoded if decoded is not None else item)
+                else:
+                    cleaned.append(item)
+            return cleaned
         return value
 
 

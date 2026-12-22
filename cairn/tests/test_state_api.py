@@ -3189,3 +3189,30 @@ def test_state_ignores_malformed_json_request_parameter_values(
         attributes={"request": {"query": "[not json"}},
     )["entity"]
     assert "params" not in endpoint["attributes"]
+
+
+def test_processed_observation_decodes_stringified_innovation_items(
+    client: TestClient, project_id: str
+) -> None:
+    stored = client.post(
+        f"/projects/{project_id}/state/observations",
+        json={"worker_name": "w1", "raw_text": "raw"},
+    )
+    oid = stored.json()["id"]
+    response = client.post(
+        f"/projects/{project_id}/state/observations/{oid}/processed",
+        json={
+            "structured": '{"entities": [], }',
+            "innovations": [
+                '{"kind": "new_entity", "entity_id": "e001", }',
+                {"kind": "attribute_update"},
+            ],
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["structured"] == {"entities": []}
+    assert body["innovations"] == [
+        {"kind": "new_entity", "entity_id": "e001"},
+        {"kind": "attribute_update"},
+    ]
