@@ -1069,6 +1069,11 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 attributes[attr_key] = attr_value.strip().strip("\"'")
             elif attr_value is not None:
                 attributes.pop(attr_key, None)
+    for first_key, second_key in (("content_type", "content-type"), ("mime_type", "mime-type")):
+        if first_key in attributes and second_key in attributes:
+            attributes[first_key] = _merge_surface_attribute_values(
+                first_key, attributes[first_key], attributes.pop(second_key)
+            )
     if key[0] == "endpoint":
         for field in ("methods", "params"):
             if field not in attributes:

@@ -290,6 +290,11 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
                     normalized.pop(attr_key, None)
             else:
                 normalized.pop(attr_key, None)
+    for first_key, second_key in (("content_type", "content-type"), ("mime_type", "mime-type")):
+        if first_key in normalized and second_key in normalized:
+            normalized[first_key] = _merge_surface_attribute_values(
+                first_key, normalized[first_key], normalized.pop(second_key)
+            )
     for header_field in ("headers", "response_headers"):
         if header_field not in normalized:
             continue
