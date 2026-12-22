@@ -1010,6 +1010,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
                 )
             )
     for item in follow_up_items:
+        item = _decode_json_object_item(item)
         if isinstance(item, dict):
             item = next(
                 (

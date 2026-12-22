@@ -3371,3 +3371,22 @@ def test_extractor_decodes_json_stringified_identity_object() -> None:
         )
     )
     assert obs.techniques[0].identity_id == "cred009"
+
+
+def test_extractor_decodes_json_stringified_follow_up_objects() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques": [],
+                "follow_up_suggestions": [
+                    json.dumps({"action": "Check admin authorization"}),
+                    json.dumps({"description": "Review file upload handling"}),
+                ],
+            }
+        )
+    )
+    assert obs.follow_ups == [
+        "Check admin authorization",
+        "Review file upload handling",
+    ]
