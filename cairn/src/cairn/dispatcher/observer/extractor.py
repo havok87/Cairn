@@ -6,7 +6,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urljoin, urlsplit
 
 from cairn.dispatcher.output_parser import extract_json_object
 
@@ -301,13 +301,25 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
         ]
         for link_value in _header_field_values(entity.attributes, {"link"}):
             candidates.extend(value.strip() for value in re.findall(r"<([^>]+)>", link_value))
+        parent_url = entity.name if entity.name.lower().startswith(("http://", "https://")) else ""
         for raw_url in candidates:
             cleaned_url = strip_url_wrappers(raw_url)
-            if not cleaned_url or not (
+            if not cleaned_url:
+                continue
+            if not (
                 cleaned_url.lower().startswith(("http://", "https://"))
                 or cleaned_url.startswith("/")
             ):
-                continue
+                if (
+                    not parent_url
+                    or cleaned_url.startswith("//")
+                    or any(ch.isspace() for ch in cleaned_url)
+                ):
+                    continue
+                resolved = urljoin(parent_url, cleaned_url)
+                if not resolved.lower().startswith(("http://", "https://")):
+                    continue
+                cleaned_url = resolved
             name = _canonical_entity_name("endpoint", cleaned_url)
             if name is None:
                 continue
