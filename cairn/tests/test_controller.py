@@ -497,6 +497,28 @@ def test_origin_entities_and_relations_parse_unicode_host_port_services() -> Non
     ]
 
 
+def test_origin_entities_parse_trailing_dot_host_port_services() -> None:
+    origin = "Check app.test.:08443 and 10.0.0.5.:80"
+    assert origin_entities(origin) == [
+        ("service", "app.test:8443/tcp"),
+        ("service", "10.0.0.5:80/tcp"),
+        ("host", "10.0.0.5"),
+        ("domain", "app.test"),
+    ]
+    assert origin_relations(origin) == [
+        (
+            ("service", "app.test:8443/tcp"),
+            ("domain", "app.test"),
+            "runs_on",
+        ),
+        (
+            ("service", "10.0.0.5:80/tcp"),
+            ("host", "10.0.0.5"),
+            "runs_on",
+        ),
+    ]
+
+
 def test_origin_entities_parse_unicode_domains_with_idna() -> None:
     assert origin_entities("Check BÜCHER.Example and config.yaml") == [
         ("domain", "xn--bcher-kva.example")

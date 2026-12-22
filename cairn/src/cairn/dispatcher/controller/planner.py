@@ -42,7 +42,7 @@ BRACKETED_IPV6_RE = re.compile(r"\[([0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*)\]")
 BARE_IPV6_RE = re.compile(r"(?<![0-9A-Za-z:])([0-9A-Fa-f]*:[0-9A-Fa-f:]+)(?![0-9A-Za-z:])")
 HOST_PORT_RE = re.compile(
     r"\b((?:(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3})"
-    r"|(?:(?:[^\W_](?:[\w-]{0,61}[^\W_])?\.)+[^\W\d_]{2,63})):(\d{1,5})\b",
+    r"|(?:(?:[^\W_](?:[\w-]{0,61}[^\W_])?\.)+[^\W\d_]{2,63}))\.?:(\d{1,5})\b",
     re.IGNORECASE | re.UNICODE,
 )
 DOMAIN_RE = re.compile(
