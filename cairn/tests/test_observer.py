@@ -2368,3 +2368,18 @@ def test_accepted_boolean_aliases_are_supported() -> None:
     )
     assert obs.entities[0].key == ("domain", "alias.example.test")
     assert validate_probe_payload({"accepted": "false", "data": {}})[0] == "rejected"
+
+
+def test_output_parser_recovers_nested_structured_payload_from_wrapper() -> None:
+    raw = json.dumps(
+        {
+            "response": {
+                "description": "nested probe result",
+                "techniques": [],
+                "entities": [{"type": "host", "name": "10.0.0.10"}],
+            }
+        }
+    )
+    payload = extract_json_object(raw)
+    assert payload["description"] == "nested probe result"
+    assert payload["entities"][0]["name"] == "10.0.0.10"

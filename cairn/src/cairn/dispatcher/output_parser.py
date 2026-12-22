@@ -81,14 +81,14 @@ def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
                 continue
             if not isinstance(parsed, dict):
                 continue
-            skip_until = start + end
             keys = set(parsed)
+            if segment_fallback is None:
+                segment_fallback = parsed
             if keys & STRONG_CONTRACT_HINT_KEYS:
+                skip_until = start + end
                 segment_strong = parsed
             elif keys & WEAK_CONTRACT_HINT_KEYS and segment_weak is None:
                 segment_weak = parsed
-            if segment_fallback is None:
-                segment_fallback = parsed
         if segment_strong is not None:
             return segment_strong
         if segment_weak is not None and weak_candidate is None:
