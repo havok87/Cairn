@@ -563,6 +563,8 @@ def extract_url_params(url: str) -> list[str]:
         clean_param = template_param.split(":", 1)[0].strip()
         if clean_param:
             params.add(clean_param)
+    for colon_param in re.findall(r"(?:^|/):([A-Za-z_][A-Za-z0-9_-]*)", parsed.path):
+        params.add(colon_param)
     query = parsed.query
     if query:
         query = re.sub(r"(?i)&amp;|&#38;|&#x26;", "&", query)
