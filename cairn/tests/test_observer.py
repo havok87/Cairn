@@ -5783,6 +5783,9 @@ def test_extractor_discovers_endpoints_from_meta_location_and_canonical_urls() -
                                     "<meta property='og:url' content='https://app.test/og-page'>"
                                     "<meta property='og:image' content='/img/og.png'>"
                                     "<meta name='msapplication-config' content='/browserconfig.xml'>"
+                                    "<meta http-equiv='Content-Security-Policy' "
+                                    "content=\"default-src 'self'; script-src /meta/app.js "
+                                    "https://app.test/csp-api https://cdn.test/lib.js\">"
                                 )
                             }
                         },
@@ -5798,6 +5801,9 @@ def test_extractor_discovers_endpoints_from_meta_location_and_canonical_urls() -
     assert ("endpoint", "https://app.test/og-page") in keys
     assert ("endpoint", "https://app.test/img/og.png") in keys
     assert ("endpoint", "https://app.test/browserconfig.xml") in keys
+    assert ("endpoint", "https://app.test/meta/app.js") in keys
+    assert ("endpoint", "https://app.test/csp-api") in keys
+    assert not any("cdn.test" in name for _, name in keys)
 
 
 def test_extractor_extracts_form_methods_and_parameters_from_html_bodies() -> None:

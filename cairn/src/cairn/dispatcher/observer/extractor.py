@@ -911,6 +911,31 @@ HTML_ATTR_PATTERN = re.compile(
     r"""(?:^|\s)([A-Za-z_:][-A-Za-z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+))""",
     re.IGNORECASE,
 )
+CSP_URL_DIRECTIVES = frozenset(
+    {
+        "default-src",
+        "script-src",
+        "script-src-elem",
+        "script-src-attr",
+        "style-src",
+        "style-src-elem",
+        "style-src-attr",
+        "img-src",
+        "connect-src",
+        "font-src",
+        "media-src",
+        "object-src",
+        "frame-src",
+        "child-src",
+        "worker-src",
+        "manifest-src",
+        "form-action",
+        "frame-ancestors",
+        "navigate-to",
+        "prefetch-src",
+        "report-uri",
+    }
+)
 
 
 def _html_markup_values(attributes: dict[str, object]) -> list[str]:
@@ -1183,6 +1208,31 @@ def extract_html_links(
                     or ""
                 ).strip().lower()
                 content = tag_attrs.get("content", "").strip()
+                if http_equiv in (
+                    "content-security-policy",
+                    "content-security-policy-report-only",
+                ):
+                    for directive in content.split(";"):
+                        tokens = directive.strip().split()
+                        if not tokens or tokens[0].lower() not in CSP_URL_DIRECTIVES:
+                            continue
+                        for token in tokens[1:]:
+                            csp_url = token.strip().strip("'\"")
+                            lowered_csp = csp_url.lower()
+                            if (
+                                not csp_url
+                                or csp_url == "*"
+                                or lowered_csp in ("self", "none")
+                                or lowered_csp.startswith(
+                                    ("data:", "blob:", "javascript:", "about:", "file:")
+                                )
+                                or "*" in csp_url
+                                or not csp_url.startswith(("./", "../", "/", "//"))
+                                and not lowered_csp.startswith(("http://", "https://"))
+                            ):
+                                continue
+                            links.append((csp_url, [], []))
+                    continue
                 if http_equiv in ("refresh", "location", "redirect"):
                     refresh_match = re.search(
                         r"(?i)url\s*=\s*['\"]?([^'\";\s>]+)",
@@ -1535,36 +1585,13 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
             parent_header_host = (urlsplit(parent_url).hostname or "").lower() if parent_url else ""
         except ValueError:
             parent_header_host = ""
-        csp_directives = {
-            "default-src",
-            "script-src",
-            "script-src-elem",
-            "script-src-attr",
-            "style-src",
-            "style-src-elem",
-            "style-src-attr",
-            "img-src",
-            "connect-src",
-            "font-src",
-            "media-src",
-            "object-src",
-            "frame-src",
-            "child-src",
-            "worker-src",
-            "manifest-src",
-            "form-action",
-            "frame-ancestors",
-            "navigate-to",
-            "prefetch-src",
-            "report-uri",
-        }
         for csp_value in _header_field_values(
             entity.attributes,
             {"content-security-policy", "content-security-policy-report-only"},
         ):
             for directive in csp_value.split(";"):
                 tokens = directive.strip().split()
-                if not tokens or tokens[0].lower() not in csp_directives:
+                if not tokens or tokens[0].lower() not in CSP_URL_DIRECTIVES:
                     continue
                 for token in tokens[1:]:
                     csp_url = token.strip().strip("'\"")
