@@ -3181,3 +3181,9 @@ def test_extractor_parses_json_stringified_method_and_param_arrays() -> None:
     attributes = obs.entities[0].attributes
     assert attributes["methods"] == ["GET", "POST"]
     assert attributes["params"] == ["id", "q"]
+
+
+def test_output_parser_decodes_double_encoded_json_inside_fence() -> None:
+    payload = {"accepted": True, "data": {"description": "fenced encoded", "techniques": []}}
+    raw = "Final answer:\n```json\n" + json.dumps(json.dumps(payload)) + "\n```"
+    assert extract_json_object(raw) == payload

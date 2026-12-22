@@ -81,6 +81,20 @@ def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
         if not segment or segment in seen:
             continue
         seen.add(segment)
+        if _depth < 3 and segment.startswith('"'):
+            try:
+                decoded_segment = json.loads(segment)
+            except json.JSONDecodeError:
+                decoded_segment = None
+            if (
+                isinstance(decoded_segment, str)
+                and decoded_segment.strip()
+                and decoded_segment.strip() != segment
+            ):
+                try:
+                    return extract_json_object(decoded_segment, _depth=_depth + 1)
+                except ValueError:
+                    pass
 
         segment_strong: dict[str, Any] | None = None
         segment_weak: dict[str, Any] | None = None
