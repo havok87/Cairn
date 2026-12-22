@@ -3775,3 +3775,31 @@ def test_canonical_attribute_keys_accept_query_parameter_and_request_header_alia
     attributes = obs.entities[0].attributes
     assert attributes["params"] == ["id", "q"]
     assert attributes["headers"] == {"X-Test": "1"}
+
+
+def test_extractor_decodes_bom_prefixed_stringified_technique_fields() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {"type": "endpoint", "name": "https://app.test/bom-field"}
+                ],
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "target": "\ufeff"
+                        + json.dumps(
+                            {"type": "endpoint", "name": "https://app.test/bom-field"}
+                        ),
+                        "identity_id": "\ufeff" + json.dumps({"id": "cred007"}),
+                        "result": "\ufeff" + json.dumps({"is_vulnerable": "yes"}),
+                    }
+                ],
+            }
+        )
+    )
+    result = obs.techniques[0]
+    assert result.target_key == ("endpoint", "https://app.test/bom-field")
+    assert result.identity_id == "cred007"
+    assert result.result == "vulnerable"

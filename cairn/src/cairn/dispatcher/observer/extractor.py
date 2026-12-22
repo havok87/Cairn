@@ -1911,7 +1911,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         raw_result_value = (
             item.get("status") or item.get("outcome") or item.get("verdict")
         )
-    if isinstance(raw_result_value, str) and raw_result_value.strip().startswith("{"):
+    if isinstance(raw_result_value, str):
         decoded_result = coerce_json_mapping(raw_result_value)
         if decoded_result is not None:
             raw_result_value = decoded_result
@@ -1987,7 +1987,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
             or item.get("target_entity")
             or item.get("targetEntity")
         )
-    if isinstance(target, str) and target.strip().startswith("{"):
+    if isinstance(target, str):
         decoded_target = coerce_json_mapping(target)
         if decoded_target is not None:
             target = decoded_target
@@ -2030,7 +2030,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         or item.get("as_identity")
         or item.get("asIdentity")
     )
-    if isinstance(raw_identity, str) and raw_identity.strip().startswith("{"):
+    if isinstance(raw_identity, str):
         decoded_identity = coerce_json_mapping(raw_identity)
         if decoded_identity is not None:
             raw_identity = decoded_identity
