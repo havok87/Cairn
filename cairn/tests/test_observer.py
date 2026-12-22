@@ -773,6 +773,16 @@ def test_extractor_skips_invalid_network_entities() -> None:
     ]
 
 
+def test_text_fallback_skips_malformed_absolute_urls() -> None:
+    obs = extract_observation(
+        "Visit https://bad..test/x and https://app.test:99999/y and https://app.test/ok?role=1"
+    )
+    assert [(e.entity_type, e.name) for e in obs.entities] == [
+        ("endpoint", "https://app.test/ok")
+    ]
+    assert obs.entities[0].attributes == {"params": ["role"]}
+
+
 def test_low_confidence_entity_is_suppressed() -> None:
     obs = extract_observation(
         json.dumps({"description": "d", "entities": [{"type": "host", "name": "h", "confidence": 0.1}]})

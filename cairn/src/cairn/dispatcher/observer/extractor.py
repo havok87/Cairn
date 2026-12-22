@@ -670,6 +670,8 @@ def _from_text(text: str) -> ExtractedObservation:
     for match in URL_RE.finditer(text):
         raw_url = match.group(0)
         url = normalize_endpoint_url(raw_url)
+        if not url or not _valid_absolute_endpoint_url(url):
+            continue
         params = extract_url_params(raw_url)
         attrs = {"params": params} if params else {}
         _add_text_entity(observation, seen, "endpoint", url, attrs)
