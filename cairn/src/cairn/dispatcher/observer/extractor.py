@@ -820,18 +820,23 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
     return clean
 
 
+def _raw_entity_name(value: dict[str, Any]) -> Any:
+    name = value.get("name")
+    if isinstance(name, str) and name.strip():
+        return name
+    for alias in ("value", "url", "address", "hostname"):
+        candidate = value.get(alias)
+        if isinstance(candidate, str) and candidate.strip():
+            return candidate
+    return name
+
+
 def _entity_key(value: Any) -> EntityKey | None:
     if not isinstance(value, dict):
         return None
     raw_type = value.get("type") or value.get("entity_type") or value.get("kind")
     entity_type = normalize_entity_type(raw_type) if isinstance(raw_type, str) else None
-    name = value.get("name")
-    if not isinstance(name, str) or not name.strip():
-        for alias in ("value", "url", "address", "hostname"):
-            candidate = value.get(alias)
-            if isinstance(candidate, str) and candidate.strip():
-                name = candidate
-                break
+    name = _raw_entity_name(value)
     if entity_type not in ENTITY_TYPES or not isinstance(name, str) or not name.strip():
         return None
     clean = _canonical_entity_name(entity_type, name.strip())
@@ -964,8 +969,9 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 attributes[field] = [part.strip() for part in parts if part.strip()]
             elif not isinstance(raw_value, list):
                 attributes.pop(field, None)
-        if isinstance(item.get("name"), str):
-            url_params = extract_url_params(item["name"])
+        raw_entity_name = _raw_entity_name(item)
+        if isinstance(raw_entity_name, str):
+            url_params = extract_url_params(raw_entity_name)
             if url_params:
                 existing = attributes.get("params")
                 merged_params = set(url_params)
