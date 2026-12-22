@@ -472,6 +472,10 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
             )
             endpoints_by_key[key] = discovered
             extra.append(discovered)
+            if discovered.key != entity.key:
+                observation.relations.append(
+                    RelationObservation(discovered.key, entity.key, "discovered_from")
+                )
     observation.entities.extend(extra)
 
 
