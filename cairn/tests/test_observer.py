@@ -3977,3 +3977,29 @@ def test_scalar_metadata_and_flags_unwrap_angle_and_parenthesis_tokens() -> None
     assert attributes["username"] == "henry"
     assert attributes["verified"] is True
     assert obs.techniques[0].result == "vulnerable"
+
+
+def test_extractor_accepts_user_login_identity_and_detail_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "identity_id": {"login": "`alice`"},
+                        "detail": "boolean payload confirmed injection",
+                        "result": "vulnerable",
+                    },
+                    {
+                        "technique": "web/xss",
+                        "user": "bob",
+                        "result": "not_vulnerable",
+                    },
+                ],
+            }
+        )
+    )
+    assert obs.techniques[0].identity_id == "alice"
+    assert obs.techniques[0].details == "boolean payload confirmed injection"
+    assert obs.techniques[1].identity_id == "bob"

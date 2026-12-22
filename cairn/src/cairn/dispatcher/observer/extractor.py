@@ -2064,6 +2064,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         or item.get("reason")
         or item.get("notes")
         or item.get("note")
+        or item.get("detail")
         or item.get("output")
         or ""
     )
@@ -2077,6 +2078,8 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         or item.get("identityName")
         or item.get("as_identity")
         or item.get("asIdentity")
+        or item.get("user")
+        or item.get("login")
     )
     if isinstance(raw_identity, str):
         decoded_identity = coerce_json_mapping(raw_identity)
@@ -2089,6 +2092,8 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
             or raw_identity.get("entityId")
             or raw_identity.get("name")
             or raw_identity.get("username")
+            or raw_identity.get("user")
+            or raw_identity.get("login")
         )
     identity_id = (
         clean_surface_token(raw_identity) or None
