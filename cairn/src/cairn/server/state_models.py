@@ -524,6 +524,15 @@ class ImportInventoryRequest(BaseModel):
                 if not isinstance(item, str):
                     continue
                 clean_item = strip_markdown_wrappers(item).strip()
+                while (
+                    len(clean_item) >= 2
+                    and clean_item[-1] == POLICY_QUOTE_PAIRS.get(clean_item[0])
+                ):
+                    inner = clean_item[1:-1].strip()
+                    if not inner:
+                        clean_item = ""
+                        break
+                    clean_item = strip_markdown_wrappers(inner).strip()
                 if clean_item:
                     cleaned.append(clean_item)
             return list(dict.fromkeys(cleaned))

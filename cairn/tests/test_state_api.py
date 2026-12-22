@@ -2238,8 +2238,8 @@ def test_import_inventory_normalizes_wrapped_list_items_and_dedupes(
     response = client.post(
         f"/projects/{project_id}/state/inventory",
         json={
-            "modules": ["`billing`", "billing", "**"],
-            "hosts": '["`10.0.0.5`", "\u201c10.0.0.5\u201d", "**"]',
+            "modules": ["`billing`", "billing", "**", "<billing>", "( )"],
+            "hosts": '["`10.0.0.5`", "\u201c10.0.0.5\u201d", "**", "<>"]',
             "credentials": [{"name": "`alice:secret`"}],
         },
     )
