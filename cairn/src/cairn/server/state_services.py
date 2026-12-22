@@ -877,8 +877,8 @@ def create_relation(
     to_entity_id: str,
     relation_type: str,
 ) -> EntityRelation:
-    from_entity_id = strip_markdown_wrappers(from_entity_id)
-    to_entity_id = strip_markdown_wrappers(to_entity_id)
+    from_entity_id = clean_surface_token(from_entity_id)
+    to_entity_id = clean_surface_token(to_entity_id)
     relation_type = re.sub(
         r"[\s_-]+", "_", camel_to_snake(strip_markdown_wrappers(relation_type))
     ).strip("_.,;:!?")
@@ -1058,7 +1058,7 @@ def update_coverage(
     technique: str,
     body: UpdateCoverageRequest,
 ) -> CoverageCell:
-    target_entity_id = strip_markdown_wrappers(target_entity_id)
+    target_entity_id = clean_surface_token(target_entity_id)
     technique = normalize_technique_id(technique)
     if not technique or not any(char.isalnum() for char in technique):
         raise HTTPException(422, "technique must not be blank")

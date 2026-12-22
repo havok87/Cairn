@@ -1999,8 +1999,8 @@ def test_coverage_and_relation_entity_ids_accept_markdown_wrappers(
     relation = client.post(
         f"/projects/{project_id}/state/relations",
         json={
-            "from_entity_id": f"`{first}`",
-            "to_entity_id": f"**{second}**",
+            "from_entity_id": f"<{first}>",
+            "to_entity_id": f"({second})",
             "relation_type": "**Adjacent to.**",
         },
     )
