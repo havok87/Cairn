@@ -175,7 +175,7 @@ class CreateIntentRequest(BaseModel):
     creator: str = Field(validation_alias=AliasChoices("creator", "author", "user", "owner", "sender", "created_by", "createdBy"))
     worker: str | None = Field(
         default=None,
-        validation_alias=AliasChoices("worker", "workerName", "assignedWorker"),
+        validation_alias=AliasChoices("worker", "workerName", "assignedWorker", "name", "agent", "runner", "instance"),
     )
 
     model_config = {"populate_by_name": True}
@@ -195,7 +195,7 @@ class CreateIntentRequest(BaseModel):
 
 class HeartbeatRequest(BaseModel):
     worker: str = Field(
-        validation_alias=AliasChoices("worker", "workerName", "name")
+        validation_alias=AliasChoices("worker", "workerName", "name", "agent", "runner", "instance")
     )
 
     @field_validator("worker")
@@ -206,7 +206,7 @@ class HeartbeatRequest(BaseModel):
 
 class ReasonClaimRequest(BaseModel):
     worker: str = Field(
-        validation_alias=AliasChoices("worker", "workerName", "name")
+        validation_alias=AliasChoices("worker", "workerName", "name", "agent", "runner", "instance")
     )
     trigger: str = Field(
         validation_alias=AliasChoices("trigger", "reason", "type")
@@ -220,7 +220,7 @@ class ReasonClaimRequest(BaseModel):
 
 class ConcludeRequest(BaseModel):
     worker: str = Field(
-        validation_alias=AliasChoices("worker", "workerName", "name")
+        validation_alias=AliasChoices("worker", "workerName", "name", "agent", "runner", "instance")
     )
     description: str = Field(
         validation_alias=AliasChoices("description", "summary", "text", "details", "message", "note")
@@ -244,7 +244,7 @@ class CompleteRequest(BaseModel):
         validation_alias=AliasChoices("description", "summary", "text", "details", "message", "note")
     )
     worker: str = Field(
-        validation_alias=AliasChoices("worker", "workerName", "name")
+        validation_alias=AliasChoices("worker", "workerName", "name", "agent", "runner", "instance")
     )
 
     model_config = {"populate_by_name": True}

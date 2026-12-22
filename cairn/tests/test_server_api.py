@@ -405,6 +405,7 @@ def test_models_accept_worker_and_status_field_aliases() -> None:
     )
 
     assert HeartbeatRequest.model_validate({"workerName": "w1"}).worker == "w1"
+    assert HeartbeatRequest.model_validate({"agent": "runner-1"}).worker == "runner-1"
     claim = ReasonClaimRequest.model_validate({"workerName": "w1", "reason": "retry"})
     assert claim.worker == "w1"
     assert claim.trigger == "retry"
