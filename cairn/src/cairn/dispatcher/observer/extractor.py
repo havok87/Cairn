@@ -947,6 +947,18 @@ def _html_markup_values(attributes: dict[str, object]) -> list[str]:
     return markup_values
 
 
+def _srcset_urls(value: str) -> list[str]:
+    """Parse srcset URL candidates without splitting embedded data-URI commas."""
+    urls: list[str] = []
+    for match in re.finditer(
+        r"(?:^|,)\s*(data:[^\s]+|[^\s,]+)(?:\s+[^,]+)?(?=,|$)", value
+    ):
+        candidate = match.group(1).strip()
+        if candidate and not candidate.lower().startswith(("data:", "blob:")):
+            urls.append(candidate)
+    return urls
+
+
 def _strip_html_comments(markup: str) -> str:
     return re.sub(r"<!--.*?-->", " ", markup, flags=re.DOTALL)
 
@@ -1107,11 +1119,7 @@ def extract_html_links(
             if not lazy_value:
                 continue
             lazy_targets = (
-                [
-                    candidate.strip().split(None, 1)[0]
-                    for candidate in lazy_value.split(",")
-                    if candidate.strip()
-                ]
+                _srcset_urls(lazy_value)
                 if lazy_match.group(1).lower() == "srcset"
                 else [lazy_value]
             )
@@ -1245,10 +1253,8 @@ def extract_html_links(
                     if poster:
                         extra_targets.append((poster, []))
                 for srcset_key in ("srcset", "imagesrcset"):
-                    for candidate in tag_attrs.get(srcset_key, "").split(","):
-                        srcset_url = candidate.strip().split(None, 1)[0] if candidate.strip() else ""
-                        if srcset_url:
-                            extra_targets.append((srcset_url, []))
+                    for srcset_url in _srcset_urls(tag_attrs.get(srcset_key, "")):
+                        extra_targets.append((srcset_url, []))
                 if tag_name in ("a", "area"):
                     for ping_target in tag_attrs.get("ping", "").split():
                         ping_target = ping_target.strip()

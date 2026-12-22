@@ -5644,7 +5644,7 @@ def test_extractor_discovers_srcset_and_css_url_endpoints() -> None:
                         "attributes": {
                             "response": {
                                 "body": (
-                                    "<img srcset='/img/small.png 1x, /img/large.png 2x'>"
+                                    "<img srcset='data:image/png;base64,AAAA 1x, /img/small.png 1x, /img/large.png 2x'>"
                                     "<input type='image' src='/img/button.png'>"
                                     "<svg><a xlink:href='/svg-link'><text>x</text></a></svg>"
                                     "<style>@import '/theme.css'; body { background: url('/bg.png'); "
@@ -5659,6 +5659,7 @@ def test_extractor_discovers_srcset_and_css_url_endpoints() -> None:
         )
     )
     keys = {entity.key for entity in obs.entities}
+    assert not any(name.endswith("/AAAA") for _, name in keys)
     for path in (
         "https://app.test/img/small.png",
         "https://app.test/img/large.png",
