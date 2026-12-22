@@ -4270,3 +4270,16 @@ def test_normalizers_unwrap_punctuated_wrappers() -> None:
     assert normalize_technique_id("**web/sqli**.") == "web/sqli"
     assert normalize_relation_type("`discovered_from`.") == "discovered_from"
     assert normalize_relation_type("/**Runs On**/") == "runs_on"
+
+
+def test_output_parser_tolerates_trailing_commas_in_json_strings() -> None:
+    raw = 'Final:\\n```json\\n{"accepted": true, "data": {"description": "comma", "values": [1, 2,],},}\\n```'
+    assert extract_json_object(raw) == {
+        "accepted": True,
+        "data": {"description": "comma", "values": [1, 2]},
+    }
+    assert extract_json_object('{"accepted": true, "note": "a, }", "entities": [],}') == {
+        "accepted": True,
+        "note": "a, }",
+        "entities": [],
+    }
