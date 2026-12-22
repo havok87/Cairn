@@ -48,6 +48,8 @@ STATIC_ASSET_EXTENSIONS = (
     ".wav", ".ogg", ".oga", ".opus", ".flac", ".aac", ".weba", ".webm",
     ".avi", ".mov", ".mpeg", ".mpg", ".ogv", ".3gp", ".avif", ".pdf",
     ".wasm", ".webmanifest", ".zip", ".gz", ".tgz", ".tar", ".rar", ".7z",
+    ".m2ts", ".mts", ".flv", ".mkv", ".wmv", ".mid", ".midi", ".aif",
+    ".aiff", ".caf",
 )
 
 
