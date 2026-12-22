@@ -221,6 +221,12 @@ RESERVED_ENTITY_KEYS = frozenset({
     "meta",
     "properties",
     "props",
+    "host",
+    "domain",
+    "service",
+    "module",
+    "network",
+    "credential",
 })
 ATTRIBUTE_KEY_ALIASES = {
     "contenttype": "content_type",
@@ -1377,6 +1383,7 @@ def _entity_key(value: Any) -> EntityKey | None:
             "domain": ("domain", "hostname"),
             "service": ("service",),
             "module": ("module",),
+            "network": ("network",),
         }.get(entity_type, ())
         for name_key in type_name_keys:
             candidate_name = value.get(name_key)
@@ -1571,6 +1578,8 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     flat_attributes: dict[str, Any] = {}
     flat_header_fields: dict[str, Any] = {}
     for raw_key, raw_value in item.items():
+        if isinstance(raw_key, str) and clean_surface_token(raw_key).casefold() == key[0]:
+            continue
         canonical_key = canonical_attribute_key(raw_key)
         if canonical_key is None:
             if isinstance(raw_key, str) and _header_lookup_name(raw_key) in FLAT_ENTITY_HEADER_NAMES:

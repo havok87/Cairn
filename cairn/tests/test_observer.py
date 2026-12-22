@@ -3629,3 +3629,7 @@ def test_extractor_accepts_type_specific_entity_name_keys() -> None:
         ("service", "10.0.0.70:443/tcp"),
         ("module", "billing"),
     ]
+    assert all("host" not in entity.attributes for entity in obs.entities)
+    assert all("domain" not in entity.attributes for entity in obs.entities)
+    assert all("service" not in entity.attributes for entity in obs.entities)
+    assert all("module" not in entity.attributes for entity in obs.entities)
