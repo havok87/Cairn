@@ -2536,3 +2536,31 @@ def test_extractor_accepts_target_entity_id_and_entity_aliases() -> None:
         "endpoint",
         "https://app.test/alias-target",
     )
+
+
+def test_extractor_accepts_properties_and_props_as_metadata_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/properties",
+                        "properties": {"methods": ["`get`"], "params": ["**id**"]},
+                    },
+                    {
+                        "type": "credential",
+                        "name": "alice:secret",
+                        "props": {"verified": "**yes**"},
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    endpoint = by_key[("endpoint", "https://app.test/properties")]
+    assert endpoint.attributes["methods"] == ["GET"]
+    assert endpoint.attributes["params"] == ["id"]
+    assert by_key[("credential", "alice:secret")].attributes["verified"] is True
