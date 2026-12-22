@@ -347,6 +347,15 @@ def _list(data: dict[str, Any], key: str, warnings: list[str]) -> list[Any]:
     return []
 
 
+def _valid_dns_labels(value: str) -> bool:
+    return all(
+        label
+        and len(label) <= 63
+        and all(ch.isalnum() or ch in "-_" for ch in label)
+        for label in value.split(".")
+    )
+
+
 def _valid_absolute_endpoint_url(url: str) -> bool:
     if not url.lower().startswith(("http://", "https://")):
         return True
@@ -386,9 +395,11 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
         if not candidate or candidate == "*" or any(not label for label in candidate.split(".")):
             return None
         try:
-            return value.encode("idna").decode("ascii")
+            encoded = value.encode("idna").decode("ascii")
         except (UnicodeError, ValueError):
-            return value
+            encoded = value
+        candidate_encoded = encoded[2:] if encoded.startswith("*.") else encoded
+        return encoded if _valid_dns_labels(candidate_encoded) else None
     if entity_type == "host":
         value = clean.lower().rstrip(".")
         if value.startswith("[") and value.endswith("]") and ":" in value:
@@ -407,9 +418,10 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
             if any(not label for label in value.split(".")):
                 return None
             try:
-                return value.encode("idna").decode("ascii")
+                encoded = value.encode("idna").decode("ascii")
             except (UnicodeError, ValueError):
-                return value
+                encoded = value
+            return encoded if _valid_dns_labels(encoded) else None
     if entity_type == "network":
         try:
             return str(ipaddress.ip_network(clean, strict=False))
@@ -443,6 +455,8 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
                     host = host.encode("idna").decode("ascii")
                 except (UnicodeError, ValueError):
                     pass
+                if not _valid_dns_labels(host):
+                    return None
             if port.isdigit():
                 port_number = int(port)
                 if not 1 <= port_number <= 65535:

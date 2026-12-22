@@ -731,11 +731,18 @@ def test_extractor_skips_malformed_colon_host_and_domain_entities() -> None:
                 {"type": "host", "name": "bad host.test"},
                 {"type": "domain", "name": "bad..test"},
                 {"type": "service", "name": "[bad:1]:443/tcp"},
+                {"type": "service", "name": "bad!host:443/tcp"},
+                {"type": "host", "name": "bad!host.test"},
+                {"type": "domain", "name": "bad$host.test"},
+                {"type": "host", "name": "good_host.test"},
                 {"type": "host", "name": "10.0.0.5"},
             ],
         )
     )
-    assert [(e.entity_type, e.name) for e in obs.entities] == [("host", "10.0.0.5")]
+    assert [(e.entity_type, e.name) for e in obs.entities] == [
+        ("host", "good_host.test"),
+        ("host", "10.0.0.5"),
+    ]
 
 
 def test_extractor_skips_invalid_absolute_endpoint_urls() -> None:

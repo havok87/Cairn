@@ -132,6 +132,15 @@ def canonical_attribute_key(raw_key: object) -> str | None:
     return ATTRIBUTE_KEY_ALIASES.get(compact)
 
 
+def _valid_dns_labels(value: str) -> bool:
+    return all(
+        label
+        and len(label) <= 63
+        and all(ch.isalnum() or ch in "-_" for ch in label)
+        for label in value.split(".")
+    )
+
+
 def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
     normalized = dict(attributes)
     for attr_key in list(normalized):
@@ -297,10 +306,19 @@ def upsert_entity(
         candidate = entity_name[2:] if entity_name.startswith("*.") else entity_name
         if not candidate or candidate == "*" or any(not label for label in candidate.split(".")):
             raise HTTPException(422, "domain name has invalid labels")
+        if any(
+            not (ch.isalnum() or ch in "-_")
+            for ch in candidate
+            if ch != "."
+        ):
+            raise HTTPException(422, "domain name contains invalid label characters")
         try:
             entity_name = entity_name.encode("idna").decode("ascii")
         except (UnicodeError, ValueError):
             pass
+        normalized_candidate = entity_name[2:] if entity_name.startswith("*.") else entity_name
+        if not _valid_dns_labels(normalized_candidate):
+            raise HTTPException(422, "domain name contains invalid label characters")
     elif body.entity_type == "network":
         try:
             entity_name = str(ipaddress.ip_network(entity_name, strict=False))
@@ -325,6 +343,8 @@ def upsert_entity(
                 entity_name = entity_name.encode("idna").decode("ascii")
             except (UnicodeError, ValueError):
                 pass
+            if not _valid_dns_labels(entity_name):
+                raise HTTPException(422, "host name contains invalid label characters")
         if not entity_name or not entity_name.strip("."):
             raise HTTPException(422, "host name must not be blank")
     elif body.entity_type == "service":
@@ -357,6 +377,8 @@ def upsert_entity(
                     host = host.encode("idna").decode("ascii")
                 except (UnicodeError, ValueError):
                     pass
+                if not _valid_dns_labels(host):
+                    raise HTTPException(422, "service host contains invalid label characters")
             if port.isdigit():
                 port_number = int(port)
                 if not 1 <= port_number <= 65535:

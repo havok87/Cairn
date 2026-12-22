@@ -529,6 +529,7 @@ def test_upsert_service_rejects_malformed_host_names(client: TestClient, project
         "bad host:443/tcp",
         "bad..test:443/tcp",
         "2001:db8::1:443/tcp",
+        "bad!host:443/tcp",
     ):
         response = client.post(
             f"/projects/{project_id}/state/entities",
@@ -771,7 +772,15 @@ def test_upsert_rejects_blank_normalized_domain_and_host_names(client: TestClien
         json={"entity_type": "host", "name": "...", "attributes": {}},
     )
     assert host.status_code == 422
-    for bad_domain in ("bad:1", "bad domain.test", "bad..test", "bad[1].test", "bad.test/path"):
+    for bad_domain in (
+        "bad:1",
+        "bad domain.test",
+        "bad..test",
+        "bad[1].test",
+        "bad.test/path",
+        "bad!host.test",
+        "bad$host.test",
+    ):
         response = client.post(
             f"/projects/{project_id}/state/entities",
             json={"entity_type": "domain", "name": bad_domain, "attributes": {}},
@@ -786,6 +795,8 @@ def test_upsert_rejects_blank_normalized_domain_and_host_names(client: TestClien
         "bad host.test",
         "bad..test",
         "bad.test/path",
+        "bad!host.test",
+        "bad@host.test",
     ):
         response = client.post(
             f"/projects/{project_id}/state/entities",
