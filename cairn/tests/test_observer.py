@@ -2427,3 +2427,21 @@ def test_extractor_infers_methods_from_stringified_cors_lists() -> None:
         )
     )
     assert obs.entities[0].attributes["methods"] == ["GET", "PATCH", "POST"]
+
+
+def test_extractor_accepts_compact_single_technique_result_payload() -> None:
+    from cairn.dispatcher.contracts import validate_probe_payload
+
+    payload = {
+        "description": "compact",
+        "technique": "web/sqli",
+        "target": {"name": "https://app.test/compact"},
+        "result": "vulnerable",
+    }
+    kind, description = validate_probe_payload(payload)
+    assert kind == "fact"
+    assert description == "compact"
+    obs = extract_observation(json.dumps(payload))
+    assert obs.techniques[0].technique == "web/sqli"
+    assert obs.techniques[0].result == "vulnerable"
+    assert obs.techniques[0].target_id == "https://app.test/compact"

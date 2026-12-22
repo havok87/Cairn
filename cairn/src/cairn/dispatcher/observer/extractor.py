@@ -715,6 +715,9 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         "techniquesApplied",
         "techniques",
         "technique_results",
+        "technique_result",
+        "techniqueResult",
+        "technique",
         "follow_up_suggestions",
         "followUpSuggestions",
         "follow_ups",
@@ -781,13 +784,28 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         "techniquesApplied",
         "techniques",
         "technique_results",
+        "technique_result",
+        "techniqueResult",
     ):
         if technique_key not in data:
             continue
+        allow_string = technique_key in ("technique_result", "techniqueResult")
         for item in _list(
-            data, technique_key, observation.warnings, allow_single_mapping=True
+            data,
+            technique_key,
+            observation.warnings,
+            allow_single_mapping=True,
+            allow_single_string=allow_string,
         ):
             _add_technique(observation, item)
+    if not observation.techniques and "technique" in data:
+        compact_technique = data.get("technique")
+        if isinstance(compact_technique, dict):
+            _add_technique(observation, compact_technique)
+        elif isinstance(compact_technique, str) and any(
+            key in data for key in ("result", "status", "outcome", "vulnerable")
+        ):
+            _add_technique(observation, data)
     seen_follow_ups: set[str] = set()
     follow_up_items = _list(
         data,
