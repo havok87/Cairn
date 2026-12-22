@@ -329,6 +329,9 @@ def test_models_accept_common_field_aliases() -> None:
     assert CreateHintRequest.model_validate(
         {"message": "check body", "creator": "alice"}
     ).content == "check body"
+    assert CreateHintRequest.model_validate(
+        {"content": "check owner", "owner": "bob"}
+    ).creator == "bob"
     project = CreateProjectRequest.model_validate(
         {
             "title": "Assessment",

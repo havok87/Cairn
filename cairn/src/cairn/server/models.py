@@ -96,7 +96,7 @@ class CreateHintInline(BaseModel):
     content: str = Field(
         validation_alias=AliasChoices("content", "text", "hint", "message", "body", "description")
     )
-    creator: str = Field(validation_alias=AliasChoices("creator", "author"))
+    creator: str = Field(validation_alias=AliasChoices("creator", "author", "user", "owner", "sender", "created_by", "createdBy"))
 
     @field_validator("content", "creator")
     @classmethod
@@ -153,7 +153,7 @@ class CreateHintRequest(BaseModel):
     content: str = Field(
         validation_alias=AliasChoices("content", "text", "hint", "message", "body", "description")
     )
-    creator: str = Field(validation_alias=AliasChoices("creator", "author"))
+    creator: str = Field(validation_alias=AliasChoices("creator", "author", "user", "owner", "sender", "created_by", "createdBy"))
 
     @field_validator("content", "creator")
     @classmethod
@@ -172,7 +172,7 @@ class CreateIntentRequest(BaseModel):
     description: str = Field(
         validation_alias=AliasChoices("description", "text", "summary", "details", "message", "note")
     )
-    creator: str = Field(validation_alias=AliasChoices("creator", "author"))
+    creator: str = Field(validation_alias=AliasChoices("creator", "author", "user", "owner", "sender", "created_by", "createdBy"))
     worker: str | None = Field(
         default=None,
         validation_alias=AliasChoices("worker", "workerName", "assignedWorker"),
@@ -316,7 +316,7 @@ class ReopenRequest(BaseModel):
     description: str = Field(
         validation_alias=AliasChoices("description", "reason", "summary", "text", "details", "message", "note")
     )
-    creator: str = Field(validation_alias=AliasChoices("creator", "author"))
+    creator: str = Field(validation_alias=AliasChoices("creator", "author", "user", "owner", "sender", "created_by", "createdBy"))
 
     @field_validator("description", "creator")
     @classmethod
