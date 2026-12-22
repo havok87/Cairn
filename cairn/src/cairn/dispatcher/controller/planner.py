@@ -152,7 +152,7 @@ def plan_probes(
         return []
     attempted_by_technique: dict[str, int] = {}
     attempted_by_target: dict[str, int] = {}
-    pending_anonymous: set[tuple[str, str]] = set()
+    pending_anonymous: set[tuple[str, str, str, str]] = set()
     by_id = {entity.id: entity for entity in entities}
     if coverage is not None:
         for cell in coverage:
@@ -166,11 +166,15 @@ def plan_probes(
                 continue
             if cell.status in ("queued", "testing"):
                 if cell.identity_id == "anonymous":
-                    pending_anonymous.add((cell.target_entity_id, cell.technique))
+                    pending_anonymous.add(
+                        (cell.target_entity_id, cell.technique, cell.http_method, cell.parameter)
+                    )
                 continue
             if cell.status == "untested":
                 if cell.identity_id == "anonymous":
-                    pending_anonymous.add((cell.target_entity_id, cell.technique))
+                    pending_anonymous.add(
+                        (cell.target_entity_id, cell.technique, cell.http_method, cell.parameter)
+                    )
                 continue
             attempted_by_technique[cell.technique] = attempted_by_technique.get(cell.technique, 0) + 1
             attempted_by_target[cell.target_entity_id] = attempted_by_target.get(cell.target_entity_id, 0) + 1
@@ -256,7 +260,12 @@ def plan_probes(
                 score *= DISCOVERY_BOOST
             if cell.identity_id != "anonymous":
                 score *= IDENTITY_SCOPE_WEIGHT
-                if (cell.target_entity_id, cell.technique) in pending_anonymous:
+                if (
+                    cell.target_entity_id,
+                    cell.technique,
+                    cell.http_method,
+                    cell.parameter,
+                ) in pending_anonymous:
                     score *= PENDING_ANONYMOUS_WEIGHT
         if score <= 0:
             continue

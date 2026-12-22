@@ -365,6 +365,19 @@ def test_plan_treats_inflight_anonymous_cell_as_pending_baseline() -> None:
     assert commands[0].priority == pytest.approx(0.6 * 0.5 * 0.25)
 
 
+def test_plan_limits_anonymous_baseline_deferral_to_same_scope() -> None:
+    anon_get = _scoped_cell(
+        "e001", "web/sqli", http_method="GET", parameter="id", priority=0.6
+    )
+    ident_post = _scoped_cell(
+        "e001", "web/sqli", identity_id="e004", http_method="POST", parameter="id", priority=0.6
+    )
+    commands = plan_probes(
+        [ident_post], ENTITIES, EngagementPolicy(), [], set(), 1, coverage=[anon_get, ident_post]
+    )
+    assert commands[0].priority == pytest.approx(0.6 * 0.5)
+
+
 def test_plan_ignores_out_of_policy_coverage_in_fairness_counts() -> None:
     entities = [
         _entity("e001", "endpoint", "https://app.test/api/users"),
