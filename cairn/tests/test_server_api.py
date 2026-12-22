@@ -319,6 +319,7 @@ def test_models_accept_common_field_aliases() -> None:
         CreateIntentRequest,
         CreateProjectRequest,
         ReopenRequest,
+        UpdateProjectStatusRequest,
     )
 
     hint = CreateHintRequest.model_validate({"text": "check admin", "author": "alice"})
@@ -347,6 +348,12 @@ def test_models_accept_common_field_aliases() -> None:
     assert alias_project.origin == "https://alias.test/"
     assert alias_project.goal == "Assess API"
     assert alias_project.bootstrap_enabled is False
+    assert UpdateProjectStatusRequest.model_validate(
+        {"state": "paused"}
+    ).status == "stopped"
+    assert UpdateProjectStatusRequest.model_validate(
+        {"value": "running"}
+    ).status == "active"
     intent = CreateIntentRequest.model_validate(
         {"sources": ["f001"], "text": "probe", "author": "alice"}
     )

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 from typing import Literal
 
@@ -270,7 +271,28 @@ class UpdateProjectStatusRequest(BaseModel):
     def normalize_status(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        return clean_edge_wrapped_token(value).lower()
+        normalized = re.sub(
+            r"[\s-]+", "_", clean_edge_wrapped_token(value).lower()
+        ).strip("_")
+        aliases = {
+            "active": "active",
+            "running": "active",
+            "started": "active",
+            "enabled": "active",
+            "open": "active",
+            "resume": "active",
+            "resumed": "active",
+            "stopped": "stopped",
+            "stop": "stopped",
+            "inactive": "stopped",
+            "paused": "stopped",
+            "closed": "stopped",
+            "disabled": "stopped",
+            "archived": "stopped",
+            "complete": "stopped",
+            "completed": "stopped",
+        }
+        return aliases.get(normalized, normalized)
 
 
 class UpdateProjectTitleRequest(BaseModel):
