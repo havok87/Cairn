@@ -1302,6 +1302,34 @@ def test_import_inventory_accepts_header_list_for_static_detection(client: TestC
     assert techniques == {"web/content_discovery"}
 
 
+def test_import_inventory_creates_module_from_endpoint_attribute_alias(
+    client: TestClient, project_id: str
+) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                {
+                    "url": "https://app.test/billing",
+                    "attributes": {"Module": " billing "},
+                }
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["entities_created"] == 2
+    state = client.get(f"/projects/{project_id}/state").json()
+    endpoint = next(e for e in state["entities"] if e["entity_type"] == "endpoint")
+    module = next(e for e in state["entities"] if e["entity_type"] == "module")
+    assert module["name"] == "billing"
+    assert any(
+        r["from_entity_id"] == endpoint["id"]
+        and r["to_entity_id"] == module["id"]
+        and r["relation_type"] == "belongs_to"
+        for r in state["relations"]
+    )
+
+
 def test_import_inventory_deduplicates_duplicate_endpoint_entries(client: TestClient, project_id: str) -> None:
     response = client.post(
         f"/projects/{project_id}/state/inventory",

@@ -818,10 +818,13 @@ def import_inventory(
         if params:
             attrs["params"] = params
         if ep.module and ep.module.strip():
-            mod_name = ep.module.strip()
-            attrs["module"] = mod_name
-            if mod_name not in module_ids:
-                mod = _add("module", mod_name)
+            attrs["module"] = ep.module.strip()
+        normalized_endpoint_attrs = _normalize_surface_attributes(attrs)
+        module_name = normalized_endpoint_attrs.get("module")
+        if isinstance(module_name, str) and module_name.strip():
+            clean_module_name = module_name.strip()
+            if clean_module_name not in module_ids:
+                mod = _add("module", clean_module_name)
                 module_ids[mod.name] = mod.id
         ent = _add("endpoint", url, attrs)
         attr_methods = ent.attributes.get("methods")
