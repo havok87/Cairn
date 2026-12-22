@@ -2600,3 +2600,24 @@ def test_extractor_accepts_flat_known_surface_attributes_on_entities() -> None:
     credential = by_key[("credential", "alice:secret")]
     assert credential.attributes["username"] == "alice"
     assert credential.attributes["verified"] is True
+
+
+def test_extractor_accepts_type_specific_entity_name_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {"type": "endpoint", "endpoint": "`https://app.test/from-alias`"},
+                    {"type": "host", "ipAddress": "**10.0.0.11**"},
+                    {"type": "network", "cidr": "10.0.0.0/24"},
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert [entity.key for entity in obs.entities] == [
+        ("endpoint", "https://app.test/from-alias"),
+        ("host", "10.0.0.11"),
+        ("network", "10.0.0.0/24"),
+    ]
