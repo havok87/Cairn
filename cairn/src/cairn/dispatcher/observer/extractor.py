@@ -478,6 +478,36 @@ def _coerce_header_map(value: object) -> dict[str, object] | None:
     return None
 
 
+def _append_observation_credential(
+    observation: ExtractedObservation,
+    known_entities: set[EntityKey],
+    seen_relations: set[tuple[EntityKey, EntityKey, str]],
+    username: str,
+    password: str,
+    source: EntityObservation,
+    extra_relations: list[RelationObservation],
+) -> None:
+    username = username.strip()
+    if not username or not password:
+        return
+    credential_key = ("credential", f"{username}:{password}")
+    if credential_key not in known_entities:
+        observation.entities.append(
+            EntityObservation(
+                "credential",
+                credential_key[1],
+                {"username": username, "password": password, "role": "user"},
+                0.8,
+            )
+        )
+        known_entities.add(credential_key)
+    relation = RelationObservation(credential_key, source.key, "found_on")
+    relation_key = (relation.source, relation.target, relation.relation_type)
+    if relation_key not in seen_relations:
+        seen_relations.add(relation_key)
+        extra_relations.append(relation)
+
+
 def _add_header_credentials(observation: ExtractedObservation) -> None:
     """Extract credentials from Basic Authorization headers and relate them to endpoints."""
     known_entities = {entity.key for entity in observation.entities}
@@ -505,31 +535,50 @@ def _add_header_credentials(observation: ExtractedObservation) -> None:
             except (binascii.Error, UnicodeDecodeError, ValueError):
                 continue
             username, separator, password = decoded.partition(":")
-            username = username.strip()
-            if not separator or not username or not password:
+            if not separator:
                 continue
-            credential_key = ("credential", f"{username}:{password}")
-            if credential_key not in known_entities:
-                observation.entities.append(
-                    EntityObservation(
-                        "credential",
-                        credential_key[1],
-                        {
-                            "username": username,
-                            "password": password,
-                            "role": "user",
-                        },
-                        0.8,
-                    )
-                )
-                known_entities.add(credential_key)
-            relation = RelationObservation(
-                credential_key, entity.key, "found_on"
+            _append_observation_credential(
+                observation,
+                known_entities,
+                seen_relations,
+                username,
+                password,
+                entity,
+                extra_relations,
             )
-            relation_key = (relation.source, relation.target, relation.relation_type)
-            if relation_key not in seen_relations:
-                seen_relations.add(relation_key)
-                extra_relations.append(relation)
+    observation.relations.extend(extra_relations)
+
+
+def _add_url_credentials(observation: ExtractedObservation) -> None:
+    """Extract credentials embedded in endpoint URL userinfo and relate them to the endpoint."""
+    known_entities = {entity.key for entity in observation.entities}
+    seen_relations = {
+        (relation.source, relation.target, relation.relation_type)
+        for relation in observation.relations
+    }
+    extra_relations: list[RelationObservation] = []
+    for entity in list(observation.entities):
+        if entity.entity_type != "endpoint":
+            continue
+        try:
+            parsed = urlsplit(entity.name)
+        except ValueError:
+            continue
+        if parsed.username is None or parsed.password is None:
+            continue
+        username = unquote(parsed.username)
+        password = unquote(parsed.password)
+        if not username or not password:
+            continue
+        _append_observation_credential(
+            observation,
+            known_entities,
+            seen_relations,
+            username,
+            password,
+            entity,
+            extra_relations,
+        )
     observation.relations.extend(extra_relations)
 
 
@@ -1235,6 +1284,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         _add_text_hosts(observation, seen_text_keys, description)
     _add_header_discovered_endpoints(observation)
     _add_header_credentials(observation)
+    _add_url_credentials(observation)
     for relation_key in ("relations", "relationships", "edges"):
         for item in _list(
             data, relation_key, observation.warnings, allow_single_mapping=True

@@ -4754,3 +4754,29 @@ def test_extractor_creates_credentials_from_basic_authorization_headers() -> Non
         and relation.relation_type == "found_on"
         for relation in obs.relations
     )
+
+
+def test_extractor_creates_credentials_from_endpoint_url_userinfo() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://alice:s3cret@app.test/embedded-auth",
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert ("credential", "alice:s3cret") in by_key
+    assert by_key[("credential", "alice:s3cret")].attributes["username"] == "alice"
+    assert any(
+        relation.source == ("credential", "alice:s3cret")
+        and relation.target == ("endpoint", "https://alice:s3cret@app.test/embedded-auth")
+        and relation.relation_type == "found_on"
+        for relation in obs.relations
+    )
