@@ -397,12 +397,6 @@ def upsert_entity(
         candidate = entity_name[2:] if entity_name.startswith("*.") else entity_name
         if not candidate or candidate == "*" or any(not label for label in candidate.split(".")):
             raise HTTPException(422, "domain name has invalid labels")
-        if any(
-            not (ch.isalnum() or ch in "-_")
-            for ch in candidate
-            if ch != "."
-        ):
-            raise HTTPException(422, "domain name contains invalid label characters")
         wildcard_prefix = "*." if entity_name.startswith("*.") else ""
         encode_target = entity_name[2:] if wildcard_prefix else entity_name
         try:

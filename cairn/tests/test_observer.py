@@ -951,6 +951,13 @@ def test_extractor_idna_encodes_wildcard_domain_suffix() -> None:
         )
     )
     assert obs.entities[0].name == "*.xn--bcher-kva.example"
+    symbol_obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[{"type": "domain", "name": "☃.net"}],
+        )
+    )
+    assert symbol_obs.entities[0].name == "xn--n3h.net"
 
 
 def test_low_confidence_entity_is_suppressed() -> None:
