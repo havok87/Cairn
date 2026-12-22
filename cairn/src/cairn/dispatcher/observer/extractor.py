@@ -191,7 +191,7 @@ def normalize_endpoint_url(url: str) -> str:
             hostport = host + suffix
         else:
             host, sep, port = hostport.rpartition(":")
-            if sep and port.isdigit():
+            if sep and port.isdigit() and hostport.count(":") == 1:
                 host = host.rstrip(".")
                 try:
                     host = host.encode("idna").decode("ascii")

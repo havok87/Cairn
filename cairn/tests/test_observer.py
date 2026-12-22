@@ -189,6 +189,7 @@ def test_endpoint_normalization_preserves_balanced_path_punctuation() -> None:
 
     assert normalize_endpoint_url("https://app.test/wiki/Foo_(bar)") == "https://app.test/wiki/Foo_(bar)"
     assert normalize_endpoint_url("https://app.test/items[0]") == "https://app.test/items[0]"
+    assert normalize_endpoint_url("http://2001:db8::80/") == "http://2001:db8::80/"
     assert normalize_endpoint_url("(https://app.test/path).") == "https://app.test/path"
     assert normalize_endpoint_url("[https://app.test/path]") == "https://app.test/path"
     assert extract_url_params("https://app.test/items[0]?x=1") == ["x"]
