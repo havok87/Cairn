@@ -140,12 +140,14 @@ def camel_to_snake(value: str) -> str:
 
 
 def normalize_entity_type(value: str) -> str:
+    """Normalize an entity type alias or phrase to its canonical entity type."""
     cleaned = camel_to_snake(clean_surface_token(value))
     cleaned = re.sub(r"[\s-]+", "_", cleaned).strip("_")
     return ENTITY_TYPE_ALIASES.get(cleaned, cleaned)
 
 
 def normalize_technique_id(value: str) -> str:
+    """Normalize technique IDs and common aliases/phrases to canonical identifiers."""
     cleaned = re.sub(
         r"/+",
         "/",
