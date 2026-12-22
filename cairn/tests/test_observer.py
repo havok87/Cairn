@@ -3457,3 +3457,29 @@ def test_canonical_attribute_keys_trim_unmatched_wrapper_edges() -> None:
     attributes = obs.entities[0].attributes
     assert attributes["content_type"] == "image/png"
     assert attributes["methods"] == ["GET"]
+
+
+def test_verified_metadata_accepts_confirmed_and_invalid_words() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "credential",
+                        "name": "frank:secret",
+                        "attributes": {"verified": "**confirmed**"},
+                    },
+                    {
+                        "type": "credential",
+                        "name": "grace:secret",
+                        "attributes": {"verified": "`invalid`"},
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert by_key[("credential", "frank:secret")].attributes["verified"] is True
+    assert by_key[("credential", "grace:secret")].attributes["verified"] is False

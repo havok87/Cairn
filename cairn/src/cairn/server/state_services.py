@@ -466,9 +466,16 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
     verified = normalized.get("verified")
     if isinstance(verified, str):
         lowered = strip_markdown_wrappers(verified).lower()
-        if lowered in ("true", "yes", "1", "verified"):
+        if lowered in ("true", "yes", "1", "verified", "confirmed", "valid"):
             normalized["verified"] = True
-        elif lowered in ("false", "no", "0", "unverified"):
+        elif lowered in (
+            "false",
+            "no",
+            "0",
+            "unverified",
+            "unconfirmed",
+            "invalid",
+        ):
             normalized["verified"] = False
         else:
             normalized.pop("verified", None)

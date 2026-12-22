@@ -1639,9 +1639,16 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     verified = attributes.get("verified")
     if isinstance(verified, str):
         lowered = strip_markdown_wrappers(verified).lower()
-        if lowered in ("true", "yes", "1", "verified"):
+        if lowered in ("true", "yes", "1", "verified", "confirmed", "valid"):
             attributes["verified"] = True
-        elif lowered in ("false", "no", "0", "unverified"):
+        elif lowered in (
+            "false",
+            "no",
+            "0",
+            "unverified",
+            "unconfirmed",
+            "invalid",
+        ):
             attributes["verified"] = False
         elif not lowered:
             attributes["verified"] = ""
