@@ -1178,3 +1178,33 @@ def test_observe_accepts_scope_specialized_result(live_server) -> None:
     }
     assert statuses[("web/sqli", "anonymous", "", "")] == "not_vulnerable"
     assert statuses[("web/sqli", "anonymous", "GET", "id")] == "not_vulnerable"
+
+
+def test_scope_matches_canonical_trailing_slash_variant() -> None:
+    entities = [
+        _entity("e001", "endpoint", "https://app.test"),
+        _entity("e002", "endpoint", "https://other.test/"),
+    ]
+    gaps = [
+        _scoped_cell("e001", "web/sqli", priority=0.5),
+        _scoped_cell("e002", "web/sqli", priority=0.5),
+    ]
+    commands = plan_probes(
+        gaps, entities, EngagementPolicy(scope=["https://app.test/"]), [], set(), 9
+    )
+    assert [command.target.id for command in commands] == ["e001"]
+
+
+def test_plan_does_not_skip_udp_service_discovery_for_tcp_endpoint() -> None:
+    entities = [
+        _entity("e001", "service", "10.0.0.5:53/udp"),
+        _entity("e002", "endpoint", "http://10.0.0.5/"),
+    ]
+    gaps = [
+        _scoped_cell("e001", "web/content_discovery", priority=0.7),
+        _scoped_cell("e002", "web/sqli", priority=0.6),
+    ]
+    commands = plan_probes(gaps, entities, EngagementPolicy(), [], set(), 9)
+    assert ("e001", "web/content_discovery") in {
+        (command.target.id, command.technique) for command in commands
+    }
