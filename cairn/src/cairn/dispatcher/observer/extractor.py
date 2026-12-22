@@ -281,7 +281,7 @@ def _has_static_content_type(attributes: dict[str, object] | None) -> bool:
     for value in _content_type_values(attributes):
         if not isinstance(value, str):
             continue
-        content_type = value.split(";", 1)[0].strip().lower()
+        content_type = value.split(";", 1)[0].strip().strip("\"'").strip().lower()
         if content_type.startswith(STATIC_CONTENT_TYPE_PREFIXES):
             return True
     return False
