@@ -1962,3 +1962,25 @@ def test_upsert_strips_markdown_wrappers_and_rejects_empty_wrapped_names(
         json={"entity_type": "module", "name": "**", "attributes": {}},
     )
     assert blank.status_code == 422
+
+
+def test_coverage_and_relation_entity_ids_accept_markdown_wrappers(
+    client: TestClient, project_id: str
+) -> None:
+    first = _entity(client, project_id, entity_type="host", name="10.0.0.1")["entity"]["id"]
+    second = _entity(client, project_id, entity_type="host", name="10.0.0.2")["entity"]["id"]
+    seeded = client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={"cells": [{"target_entity_id": f"`{first}`", "technique": "recon/port_scan"}]},
+    )
+    assert seeded.status_code == 200, seeded.text
+    assert seeded.json()[0]["target_entity_id"] == first
+    relation = client.post(
+        f"/projects/{project_id}/state/relations",
+        json={
+            "from_entity_id": f"`{first}`",
+            "to_entity_id": f"**{second}**",
+            "relation_type": "adjacent_to",
+        },
+    )
+    assert relation.status_code == 201, relation.text
