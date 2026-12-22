@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from cairn.dispatcher.observer.extractor import strip_markdown_wrappers
+
 
 @dataclass(frozen=True, slots=True)
 class Technique:
@@ -142,8 +144,22 @@ def endpoint_surface_seed(
     confidence: float = 1.0,
 ) -> list[dict[str, object]]:
     """Expand endpoint coverage across discovered HTTP methods and parameters."""
-    clean_methods = sorted({m.strip().upper() for m in (methods or []) if isinstance(m, str) and m.strip()})
-    clean_params = sorted({p.strip() for p in (params or []) if isinstance(p, str) and p.strip()})
+    clean_methods = sorted(
+        {
+            clean_method
+            for method in (methods or [])
+            if isinstance(method, str)
+            and (clean_method := strip_markdown_wrappers(method).upper())
+        }
+    )
+    clean_params = sorted(
+        {
+            clean_param
+            for param in (params or [])
+            if isinstance(param, str)
+            and (clean_param := strip_markdown_wrappers(param))
+        }
+    )
     if not clean_methods and not clean_params:
         return []
     cells: list[dict[str, object]] = []

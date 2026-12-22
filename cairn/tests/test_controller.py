@@ -14,7 +14,11 @@ from cairn.dispatcher.controller.planner import (
     origin_relations,
     plan_probes,
 )
-from cairn.dispatcher.controller.techniques import applicable_techniques, coverage_seed
+from cairn.dispatcher.controller.techniques import (
+    applicable_techniques,
+    coverage_seed,
+    endpoint_surface_seed,
+)
 from cairn.dispatcher.observer.extractor import is_static_asset
 from cairn.dispatcher.prompting import load_prompt, normalize_hints, probe_prompt_replacements, render_prompt
 from cairn.server.state_models import (
@@ -1269,3 +1273,14 @@ def test_policy_validation_normalizes_scope_wrappers_and_technique_keys() -> Non
     assert wrapped.allowed_categories == ["web", "recon"]
     assert wrapped.scope == ["https://app.test/api"]
     assert list(policy.weights) == ["web/xss"]
+
+
+def test_endpoint_surface_seed_strips_wrappers_and_skips_blank_scopes() -> None:
+    cells = endpoint_surface_seed(
+        "e001", methods=["`get`", "**", "**POST**"], params=["`id`", "``"]
+    )
+    methods = {cell["http_method"] for cell in cells}
+    params = {cell["parameter"] for cell in cells if cell["parameter"]}
+    assert "`" not in methods
+    assert "GET" in methods and "POST" in methods
+    assert params == {"id"}
