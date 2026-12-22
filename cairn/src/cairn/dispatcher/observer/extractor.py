@@ -1304,6 +1304,16 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         vulnerable_flag = item.get("vulnerable")
         if isinstance(vulnerable_flag, bool):
             raw_result_value = "vulnerable" if vulnerable_flag else "not_vulnerable"
+    if isinstance(raw_result_value, dict):
+        nested_flag = raw_result_value.get("vulnerable")
+        if isinstance(nested_flag, bool):
+            raw_result_value = "vulnerable" if nested_flag else "not_vulnerable"
+        else:
+            raw_result_value = (
+                raw_result_value.get("result")
+                or raw_result_value.get("status")
+                or raw_result_value.get("outcome")
+            )
     if raw_result_value is None:
         raw_result_value = ""
     if isinstance(raw_result_value, bool):
