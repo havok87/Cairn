@@ -1619,7 +1619,15 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             continue
         value = attributes.get(field)
         if isinstance(value, str):
-            attributes[field] = strip_markdown_wrappers(value)
+            clean_value = strip_markdown_wrappers(value)
+            if (
+                field == "module"
+                and clean_value
+                and not any(char.isalnum() for char in clean_value)
+            ):
+                attributes.pop(field, None)
+            else:
+                attributes[field] = clean_value
         elif value is not None:
             attributes.pop(field, None)
     if "password" in attributes:

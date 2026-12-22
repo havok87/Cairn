@@ -2404,3 +2404,18 @@ def test_state_and_inventory_accept_json_stringified_attributes(
     cred = by_name["erin:secret"]
     assert cred["attributes"]["username"] == "erin"
     assert cred["attributes"]["verified"] is True
+
+
+def test_punctuation_only_module_attribute_creates_no_module_entity(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/no-invalid-module",
+        attributes={"module": "..."},
+    )["entity"]
+    assert "module" not in endpoint["attributes"]
+    state = client.get(f"/projects/{project_id}/state").json()
+    assert all(entity["entity_type"] != "module" for entity in state["entities"])

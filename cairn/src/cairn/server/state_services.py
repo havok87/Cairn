@@ -366,7 +366,9 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
         value = normalized[field]
         if isinstance(value, str):
             value = strip_markdown_wrappers(value)
-            if value:
+            if value and (
+                field != "module" or any(char.isalnum() for char in value)
+            ):
                 normalized[field] = value
             else:
                 normalized.pop(field, None)
@@ -482,6 +484,8 @@ def _ensure_module_relation(
         return
     module_name = entity.attributes.get("module")
     if not isinstance(module_name, str) or not module_name.strip():
+        return
+    if not any(char.isalnum() for char in module_name):
         return
     now = utcnow()
     row = conn.execute(

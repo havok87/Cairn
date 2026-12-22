@@ -3414,3 +3414,22 @@ def test_extractor_treats_wildcard_identity_as_unspecified_scope() -> None:
     )
     assert obs.techniques[0].identity_id is None
     assert obs.techniques[1].identity_id == "alice"
+
+
+def test_extractor_rejects_punctuation_only_module_attribute() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/invalid-module",
+                        "attributes": {"module": "..."},
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert "module" not in obs.entities[0].attributes
