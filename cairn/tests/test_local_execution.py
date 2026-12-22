@@ -41,6 +41,20 @@ def test_local_process_captures_stdout_and_exit_code() -> None:
     assert not result.timed_out
 
 
+def test_local_process_gets_closed_stdin_for_non_interactive_workers() -> None:
+    process = LocalProcess(
+        ["python3", "-c", "import sys; print(repr(sys.stdin.read()))"],
+        cwd=os.getcwd(),
+        env=dict(os.environ),
+        timeout_seconds=5,
+    )
+    process.start()
+    result = process.communicate(timeout=10)
+
+    assert not result.timed_out
+    assert result.stdout.strip() == "''"
+
+
 def test_local_process_inherits_cwd(tmp_path: Path) -> None:
     process = LocalProcess(
         ["python3", "-c", "import os; print(os.getcwd())"],
