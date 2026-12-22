@@ -876,10 +876,10 @@ def normalize_secret_value(value: str) -> str:
 
 def normalize_content_type_value(value: str) -> str:
     """Normalize a content-type value, including wrappers around the media type before parameters."""
-    cleaned = strip_markdown_wrappers(value)
+    cleaned = clean_edge_wrapped_token(value)
     if ";" in cleaned:
         media_type, _, parameters = cleaned.partition(";")
-        clean_params = parameters.strip()
+        clean_params = parameters.strip().rstrip(";.,")
         clean_media = clean_surface_token(media_type)
         if clean_media:
             return f"{clean_media}; {clean_params}" if clean_params else clean_media

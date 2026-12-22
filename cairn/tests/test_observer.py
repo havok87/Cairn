@@ -4589,3 +4589,27 @@ def test_normalize_entity_type_accepts_plural_and_api_endpoint_aliases() -> None
     assert normalize_entity_type("subdomains") == "domain"
     assert normalize_entity_type("users") == "credential"
     assert normalize_entity_type("accounts") == "credential"
+
+
+def test_extractor_normalizes_nested_wrappers_and_punctuation_on_content_type() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/content-type-wrappers",
+                        "attributes": {
+                            "content_type": "**application/json; charset=utf-8**.",
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert (
+        obs.entities[0].attributes["content_type"]
+        == "application/json; charset=utf-8"
+    )
