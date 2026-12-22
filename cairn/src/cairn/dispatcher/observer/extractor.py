@@ -2039,8 +2039,12 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
     if entity_type in ("module", "credential"):
         return clean if any(char.isalnum() for char in clean) else None
     if entity_type == "service":
-        value = re.sub(r"\s*/\s*", "/", re.sub(r"\s*:\s*", ":", clean.lower()))
+        value = re.sub(
+            r"\s*/\s*", "/", re.sub(r"\s*:\s*", ":", clean.lower())
+        ).rstrip("/")
         hostport, slash, proto = value.partition("/")
+        if proto and not re.fullmatch(r"[a-z][a-z0-9_-]{0,15}", proto):
+            return None
         if ":" in hostport:
             host, _, port = hostport.rpartition(":")
             bracketed_v6 = host.startswith("[") and host.endswith("]")

@@ -695,8 +695,12 @@ def upsert_entity(
         if not entity_name or not entity_name.strip("."):
             raise HTTPException(422, "host name must not be blank")
     elif body.entity_type == "service":
-        entity_name = re.sub(r"\s*/\s*", "/", re.sub(r"\s*:\s*", ":", entity_name.lower()))
+        entity_name = re.sub(
+            r"\s*/\s*", "/", re.sub(r"\s*:\s*", ":", entity_name.lower())
+        ).rstrip("/")
         hostport, slash, proto = entity_name.partition("/")
+        if proto and not re.fullmatch(r"[a-z][a-z0-9_-]{0,15}", proto):
+            raise HTTPException(422, "service protocol is malformed")
         if ":" in hostport:
             host, _, port = hostport.rpartition(":")
             bracketed_v6 = host.startswith("[") and host.endswith("]")

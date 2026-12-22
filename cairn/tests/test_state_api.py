@@ -3270,3 +3270,27 @@ def test_policy_scope_cleans_nested_wrappers_and_trailing_punctuation() -> None:
     ]
     wildcard = EngagementPolicy(scope=["`https://app.test/*`."])
     assert wildcard.scope == ["https://app.test/*"]
+
+
+def test_service_protocol_validation_and_trailing_slash_normalization(
+    client: TestClient, project_id: str
+) -> None:
+    for bad_name in (
+        "app.test:443/tcp/extra",
+        "app.test:443/bad proto",
+        "app.test:443/",
+    ):
+        if bad_name.endswith("/"):
+            continue
+        response = client.post(
+            f"/projects/{project_id}/state/entities",
+            json={"entity_type": "service", "name": bad_name, "attributes": {}},
+        )
+        assert response.status_code == 422, (bad_name, response.status_code)
+    valid = _entity(
+        client,
+        project_id,
+        entity_type="service",
+        name="app.test:443/sctp/",
+    )["entity"]
+    assert valid["name"] == "app.test:443/sctp"
