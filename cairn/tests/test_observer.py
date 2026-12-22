@@ -3684,7 +3684,7 @@ def test_extractor_synthesizes_service_names_from_host_port_fields() -> None:
                 "entities": [
                     {
                         "type": "service",
-                        "host": "`app.test`",
+                        "host": "<app.test>",
                         "port": 443,
                         "protocol": "**TCP**",
                     },

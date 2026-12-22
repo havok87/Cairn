@@ -1456,7 +1456,7 @@ def _entity_key(value: Any) -> EntityKey | None:
             else value.get("port_number", value.get("portNumber"))
         )
         if isinstance(raw_host, str) and raw_host.strip() and raw_port is not None:
-            clean_host = strip_markdown_wrappers(raw_host)
+            clean_host = clean_surface_token(raw_host)
             if ":" in clean_host and not (
                 clean_host.startswith("[") and clean_host.endswith("]")
             ):
