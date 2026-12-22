@@ -1370,13 +1370,17 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
     target = item.get("target")
     if target is None:
         target = item.get("target_id") or item.get("targetId")
-    target_id = target.strip() if isinstance(target, str) and target.strip() else None
+    target_id = (
+        strip_markdown_wrappers(target)
+        if isinstance(target, str) and target.strip()
+        else None
+    )
     if target_id is None and isinstance(target, dict):
         raw_target_id = (
             target.get("id") or target.get("entity_id") or target.get("entityId")
         )
         if isinstance(raw_target_id, str) and raw_target_id.strip():
-            target_id = raw_target_id.strip()
+            target_id = strip_markdown_wrappers(raw_target_id)
     details = (
         item.get("details")
         or item.get("summary")
@@ -1402,7 +1406,11 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
             or raw_identity.get("name")
             or raw_identity.get("username")
         )
-    identity_id = raw_identity.strip() if isinstance(raw_identity, str) and raw_identity.strip() else None
+    identity_id = (
+        strip_markdown_wrappers(raw_identity)
+        if isinstance(raw_identity, str) and raw_identity.strip()
+        else None
+    )
     if identity_id is not None and identity_id.casefold() == "anonymous":
         identity_id = "anonymous"
     raw_method = (
