@@ -5303,3 +5303,16 @@ def test_output_parser_tolerates_json_comments_outside_strings() -> None:
             "techniques": [],
         },
     }
+
+
+def test_static_asset_detection_supports_extended_style_image_and_script_types() -> None:
+    from cairn.dispatcher.observer.extractor import is_static_asset
+
+    assert is_static_asset("https://app.test/styles.scss")
+    assert is_static_asset("https://app.test/photo.jxl")
+    assert is_static_asset(
+        "https://app.test/handler", {"content_type": "application/ecmascript"}
+    )
+    assert is_static_asset(
+        "https://app.test/font", {"content_type": "application/vnd.ms-opentype"}
+    )

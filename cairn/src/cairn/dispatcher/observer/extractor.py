@@ -277,7 +277,8 @@ STATIC_ASSET_EXTENSIONS = (
     ".avi", ".mov", ".mpeg", ".mpg", ".ogv", ".3gp", ".avif", ".pdf",
     ".wasm", ".webmanifest", ".zip", ".gz", ".tgz", ".tar", ".rar", ".7z",
     ".m2ts", ".mts", ".flv", ".mkv", ".wmv", ".mid", ".midi", ".aif",
-    ".aiff", ".caf", ".m3u8", ".mpd", ".swf",
+    ".aiff", ".caf", ".m3u8", ".mpd", ".swf", ".jxl", ".apng",
+    ".scss", ".sass", ".less", ".jfif",
 )
 
 
@@ -673,13 +674,16 @@ def _merge_surface_attribute_values(
 STATIC_CONTENT_TYPE_PREFIXES = (
     "image/", "audio/", "video/", "font/", "text/css", "application/javascript",
     "text/javascript", "application/x-javascript", "text/ecmascript",
+    "application/ecmascript",
     "application/wasm", "application/pdf", "application/font",
     "application/x-font", "application/vnd.ms-fontobject",
+    "application/vnd.ms-opentype",
     "application/manifest+json", "application/zip", "application/gzip", "application/x-tar",
     "application/x-gzip", "application/x-7z-compressed",
     "application/vnd.rar", "application/x-rar",
     "application/vnd.apple.mpegurl", "application/x-mpegurl",
     "application/dash+xml", "application/x-shockwave-flash",
+    "text/x-scss", "text/x-sass", "text/less",
 )
 
 
