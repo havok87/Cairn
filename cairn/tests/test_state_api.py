@@ -3458,3 +3458,20 @@ def test_state_drops_http_methods_with_embedded_whitespace(
         attributes={"methods": ["GET", "BAD METHOD", "POST"]},
     )["entity"]
     assert endpoint["attributes"]["methods"] == ["GET", "POST"]
+
+
+def test_inventory_accepts_string_endpoint_and_credential_items(
+    client: TestClient, project_id: str
+) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": ["https://app.test/string-endpoint"],
+            "credentials": ["string:credential"],
+        },
+    )
+    assert response.status_code == 200, response.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    names = {(e["entity_type"], e["name"]) for e in state["entities"]}
+    assert ("endpoint", "https://app.test/string-endpoint") in names
+    assert ("credential", "string:credential") in names

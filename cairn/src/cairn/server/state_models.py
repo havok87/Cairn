@@ -5,7 +5,7 @@ import math
 import re
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
 from cairn.dispatcher.output_parser import load_json_tolerant
 from cairn.dispatcher.observer.extractor import (
@@ -568,7 +568,7 @@ class ImportInventoryRequest(BaseModel):
 
     @field_validator("endpoints", "credentials", mode="before")
     @classmethod
-    def parse_json_object_lists(cls, value: Any) -> Any:
+    def parse_json_object_lists(cls, value: Any, info: ValidationInfo) -> Any:
         if isinstance(value, str):
             stripped_value = value.lstrip("\ufeff").strip()
             if stripped_value.startswith("["):
@@ -577,8 +577,23 @@ class ImportInventoryRequest(BaseModel):
                 except json.JSONDecodeError:
                     return value
                 if isinstance(parsed_list, list):
-                    return _decode_stringified_mapping_list(parsed_list)
-        return _decode_stringified_mapping_list(value)
+                    value = parsed_list
+        if not isinstance(value, list):
+            return value
+        cleaned: list[Any] = []
+        for item in value:
+            if isinstance(item, str):
+                stripped_item = item.lstrip("\ufeff").strip()
+                decoded = coerce_json_mapping(stripped_item)
+                if decoded is not None:
+                    cleaned.append(decoded)
+                elif info.field_name == "endpoints":
+                    cleaned.append({"url": stripped_item})
+                else:
+                    cleaned.append({"name": stripped_item})
+            else:
+                cleaned.append(item)
+        return cleaned
 
     @field_validator("modules", "hosts", "domains", "networks", "services", mode="before")
     @classmethod
