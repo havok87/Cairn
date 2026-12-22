@@ -390,12 +390,16 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
         )
         for raw_url in candidates:
             cleaned_url = strip_url_wrappers(raw_url)
-            if not cleaned_url or cleaned_url.startswith("//"):
+            if (
+                not cleaned_url
+                or cleaned_url.startswith("//")
+                or any(ch.isspace() for ch in cleaned_url)
+            ):
                 continue
             if cleaned_url.startswith("/") and parent_url:
                 cleaned_url = urljoin(parent_url, cleaned_url)
             elif not cleaned_url.lower().startswith(("http://", "https://", "/")):
-                if not parent_url or any(ch.isspace() for ch in cleaned_url):
+                if not parent_url:
                     continue
                 resolved = urljoin(parent_url, cleaned_url)
                 if not resolved.lower().startswith(("http://", "https://")):
