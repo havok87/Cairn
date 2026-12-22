@@ -395,9 +395,27 @@ def _hint_boost(
         or method_mentioned
         or parameter_mentioned
         or technique in hint_text
-        or short_technique in hint_text
-        or (spaced_technique != short_technique and spaced_technique in hint_text)
-        or (hyphen_technique != short_technique and hyphen_technique in hint_text)
+        or re.search(
+            rf"(?<![A-Za-z0-9_]){re.escape(short_technique)}(?![A-Za-z0-9_])",
+            hint_text,
+        )
+        is not None
+        or (
+            spaced_technique != short_technique
+            and re.search(
+                rf"(?<![A-Za-z0-9_]){re.escape(spaced_technique)}(?![A-Za-z0-9_])",
+                hint_text,
+            )
+            is not None
+        )
+        or (
+            hyphen_technique != short_technique
+            and re.search(
+                rf"(?<![A-Za-z0-9_]){re.escape(hyphen_technique)}(?![A-Za-z0-9_])",
+                hint_text,
+            )
+            is not None
+        )
         or (
             display_name
             and re.search(

@@ -124,6 +124,18 @@ def test_hint_mentioning_entity_or_category_boosts_priority() -> None:
     assert commands[1].priority == pytest.approx(0.5)
 
 
+def test_hint_does_not_boost_technique_inside_longer_word() -> None:
+    gaps = [_cell("e001", "web/sqli", 0.5), _cell("e002", "recon/port_scan", 0.6)]
+    commands = plan_probes(
+        gaps, ENTITIES, EngagementPolicy(), ["inspect the sqlite database"], set(), 9
+    )
+    assert commands[0].target.id == "e002"
+    commands = plan_probes(
+        gaps, ENTITIES, EngagementPolicy(), ["try sqli on login"], set(), 9
+    )
+    assert commands[0].target.id == "e001"
+
+
 def test_hint_matches_standalone_endpoint_path_aliases() -> None:
     gaps = [_cell("e001", "web/sqli", 0.5), _cell("e002", "recon/port_scan", 0.6)]
     commands = plan_probes(
