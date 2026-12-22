@@ -2195,6 +2195,56 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
     observation.entities.extend(extra)
 
 
+def _add_graphql_introspection_params(observation: ExtractedObservation) -> None:
+    """Add field argument names from GraphQL introspection payloads as endpoint params."""
+    for entity in observation.entities:
+        if entity.entity_type != "endpoint":
+            continue
+        schema_params: set[str] = set()
+        for mapping in _iter_api_spec_mappings(entity.attributes):
+            if not isinstance(mapping, dict):
+                continue
+            schema = mapping.get("__schema")
+            if not isinstance(schema, dict):
+                continue
+            types = schema.get("types")
+            if not isinstance(types, list):
+                continue
+            for type_entry in types[:200]:
+                if not isinstance(type_entry, dict):
+                    continue
+                fields = type_entry.get("fields")
+                if not isinstance(fields, list):
+                    continue
+                for field_entry in fields[:200]:
+                    if not isinstance(field_entry, dict):
+                        continue
+                    args = field_entry.get("args")
+                    if not isinstance(args, list):
+                        continue
+                    for arg_entry in args[:100]:
+                        if not isinstance(arg_entry, dict):
+                            continue
+                        raw_name = arg_entry.get("name")
+                        if isinstance(raw_name, str):
+                            clean_param = normalize_parameter_name(raw_name)
+                            if clean_param:
+                                schema_params.add(clean_param)
+        if not schema_params:
+            continue
+        existing_params = entity.attributes.get("params")
+        merged_params = set(schema_params)
+        if isinstance(existing_params, list):
+            merged_params.update(
+                normalize_parameter_name(str(item))
+                for item in existing_params
+                if isinstance(item, str) and item.strip()
+            )
+        entity.attributes["params"] = sorted(
+            param for param in merged_params if param
+        )
+
+
 def is_static_asset(name: str, attributes: dict[str, object] | None = None) -> bool:
     """Whether an entity name or declared content type points at a static asset."""
     raw = name.split("?", 1)[0].split("#", 1)[0]
@@ -2620,6 +2670,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     _add_api_spec_endpoints(observation)
     _add_json_asset_manifest_endpoints(observation)
     _add_body_text_endpoints(observation)
+    _add_graphql_introspection_params(observation)
     _add_header_credentials(observation)
     _add_structured_credentials(observation)
     _add_url_credentials(observation)

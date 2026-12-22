@@ -1785,6 +1785,49 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     assert not any("other.test" in name for _, name in by_key)
 
 
+def test_extractor_adds_graphql_introspection_argument_params() -> None:
+    introspection = {
+        "data": {
+            "__schema": {
+                "queryType": {"name": "Query"},
+                "types": [
+                    {
+                        "name": "Query",
+                        "fields": [
+                            {
+                                "name": "user",
+                                "args": [
+                                    {"name": "id"},
+                                    {"name": "includePosts"},
+                                ],
+                            }
+                        ],
+                    }
+                ],
+            }
+        }
+    }
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/graphql",
+                        "attributes": {
+                            "methods": ["POST"],
+                            "response": {"body": json.dumps(introspection)},
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    endpoint = next(e for e in obs.entities if e.key == ("endpoint", "https://app.test/graphql"))
+    assert endpoint.attributes["params"] == ["id", "includePosts"]
+
+
 def test_extractor_discovers_same_host_endpoints_from_csp_headers() -> None:
     obs = extract_observation(
         json.dumps(
