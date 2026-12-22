@@ -316,6 +316,20 @@ class SeedCoverageItem(BaseModel):
 class SeedCoverageRequest(BaseModel):
     cells: list[SeedCoverageItem]
 
+    @field_validator("cells", mode="before")
+    @classmethod
+    def parse_json_cells(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            stripped_value = value.lstrip("\ufeff").strip()
+            if stripped_value.startswith("["):
+                try:
+                    parsed_cells = json.loads(stripped_value)
+                except json.JSONDecodeError:
+                    return value
+                if isinstance(parsed_cells, list):
+                    return parsed_cells
+        return value
+
 
 class CreateRelationRequest(BaseModel):
     from_entity_id: str = Field(min_length=1)

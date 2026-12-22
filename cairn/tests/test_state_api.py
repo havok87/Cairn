@@ -2599,3 +2599,28 @@ def test_coverage_seed_and_update_resolve_case_variant_target_entity_ids(
     )
     assert updated.status_code == 200, updated.text
     assert updated.json()["target_entity_id"] == eid
+
+
+def test_coverage_seed_accepts_json_stringified_cells_list(
+    client: TestClient, project_id: str
+) -> None:
+    eid = _entity(
+        client, project_id, entity_type="endpoint", name="https://app.test/string-cells"
+    )["entity"]["id"]
+    response = client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={
+            "cells": json.dumps(
+                [
+                    {
+                        "target_entity_id": eid,
+                        "technique": "web/sqli",
+                        "http_method": "get",
+                        "parameter": "id",
+                    }
+                ]
+            )
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()[0]["http_method"] == "GET"
