@@ -192,6 +192,9 @@ def test_static_asset_detection_uses_declared_content_type() -> None:
         "https://app.test/asset",
         {"headers": ["ContentType: image/png"]},
     )
+    assert is_static_asset("https://app.test/media/photo.heic")
+    assert is_static_asset("https://app.test/media/stream.m3u8", {"content_type": "application/vnd.apple.mpegurl"})
+    assert is_static_asset("https://app.test/media/audio.aac")
 
 
 def test_plan_keeps_content_discovery_priority_on_static_assets() -> None:

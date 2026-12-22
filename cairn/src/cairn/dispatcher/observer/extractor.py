@@ -35,10 +35,11 @@ EntityKey = tuple[str, str]
 
 STATIC_ASSET_EXTENSIONS = (
     ".js", ".mjs", ".css", ".map", ".png", ".jpg", ".jpeg", ".gif", ".svg",
-    ".ico", ".webp", ".bmp", ".tif", ".tiff", ".woff", ".woff2", ".ttf",
-    ".otf", ".eot", ".mp4", ".m4a", ".mp3", ".wav", ".ogg", ".flac",
-    ".webm", ".avi", ".mov", ".mpeg", ".mpg", ".avif", ".pdf", ".wasm",
-    ".webmanifest", ".zip", ".gz", ".tgz", ".tar", ".rar", ".7z",
+    ".ico", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif", ".woff",
+    ".woff2", ".ttf", ".otf", ".eot", ".mp4", ".m4v", ".m4a", ".mp3",
+    ".wav", ".ogg", ".oga", ".opus", ".flac", ".aac", ".weba", ".webm",
+    ".avi", ".mov", ".mpeg", ".mpg", ".ogv", ".3gp", ".avif", ".pdf",
+    ".wasm", ".webmanifest", ".zip", ".gz", ".tgz", ".tar", ".rar", ".7z",
 )
 
 
@@ -168,6 +169,7 @@ STATIC_CONTENT_TYPE_PREFIXES = (
     "application/manifest+json", "application/zip", "application/gzip", "application/x-tar",
     "application/x-gzip", "application/x-7z-compressed",
     "application/vnd.rar", "application/x-rar",
+    "application/vnd.apple.mpegurl", "application/x-mpegurl",
 )
 
 
