@@ -3606,3 +3606,26 @@ def test_extractor_preserves_unknown_flat_entity_metadata_fields() -> None:
     assert attributes["version"] == "1.24"
     assert attributes["methods"] == ["GET"]
     assert "type" not in attributes and "name" not in attributes
+
+
+def test_extractor_accepts_type_specific_entity_name_keys() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {"type": "host", "host": "**10.0.0.70**"},
+                    {"type": "domain", "domain": "`App.Example.Test`"},
+                    {"type": "service", "service": "“10.0.0.70:443/tcp”"},
+                    {"type": "module", "module": "`billing`"},
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert [entity.key for entity in obs.entities] == [
+        ("host", "10.0.0.70"),
+        ("domain", "app.example.test"),
+        ("service", "10.0.0.70:443/tcp"),
+        ("module", "billing"),
+    ]

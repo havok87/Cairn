@@ -1371,6 +1371,18 @@ def _entity_key(value: Any) -> EntityKey | None:
     )
     entity_type = normalize_entity_type(raw_type) if isinstance(raw_type, str) else None
     name = _raw_entity_name(value)
+    if not isinstance(name, str) or not name.strip():
+        type_name_keys = {
+            "host": ("host", "hostname"),
+            "domain": ("domain", "hostname"),
+            "service": ("service",),
+            "module": ("module",),
+        }.get(entity_type, ())
+        for name_key in type_name_keys:
+            candidate_name = value.get(name_key)
+            if isinstance(candidate_name, str) and candidate_name.strip():
+                name = candidate_name
+                break
     if (
         entity_type == "credential"
         and (not isinstance(name, str) or not name.strip())
