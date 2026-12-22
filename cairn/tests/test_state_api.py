@@ -2330,7 +2330,7 @@ def test_upsert_entity_normalizes_wrapped_and_percentage_confidence(
         project_id,
         entity_type="host",
         name="10.0.0.31",
-        confidence="`0.6`",
+        confidence="`.6`",
     )["entity"]
     assert numeric["confidence"] == 0.6
     invalid = client.post(

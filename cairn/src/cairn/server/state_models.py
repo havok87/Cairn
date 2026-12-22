@@ -43,7 +43,8 @@ POLICY_QUOTE_PAIRS = {
 def _coerce_numeric_text(value: Any) -> Any:
     if not isinstance(value, str):
         return value
-    cleaned = clean_surface_token(value).strip(".,;:!?")
+    cleaned = clean_surface_token(value).strip()
+    cleaned = cleaned.rstrip(".,;:!?").lstrip(",;:!?")
     try:
         if cleaned.endswith("%"):
             return float(cleaned[:-1].strip()) / 100.0
