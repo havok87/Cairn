@@ -297,6 +297,24 @@ def plan_probes(
     return commands[:limit]
 
 
+def _entity_mentioned_in_hint(hint_text: str, entity: Entity) -> bool:
+    """Match an entity by full name, or an endpoint by its standalone URL path."""
+    name = entity.name.lower()
+    if name in hint_text:
+        return True
+    if entity.entity_type != "endpoint":
+        return False
+    try:
+        path = urlsplit(entity.name).path.lower()
+    except ValueError:
+        return False
+    canonical_path = path.rstrip("/") or "/"
+    if canonical_path == "/":
+        return False
+    alias = rf"(?<![A-Za-z0-9_.%-]){re.escape(canonical_path)}/?(?![A-Za-z0-9_.-])"
+    return re.search(alias, hint_text) is not None
+
+
 def _hint_boost(hint_text: str, entity: Entity, technique: str) -> float:
     if not hint_text:
         return 1.0
@@ -304,7 +322,7 @@ def _hint_boost(hint_text: str, entity: Entity, technique: str) -> float:
     short_technique = technique.rsplit("/", 1)[-1]
     spaced_technique = short_technique.replace("_", " ")
     mentioned = (
-        entity.name.lower() in hint_text
+        _entity_mentioned_in_hint(hint_text, entity)
         or technique in hint_text
         or short_technique in hint_text
         or (spaced_technique != short_technique and spaced_technique in hint_text)

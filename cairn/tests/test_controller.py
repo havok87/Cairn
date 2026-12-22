@@ -124,6 +124,18 @@ def test_hint_mentioning_entity_or_category_boosts_priority() -> None:
     assert commands[1].priority == pytest.approx(0.5)
 
 
+def test_hint_matches_standalone_endpoint_path_aliases() -> None:
+    gaps = [_cell("e001", "web/sqli", 0.5), _cell("e002", "recon/port_scan", 0.6)]
+    commands = plan_probes(
+        gaps, ENTITIES, EngagementPolicy(), ["inspect /login carefully"], set(), 9
+    )
+    assert commands[0].target.id == "e001"
+    commands = plan_probes(
+        gaps, ENTITIES, EngagementPolicy(), ["inspect /logins carefully"], set(), 9
+    )
+    assert commands[0].target.id == "e002"
+
+
 def test_plan_deprioritizes_unverified_identity_scopes() -> None:
     entities = [
         _entity("e001", "endpoint", "https://app.test/api/users"),
