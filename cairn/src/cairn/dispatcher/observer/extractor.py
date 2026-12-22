@@ -701,6 +701,71 @@ def _has_static_content_type(attributes: dict[str, object] | None) -> bool:
     return False
 
 
+def _params_from_request_value(value: object) -> set[str]:
+    params: set[str] = set()
+    if isinstance(value, str):
+        stripped = value.lstrip("\ufeff").strip()
+        if not stripped:
+            return params
+        if stripped.startswith(("{", "[")):
+            try:
+                decoded = load_json_tolerant(stripped)
+            except (json.JSONDecodeError, ValueError):
+                decoded = None
+            if decoded is not None:
+                return _params_from_request_value(decoded)
+        if stripped.lower().startswith(("http://", "https://", "/")):
+            return set(extract_url_params(stripped))
+        if "?" in stripped or "=" in stripped or "&" in stripped or ";" in stripped:
+            query_text = stripped.lstrip("/")
+            if not query_text.startswith("?"):
+                query_text = "?" + query_text
+            return set(extract_url_params(f"https://local/{query_text}"))
+        for token in re.split(r"[,;\s]+", stripped):
+            cleaned = normalize_parameter_name(token)
+            if cleaned:
+                params.add(cleaned)
+        return params
+    if isinstance(value, dict):
+        for key in value:
+            cleaned = normalize_parameter_name(str(key))
+            if cleaned:
+                params.add(cleaned)
+        return params
+    if isinstance(value, list):
+        for item in value:
+            params.update(_params_from_request_value(item))
+    return params
+
+
+def params_from_request_metadata(attributes: dict[str, object]) -> list[str]:
+    """Extract query/path parameter names from nested request metadata."""
+    request = coerce_json_mapping(attributes.get("request"))
+    if not isinstance(request, dict):
+        return []
+    params: set[str] = set()
+    url_keys = {"url", "uri", "endpoint", "requesturl", "targeturl", "urltemplate", "path"}
+    query_keys = {
+        "query",
+        "querystring",
+        "queryparams",
+        "search",
+        "searchparams",
+        "urlquery",
+        "requestquery",
+    }
+    for raw_name, raw_value in request.items():
+        normalized_key = "".join(
+            char for char in camel_to_snake(clean_edge_wrapped_token(str(raw_name)))
+            if char.isalnum()
+        )
+        if canonical_attribute_key(raw_name) == "params" or normalized_key in query_keys:
+            params.update(_params_from_request_value(raw_value))
+        elif normalized_key in url_keys and isinstance(raw_value, str):
+            params.update(extract_url_params(raw_value))
+    return sorted(params)
+
+
 def _header_lookup_name(value: object) -> str:
     normalized = camel_to_snake(clean_edge_wrapped_token(str(value)))
     return re.sub(r"[\s_-]+", "-", normalized).strip("-:.,;")
@@ -2258,6 +2323,17 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                         if isinstance(p, str) and p.strip()
                     )
                 attributes["params"] = sorted(merged_params)
+        request_params = params_from_request_metadata(attributes)
+        if request_params:
+            existing_params = attributes.get("params")
+            merged_params = set(request_params)
+            if isinstance(existing_params, list):
+                merged_params.update(
+                    normalize_parameter_name(str(param))
+                    for param in existing_params
+                    if normalize_parameter_name(str(param))
+                )
+            attributes["params"] = sorted(merged_params)
         if isinstance(attributes.get("methods"), list):
             clean_methods = sorted(
                 {

@@ -4809,3 +4809,28 @@ def test_extractor_uses_request_metadata_for_methods_and_basic_credentials() -> 
     endpoint = next(e for e in obs.entities if e.entity_type == "endpoint")
     assert endpoint.attributes["methods"] == ["PATCH"]
     assert any(e.key == ("credential", "bob:hunter2") for e in obs.entities)
+
+
+def test_extractor_extracts_parameters_from_nested_request_metadata() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/request-params",
+                        "attributes": {
+                            "request": {
+                                "url": "https://app.test/request-params?q=1",
+                                "query": {"filter": "name", "page": 2},
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = next(e for e in obs.entities if e.entity_type == "endpoint")
+    assert endpoint.attributes["params"] == ["filter", "page", "q"]

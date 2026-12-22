@@ -31,6 +31,7 @@ from cairn.dispatcher.observer.extractor import (
     normalize_http_method,
     normalize_parameter_name,
     normalize_relation_type,
+    params_from_request_metadata,
     normalize_secret_value,
     normalize_technique_id,
     strip_markdown_wrappers,
@@ -443,6 +444,17 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             normalized["response"] = cleaned_response
         else:
             normalized.pop("response", None)
+    request_params = params_from_request_metadata(normalized)
+    if request_params:
+        existing_params = normalized.get("params")
+        merged_params = set(request_params)
+        if isinstance(existing_params, list):
+            merged_params.update(
+                normalize_parameter_name(str(param))
+                for param in existing_params
+                if normalize_parameter_name(str(param))
+            )
+        normalized["params"] = sorted(merged_params)
     allow_methods = methods_from_allow_headers(normalized)
     if allow_methods:
         existing_methods = normalized.get("methods")

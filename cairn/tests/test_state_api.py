@@ -3030,3 +3030,21 @@ def test_state_derives_methods_from_nested_request_metadata(
         attributes={"request": {"method": "PATCH"}},
     )["entity"]
     assert endpoint["attributes"]["methods"] == ["PATCH"]
+
+
+def test_state_extracts_parameters_from_nested_request_metadata(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/request-params-state",
+        attributes={
+            "request": {
+                "url": "https://app.test/request-params-state?q=1",
+                "query": {"filter": "name", "page": 2},
+            }
+        },
+    )["entity"]
+    assert endpoint["attributes"]["params"] == ["filter", "page", "q"]
