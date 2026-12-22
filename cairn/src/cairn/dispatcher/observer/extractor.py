@@ -86,6 +86,7 @@ ENTITY_TYPE_ALIASES: dict[str, str] = {
     "url": "endpoint",
     "uri": "endpoint",
     "http_endpoint": "endpoint",
+    "web_endpoint": "endpoint",
     "ip": "host",
     "ip_address": "host",
     "ipv4": "host",
@@ -100,13 +101,18 @@ ENTITY_TYPE_ALIASES: dict[str, str] = {
 }
 
 
+def _camel_to_snake(value: str) -> str:
+    separated = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", value.strip())
+    return separated.lower()
+
+
 def normalize_entity_type(value: str) -> str:
-    cleaned = value.strip().lower()
+    cleaned = _camel_to_snake(value)
     return ENTITY_TYPE_ALIASES.get(cleaned, cleaned)
 
 
 def normalize_technique_id(value: str) -> str:
-    cleaned = re.sub(r"/+", "/", re.sub(r"\s*/\s*", "/", value.strip().lower()))
+    cleaned = re.sub(r"/+", "/", re.sub(r"\s*/\s*", "/", _camel_to_snake(value)))
     cleaned = cleaned.strip("/")
     cleaned = re.sub(r"[\s-]+", "_", cleaned)
     return TECHNIQUE_ALIASES.get(cleaned, cleaned)
