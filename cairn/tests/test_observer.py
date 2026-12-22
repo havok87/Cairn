@@ -5948,6 +5948,7 @@ def test_extractor_discovers_namespaced_sitemap_loc_endpoints() -> None:
                                     "<video:content_loc><![CDATA[https://app.test/videos/clip.mp4]]></video:content_loc>"
                                     "<video:thumbnail_loc>https://app.test/thumbs/clip.jpg</video:thumbnail_loc>"
                                     "</url></urlset>"
+                                    "<rss><channel><link>/feed?lang=en</link></channel></rss>"
                                 )
                             }
                         },
@@ -5961,6 +5962,7 @@ def test_extractor_discovers_namespaced_sitemap_loc_endpoints() -> None:
     assert ("endpoint", "https://app.test/image.png") in keys
     assert ("endpoint", "https://app.test/videos/clip.mp4") in keys
     assert ("endpoint", "https://app.test/thumbs/clip.jpg") in keys
+    assert ("endpoint", "https://app.test/feed") in keys
 
 
 def test_extractor_discovers_endpoints_from_media_and_button_html_attributes() -> None:

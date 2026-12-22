@@ -1293,6 +1293,26 @@ def extract_html_links(
             if target and link_key not in seen_links:
                 seen_links.add(link_key)
                 links.append((target, [], []))
+        for xml_text_link in re.finditer(
+            r"<(?:[A-Za-z0-9_]+:)?link\b[^>]*>\s*([^<]+?)\s*</(?:[A-Za-z0-9_]+:)?link>",
+            markup,
+            re.IGNORECASE | re.DOTALL,
+        ):
+            target = html.unescape(xml_text_link.group(1)).strip()
+            lowered_target = target.lower()
+            if (
+                not target
+                or lowered_target.startswith(
+                    ("#", "data:", "javascript:", "mailto:", "tel:", "about:", "blob:")
+                )
+                or not target.startswith(("/", "./", "../", "//"))
+                and not lowered_target.startswith(("http://", "https://"))
+            ):
+                continue
+            link_key = (target, ())
+            if link_key not in seen_links:
+                seen_links.add(link_key)
+                links.append((target, [], []))
         for tag_match in link_tag_pattern.finditer(markup):
             tag_name = tag_match.group(1).lower()
             tag_attrs = _parse_html_attributes(tag_match.group(2))
