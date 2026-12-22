@@ -2411,8 +2411,9 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                     and not lowered_js.startswith(("http://", "https://"))
                 ):
                     continue
-                resolved_js = urljoin(entity.name, raw_js)
                 js_methods: list[str] = []
+                js_config_params: list[str] = []
+                after_call = ""
                 call_text = js_url_match.group(0).lower()
                 if "location" in call_text:
                     js_methods = ["GET"]
@@ -2463,6 +2464,26 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                             )
                             if normalized_method:
                                 js_methods = [normalized_method]
+                if after_call:
+                    for body_match in re.finditer(
+                        r"(?is)\bbody\s*:\s*(?:JSON\.stringify\s*\(\s*)?\{([^{}]*)\}",
+                        after_call,
+                    ):
+                        for raw_param_name in re.findall(
+                            r"(?:^|,)\s*['\"]?([A-Za-z_$][A-Za-z0-9_$]*)['\"]?\s*:",
+                            body_match.group(1),
+                        ):
+                            clean_config_param = normalize_parameter_name(
+                                raw_param_name
+                            )
+                            if clean_config_param:
+                                js_config_params.append(clean_config_param)
+                if js_config_params:
+                    separator = "&" if "?" in raw_js else "?"
+                    raw_js = raw_js + separator + "&".join(
+                        f"{name}=" for name in dict.fromkeys(js_config_params)
+                    )
+                resolved_js = urljoin(entity.name, raw_js)
                 candidate_urls.append(
                     (raw_js, normalize_endpoint_url(resolved_js), js_methods)
                 )
