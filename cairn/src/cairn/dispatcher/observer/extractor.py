@@ -353,7 +353,7 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
         return normalized_candidate or None
     if entity_type == "domain":
         value = clean.lower().rstrip(".")
-        if not value:
+        if not value or ":" in value:
             return None
         try:
             return value.encode("idna").decode("ascii")
@@ -368,6 +368,8 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
         try:
             return str(ipaddress.ip_address(value))
         except ValueError:
+            if ":" in value:
+                return None
             try:
                 return value.encode("idna").decode("ascii")
             except (UnicodeError, ValueError):

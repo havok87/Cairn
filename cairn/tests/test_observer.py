@@ -684,6 +684,20 @@ def test_identity_resolution_is_case_insensitive_and_username_aware() -> None:
         assert innovation.details["identity_id"] == "e004"
 
 
+def test_extractor_skips_malformed_colon_host_and_domain_entities() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {"type": "host", "name": "bad:1"},
+                {"type": "domain", "name": "bad:1"},
+                {"type": "host", "name": "10.0.0.5"},
+            ],
+        )
+    )
+    assert [(e.entity_type, e.name) for e in obs.entities] == [("host", "10.0.0.5")]
+
+
 def test_low_confidence_entity_is_suppressed() -> None:
     obs = extract_observation(
         json.dumps({"description": "d", "entities": [{"type": "host", "name": "h", "confidence": 0.1}]})

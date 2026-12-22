@@ -273,6 +273,8 @@ def upsert_entity(
         entity_name = entity_name.lower().rstrip(".")
         if not entity_name:
             raise HTTPException(422, "domain name must not be blank")
+        if ":" in entity_name:
+            raise HTTPException(422, "domain name must not contain a colon")
         try:
             entity_name = entity_name.encode("idna").decode("ascii")
         except (UnicodeError, ValueError):
@@ -289,6 +291,8 @@ def upsert_entity(
         try:
             entity_name = str(ipaddress.ip_address(entity_name))
         except ValueError:
+            if ":" in entity_name:
+                raise HTTPException(422, "host name is not a valid IPv6 address")
             try:
                 entity_name = entity_name.encode("idna").decode("ascii")
             except (UnicodeError, ValueError):
