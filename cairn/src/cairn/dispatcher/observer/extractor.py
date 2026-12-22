@@ -189,7 +189,7 @@ def _content_type_values(
                 if not isinstance(item, str) or ":" not in item:
                     continue
                 header_name, header_value = item.split(":", 1)
-                if header_name.strip().lower() in content_type_keys:
+                if canonical_attribute_key(header_name.strip()) in content_type_keys:
                     candidates.append(header_value.strip())
     return candidates
 

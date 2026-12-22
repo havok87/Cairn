@@ -188,6 +188,10 @@ def test_static_asset_detection_uses_declared_content_type() -> None:
         "https://app.test/asset",
         {"Response": {"ContentType": " image/png "}},
     )
+    assert is_static_asset(
+        "https://app.test/asset",
+        {"headers": ["ContentType: image/png"]},
+    )
 
 
 def test_plan_keeps_content_discovery_priority_on_static_assets() -> None:
