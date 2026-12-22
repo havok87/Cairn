@@ -379,7 +379,14 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
         candidates = [
             value.strip()
             for value in _header_field_values(
-                entity.attributes, {"location", "content-location"}
+                entity.attributes,
+                {
+                    "location",
+                    "content-location",
+                    "redirect",
+                    "redirect_url",
+                    "redirect_location",
+                },
             )
         ]
         for link_value in _header_field_values(entity.attributes, {"link"}):
