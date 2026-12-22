@@ -2761,3 +2761,22 @@ def test_state_status_and_verification_words_clean_nested_wrappers(
     )
     assert updated.status_code == 200, updated.text
     assert updated.json()["status"] == "not_vulnerable"
+
+
+def test_state_cleans_nested_wrappers_on_wrapped_lookup_and_unknown_keys(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/state-wrapped-keys",
+        attributes={
+            "headers": {
+                "**`Access-Control-Allow-Methods`**.": ["<GET>", "(PUT)"]
+            },
+            "**Custom Key**.": "value",
+        },
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["GET", "PUT"]
+    assert endpoint["attributes"]["Custom Key"] == "value"

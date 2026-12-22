@@ -245,7 +245,7 @@ ATTRIBUTE_KEY_ALIASES = {
 
 
 def canonical_attribute_key(raw_key: object) -> str | None:
-    lowered = clean_surface_token(str(raw_key)).lower()
+    lowered = clean_edge_wrapped_token(str(raw_key)).lower()
     if lowered in KNOWN_ATTRIBUTE_KEYS:
         return lowered
     compact = "".join(char for char in lowered if char.isalnum())
@@ -352,7 +352,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             else:
                 normalized[canonical_key] = value
         elif canonical_key is None and isinstance(attr_key, str):
-            clean_key = clean_surface_token(attr_key)
+            clean_key = clean_edge_wrapped_token(attr_key)
             if clean_key and clean_key != attr_key:
                 value = normalized.pop(attr_key)
                 normalized.setdefault(clean_key, value)
@@ -446,7 +446,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             canonical_key = canonical_attribute_key(response_key)
             if canonical_key is None:
                 clean_response_key = (
-                    clean_surface_token(str(response_key))
+                    clean_edge_wrapped_token(str(response_key))
                     if isinstance(response_key, str)
                     else response_key
                 )

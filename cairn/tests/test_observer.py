@@ -4361,3 +4361,35 @@ def test_extractor_cleans_nested_wrappers_from_results_and_verified_flags() -> N
     )
     assert obs.entities[0].attributes["verified"] is True
     assert obs.techniques[0].result == "vulnerable"
+
+
+def test_extractor_cleans_nested_wrappers_on_header_lookup_and_unknown_keys() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/wrapped-keys",
+                        "attributes": {
+                            "headers": {
+                                "**`Content-Type`**.": "`text/css`",
+                                "**Allow**:": "<GET>, POST",
+                            },
+                            "**Custom Key**.": "value",
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = obs.entities[0]
+    assert endpoint.attributes["methods"] == ["GET", "POST"]
+    assert endpoint.attributes["Custom Key"] == "value"
+    assert any(
+        str(key).strip("`*.").lower() == "content-type"
+        and value == "`text/css`"
+        for key, value in endpoint.attributes["headers"].items()
+    )

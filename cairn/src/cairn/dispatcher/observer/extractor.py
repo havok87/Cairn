@@ -509,7 +509,7 @@ def _has_static_content_type(attributes: dict[str, object] | None) -> bool:
 
 
 def _header_lookup_name(value: object) -> str:
-    normalized = camel_to_snake(clean_surface_token(str(value)))
+    normalized = camel_to_snake(clean_edge_wrapped_token(str(value)))
     return re.sub(r"[\s_-]+", "-", normalized).strip("-:.,;")
 
 
@@ -1844,7 +1844,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             if isinstance(raw_key, str) and _header_lookup_name(raw_key) in FLAT_ENTITY_HEADER_NAMES:
                 flat_header_fields[str(raw_key)] = raw_value
             elif isinstance(raw_key, str):
-                clean_key = clean_surface_token(raw_key)
+                clean_key = clean_edge_wrapped_token(raw_key)
                 if clean_key and clean_key.casefold() not in RESERVED_ENTITY_KEYS:
                     flat_attributes[clean_key] = raw_value
             continue
@@ -1886,7 +1886,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             else:
                 attributes[canonical_key] = value
         elif canonical_key is None and isinstance(attr_key, str):
-            clean_key = clean_surface_token(attr_key)
+            clean_key = clean_edge_wrapped_token(attr_key)
             if clean_key and clean_key != attr_key:
                 value = attributes.pop(attr_key)
                 attributes.setdefault(clean_key, value)
@@ -1909,7 +1909,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             canonical_key = canonical_attribute_key(response_key)
             if canonical_key is None:
                 clean_response_key = (
-                    clean_surface_token(str(response_key))
+                    clean_edge_wrapped_token(str(response_key))
                     if isinstance(response_key, str)
                     else response_key
                 )
