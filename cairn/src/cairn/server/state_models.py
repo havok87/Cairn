@@ -144,16 +144,23 @@ class EngagementPolicy(BaseModel):
             for item in value:
                 if not isinstance(item, str):
                     continue
-                pattern = item.strip()
-                while (
-                    len(pattern) >= 2
-                    and pattern[-1] == POLICY_QUOTE_PAIRS.get(pattern[0])
-                ):
-                    inner = pattern[1:-1].strip()
-                    if not inner:
-                        pattern = ""
+                pattern = item.lstrip("\ufeff").strip()
+                while True:
+                    updated = pattern.strip(".,;:!")
+                    if (
+                        len(updated) >= 2
+                        and updated[-1] == POLICY_QUOTE_PAIRS.get(updated[0])
+                    ):
+                        updated = updated[1:-1].strip()
+                    elif (
+                        len(updated) >= 4
+                        and updated.startswith("**")
+                        and updated.endswith("**")
+                    ):
+                        updated = updated[2:-2].strip()
+                    if updated == pattern:
                         break
-                    pattern = inner
+                    pattern = updated
                 key = pattern.casefold()
                 if not pattern or key in seen:
                     continue

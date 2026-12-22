@@ -3253,3 +3253,20 @@ def test_state_promotes_flat_standard_header_fields_into_headers(
     assert endpoint["attributes"]["methods"] == ["GET", "POST"]
     assert "Allow" not in endpoint["attributes"]
     assert "Location" not in endpoint["attributes"]
+
+
+def test_policy_scope_cleans_nested_wrappers_and_trailing_punctuation() -> None:
+    from cairn.server.state_models import EngagementPolicy
+
+    policy = EngagementPolicy(
+        scope=[
+            "(**https://app.test/**).",
+            "STEP 2: https://app.test/*,",
+        ]
+    )
+    assert policy.scope == [
+        "https://app.test/",
+        "STEP 2: https://app.test/*",
+    ]
+    wildcard = EngagementPolicy(scope=["`https://app.test/*`."])
+    assert wildcard.scope == ["https://app.test/*"]
