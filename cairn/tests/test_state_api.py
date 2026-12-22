@@ -3017,3 +3017,16 @@ def test_state_strips_bom_from_entity_names_and_scopes(client: TestClient, proje
     assert endpoint["name"] == "https://app.test/bom-state"
     assert endpoint["attributes"]["methods"] == ["GET"]
     assert endpoint["attributes"]["params"] == ["id"]
+
+
+def test_state_derives_methods_from_nested_request_metadata(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/request-metadata-state",
+        attributes={"request": {"method": "PATCH"}},
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["PATCH"]

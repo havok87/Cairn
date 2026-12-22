@@ -4780,3 +4780,32 @@ def test_extractor_creates_credentials_from_endpoint_url_userinfo() -> None:
         and relation.relation_type == "found_on"
         for relation in obs.relations
     )
+
+
+def test_extractor_uses_request_metadata_for_methods_and_basic_credentials() -> None:
+    import base64
+
+    token = base64.b64encode(b"bob:hunter2").decode("ascii")
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/request-metadata",
+                        "attributes": {
+                            "request": {
+                                "httpMethod": "PATCH",
+                                "headers": {"Authorization": f"Basic {token}"},
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = next(e for e in obs.entities if e.entity_type == "endpoint")
+    assert endpoint.attributes["methods"] == ["PATCH"]
+    assert any(e.key == ("credential", "bob:hunter2") for e in obs.entities)

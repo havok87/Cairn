@@ -706,6 +706,19 @@ def _header_lookup_name(value: object) -> str:
     return re.sub(r"[\s_-]+", "-", normalized).strip("-:.,;")
 
 
+def _method_tokens(value: object) -> set[str]:
+    methods: set[str] = set()
+    values = value if isinstance(value, list) else [value]
+    for item in values:
+        if not isinstance(item, str):
+            continue
+        for token in re.split(r"[,\s;|/]+", item):
+            method = normalize_http_method(token)
+            if method and re.fullmatch(r"[A-Z][A-Z0-9_-]{0,31}", method):
+                methods.add(method)
+    return methods
+
+
 def _allow_header_methods(headers: object) -> set[str]:
     methods: set[str] = set()
     if not isinstance(headers, dict):
@@ -716,14 +729,7 @@ def _allow_header_methods(headers: object) -> set[str]:
             "access-control-allow-methods",
         ):
             continue
-        values = value if isinstance(value, list) else [value]
-        for item in values:
-            if not isinstance(item, str):
-                continue
-            for token in re.split(r"[,\s;|/]+", item):
-                method = normalize_http_method(token)
-                if method and re.fullmatch(r"[A-Z][A-Z0-9_-]{0,31}", method):
-                    methods.add(method)
+        methods.update(_method_tokens(value))
     return methods
 
 
@@ -736,10 +742,15 @@ def methods_from_allow_headers(attributes: dict[str, object]) -> list[str]:
         for raw_name, raw_value in mapping.items():
             normalized_name = _header_lookup_name(raw_name)
             if normalized_name in ("allow", "access-control-allow-methods"):
-                methods.update(_allow_header_methods({normalized_name: raw_value}))
+                methods.update(_method_tokens(raw_value))
+            elif canonical_attribute_key(raw_name) == "methods":
+                methods.update(_method_tokens(raw_value))
         for field in ("headers", "response_headers"):
             methods.update(_allow_header_methods(mapping.get(field)))
-        collect(mapping.get("response"), depth + 1)
+        for field in ("response", "request"):
+            nested = coerce_json_mapping(mapping.get(field))
+            if nested is not None:
+                collect(nested, depth + 1)
 
     collect(attributes, 0)
     return sorted(methods)
@@ -776,9 +787,10 @@ def _header_field_values(
                 raw_name, raw_value = item.split(":", 1)
                 if _header_lookup_name(raw_name) in normalized_names:
                     values.append(raw_value.strip())
-    response = attributes.get("response")
-    if isinstance(response, dict):
-        values.extend(_header_field_values(response, names, depth=depth + 1))
+    for nested_field in ("response", "request"):
+        nested = coerce_json_mapping(attributes.get(nested_field))
+        if nested is not None:
+            values.extend(_header_field_values(nested, names, depth=depth + 1))
     return values
 
 
