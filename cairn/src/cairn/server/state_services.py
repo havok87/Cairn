@@ -660,6 +660,16 @@ def upsert_entity(
         elif key == "response" and isinstance(value, dict) and isinstance(merged.get(key), dict):
             merged_response = dict(merged[key])
             for subkey, subvalue in value.items():
+                if subkey in ("content_type", "content-type"):
+                    merged_response.pop(
+                        "content-type" if subkey == "content_type" else "content_type",
+                        None,
+                    )
+                elif subkey in ("mime_type", "mime-type"):
+                    merged_response.pop(
+                        "mime-type" if subkey == "mime_type" else "mime_type",
+                        None,
+                    )
                 if (
                     subkey in ("headers", "response_headers")
                     and isinstance(subvalue, dict)

@@ -1902,3 +1902,23 @@ def test_upsert_collapses_duplicate_content_type_aliases(
     )["entity"]
     assert entity["attributes"].get("content_type") == "text/css"
     assert "content-type" not in entity["attributes"]
+
+
+def test_upsert_replaces_nested_response_content_type_aliases(
+    client: TestClient, project_id: str
+) -> None:
+    _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/nested",
+        attributes={"response": {"content_type": "text/css"}},
+    )
+    updated = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/nested",
+        attributes={"response": {"content-type": "image/png"}},
+    )["entity"]
+    assert updated["attributes"]["response"] == {"content-type": "image/png"}
