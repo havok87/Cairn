@@ -507,6 +507,15 @@ class ImportInventoryRequest(BaseModel):
     @field_validator("modules", "hosts", "domains", "networks", "services", mode="before")
     @classmethod
     def clean_inventory_lists(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            stripped_value = value.lstrip("\ufeff").strip()
+            if stripped_value.startswith("["):
+                try:
+                    parsed_list = json.loads(stripped_value)
+                except json.JSONDecodeError:
+                    parsed_list = None
+                if isinstance(parsed_list, list):
+                    value = parsed_list
         if isinstance(value, list):
             cleaned: list[str] = []
             for item in value:
