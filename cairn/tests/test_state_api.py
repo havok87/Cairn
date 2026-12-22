@@ -853,6 +853,26 @@ def test_coverage_update_resolves_credential_name_identity(client: TestClient, p
     assert body["http_method"] == "GET"
 
 
+def test_coverage_update_resolves_case_variant_credential_identity(
+    client: TestClient, project_id: str
+) -> None:
+    eid = _entity(client, project_id, entity_type="endpoint", name="https://app.test/api/users")["entity"]["id"]
+    cred = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="Alice@Example.Test",
+        attributes={"username": "alice"},
+    )["entity"]
+    for raw_identity in ("alice@example.test", "ALICE"):
+        response = client.put(
+            f"/projects/{project_id}/state/coverage/{eid}/web/sqli",
+            json={"status": "not_vulnerable", "identity_id": raw_identity},
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["identity_id"] == cred["id"]
+
+
 def test_coverage_update_resolves_credential_username_identity(
     client: TestClient, project_id: str
 ) -> None:

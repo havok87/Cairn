@@ -652,6 +652,38 @@ def test_blank_clear_marker_for_absent_attribute_is_not_an_innovation() -> None:
     assert detect_innovations(obs, state).innovations == []
 
 
+def test_identity_resolution_is_case_insensitive_and_username_aware() -> None:
+    state = _state(
+        [
+            _entity("e001", "endpoint", "https://app.test/api/users"),
+            _entity(
+                "e004",
+                "credential",
+                "Alice@App.Test",
+                username="alice",
+            ),
+        ]
+    )
+    for raw_identity in ("alice@app.test", "ALICE"):
+        obs = extract_observation(
+            json.dumps(
+                {
+                    "description": "d",
+                    "techniques_applied": [
+                        {
+                            "technique": "web/sqli",
+                            "result": "not_vulnerable",
+                            "target": "e001",
+                            "identity_id": raw_identity,
+                        }
+                    ],
+                }
+            )
+        )
+        [innovation] = detect_innovations(obs, state).innovations
+        assert innovation.details["identity_id"] == "e004"
+
+
 def test_low_confidence_entity_is_suppressed() -> None:
     obs = extract_observation(
         json.dumps({"description": "d", "entities": [{"type": "host", "name": "h", "confidence": 0.1}]})

@@ -503,16 +503,29 @@ def _resolve_identity_id(conn: sqlite3.Connection, project_id: str, identity_id:
     ).fetchone()
     if credential is not None:
         return credential["id"]
-    username_matches = []
+    target_folded = identity_id.casefold()
+    exact_username_matches: list[str] = []
+    folded_name_matches: list[str] = []
+    folded_username_matches: list[str] = []
     for row in conn.execute(
-        "SELECT id, attributes FROM entities WHERE project_id = ? AND entity_type = 'credential' ORDER BY length(id), id",
+        "SELECT id, name, attributes FROM entities WHERE project_id = ? AND entity_type = 'credential'"
+        " ORDER BY length(id), id",
         (project_id,),
     ):
         attributes = json.loads(row["attributes"] or "{}")
         username = attributes.get("username") if isinstance(attributes, dict) else None
-        if isinstance(username, str) and username.strip() == identity_id:
-            username_matches.append(row["id"])
-    return username_matches[0] if len(username_matches) == 1 else identity_id
+        if isinstance(username, str):
+            clean_username = username.strip()
+            if clean_username == identity_id:
+                exact_username_matches.append(row["id"])
+            if clean_username.casefold() == target_folded:
+                folded_username_matches.append(row["id"])
+        if isinstance(row["name"], str) and row["name"].casefold() == target_folded:
+            folded_name_matches.append(row["id"])
+    for matches in (exact_username_matches, folded_name_matches, folded_username_matches):
+        if len(matches) == 1:
+            return matches[0]
+    return identity_id
 
 
 def seed_coverage(
