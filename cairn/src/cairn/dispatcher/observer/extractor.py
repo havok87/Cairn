@@ -20,6 +20,9 @@ RESULT_ALIASES: dict[str, str] = {
     "negative": "not_vulnerable",
     "error": "error",
     "inconclusive": "error",
+    "pass": "not_vulnerable",
+    "passed": "not_vulnerable",
+    "clean": "not_vulnerable",
 }
 TEXT_FALLBACK_CONFIDENCE = 0.5
 MAX_EXTRACTED_FOLLOW_UPS = 25
@@ -500,7 +503,9 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         observation.warnings.append(f"skipped malformed technique {item!r:.120}")
         return
     technique = item.get("technique")
-    result = RESULT_ALIASES.get(str(item.get("result", "")).strip().lower())
+    raw_result = str(item.get("result", "")).strip().strip(".,;:!?").lower()
+    result_key = re.sub(r"[\s-]+", "_", raw_result)
+    result = RESULT_ALIASES.get(result_key) or RESULT_ALIASES.get(raw_result)
     if not isinstance(technique, str) or not technique.strip() or result is None:
         observation.warnings.append(f"skipped malformed technique {item!r:.120}")
         return

@@ -266,13 +266,21 @@ def test_extracted_technique_id_is_normalized_to_lowercase() -> None:
             {
                 "description": "d",
                 "techniques_applied": [
-                    {"technique": " Web/SQLi ", "result": "NOT VULNERABLE"}
+                    {"technique": " Web/SQLi ", "result": "NOT VULNERABLE"},
+                    {"technique": "web/xss", "result": "not-vulnerable."},
+                    {"technique": "web/ssrf", "result": " Passed! "},
+                    {"technique": "web/sqli", "result": "vulnerable."},
                 ],
             }
         )
     )
     assert obs.techniques[0].technique == "web/sqli"
-    assert obs.techniques[0].result == "not_vulnerable"
+    assert [t.result for t in obs.techniques] == [
+        "not_vulnerable",
+        "not_vulnerable",
+        "not_vulnerable",
+        "vulnerable",
+    ]
 
 
 def test_extracts_structured_v2_payload() -> None:
