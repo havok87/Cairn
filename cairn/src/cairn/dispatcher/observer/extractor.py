@@ -1058,8 +1058,8 @@ def _unwrap(payload: dict[str, Any]) -> dict[str, Any]:
         is_accepted = False
     if is_accepted:
         for key in ("data", "result", "response", "output", "payload"):
-            data = payload.get(key)
-            if isinstance(data, dict):
+            data = coerce_json_mapping(payload.get(key))
+            if data is not None:
                 return data
     return payload
 

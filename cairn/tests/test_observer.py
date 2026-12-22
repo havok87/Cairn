@@ -3335,3 +3335,21 @@ def test_extractor_decodes_json_stringified_target_and_result_objects() -> None:
     result = obs.techniques[0]
     assert result.target_key == ("endpoint", "https://app.test/decoded-fields")
     assert result.result == "vulnerable"
+
+
+def test_accepted_envelope_accepts_json_stringified_data_mapping() -> None:
+    from cairn.dispatcher.contracts import validate_probe_payload
+
+    payload = {
+        "accepted": True,
+        "data": json.dumps(
+            {
+                "description": "stringified data",
+                "techniques": [],
+                "entities": [{"type": "host", "name": "10.0.0.50"}],
+            }
+        ),
+    }
+    assert validate_probe_payload(payload)[0] == "fact"
+    obs = extract_observation(json.dumps(payload))
+    assert obs.entities[0].key == ("host", "10.0.0.50")

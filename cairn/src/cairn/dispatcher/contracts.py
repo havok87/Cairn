@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from cairn.dispatcher.output_parser import (
@@ -33,6 +34,11 @@ def _unwrap_wrapped_payload(payload: dict[str, Any]) -> tuple[bool | None, dict[
     if accepted is True:
         for key in ("data", "result", "response", "output", "payload"):
             candidate = payload.get(key)
+            if isinstance(candidate, str) and candidate.strip().startswith("{"):
+                try:
+                    candidate = json.loads(candidate)
+                except json.JSONDecodeError:
+                    candidate = None
             if isinstance(candidate, dict):
                 return True, candidate
         raise ValueError("data must be an object")
