@@ -5969,6 +5969,36 @@ def test_extractor_reads_button_formmethod_and_name_from_html() -> None:
     assert "GET" in submit.attributes["methods"]
 
 
+def test_extractor_button_formaction_inherits_enclosing_form_method() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/page",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "<form method='post' action='/search'>"
+                                    "<input name='q'>"
+                                    "<button formaction='/advanced'>Go</button>"
+                                    "</form>"
+                                )
+                            }
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert by_key[("endpoint", "https://app.test/advanced")].attributes[
+        "methods"
+    ] == ["POST"]
+
+
 def test_extractor_discovers_endpoints_and_form_details_from_html_bodies() -> None:
     obs = extract_observation(
         json.dumps(

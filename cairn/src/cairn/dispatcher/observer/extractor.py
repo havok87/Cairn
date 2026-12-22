@@ -1087,13 +1087,10 @@ def extract_html_links(
     for raw_markup in _iter_html_markup(_html_markup_values(attributes)):
         markup = _strip_html_comments(raw_markup)
         seen_forms: set[tuple[str, tuple[str, ...], tuple[str, ...]]] = set()
-        closed_form_spans: list[tuple[int, int]] = []
+        closed_forms: list[tuple[int, int, list[str]]] = []
         for form_match in form_pattern.finditer(markup):
-            closed_form_spans.append(form_match.span())
             form_attrs = _parse_html_attributes(form_match.group(1))
             action = form_attrs.get("action", "").strip()
-            if not action:
-                continue
             raw_method = form_attrs.get("method", "") or form_attrs.get("data-method", "")
             methods = _method_tokens(raw_method) if raw_method.strip() else {"GET"}
             params: set[str] = set()
@@ -1109,7 +1106,11 @@ def extract_html_links(
                 clean_param = normalize_parameter_name(raw_name)
                 if clean_param:
                     params.add(clean_param)
-            entry = (action, tuple(sorted(methods)), tuple(sorted(params)))
+            form_methods = sorted(methods)
+            closed_forms.append((form_match.start(), form_match.end(), form_methods))
+            if not action:
+                continue
+            entry = (action, tuple(form_methods), tuple(sorted(params)))
             if entry not in seen_forms:
                 seen_forms.add(entry)
                 links.append((action, list(entry[1]), list(entry[2])))
@@ -1119,7 +1120,7 @@ def extract_html_links(
         ):
             if any(
                 start <= unclosed_form.start() < end
-                for start, end in closed_form_spans
+                for start, end, _ in closed_forms
             ):
                 continue
             form_attrs = _parse_html_attributes(unclosed_form.group(1))
@@ -1283,6 +1284,13 @@ def extract_html_links(
                         link_methods = sorted(
                             _method_tokens(tag_attrs["formmethod"])
                         )
+                    elif target:
+                        for form_start, form_end, form_methods in closed_forms:
+                            if form_start <= tag_match.start() < form_end:
+                                link_methods = list(form_methods)
+                                break
+                        else:
+                            link_methods = ["GET"]
                     elif (
                         tag_name == "input"
                         and tag_attrs.get("type", "").strip().lower() == "image"
