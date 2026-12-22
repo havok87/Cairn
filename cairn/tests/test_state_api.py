@@ -2419,3 +2419,17 @@ def test_punctuation_only_module_attribute_creates_no_module_entity(
     assert "module" not in endpoint["attributes"]
     state = client.get(f"/projects/{project_id}/state").json()
     assert all(entity["entity_type"] != "module" for entity in state["entities"])
+
+
+def test_state_attribute_keys_trim_unmatched_wrapper_edges(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/unmatched-attr-state",
+        attributes={"`content_type": "`text/css`", "params**": ["id"]},
+    )["entity"]
+    assert endpoint["attributes"]["content_type"] == "text/css"
+    assert endpoint["attributes"]["params"] == ["id"]

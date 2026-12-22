@@ -3433,3 +3433,27 @@ def test_extractor_rejects_punctuation_only_module_attribute() -> None:
         )
     )
     assert "module" not in obs.entities[0].attributes
+
+
+def test_canonical_attribute_keys_trim_unmatched_wrapper_edges() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/unmatched-attr-key",
+                        "attributes": {
+                            "`content_type": "`image/png`",
+                            "methods**": ["get"],
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attributes = obs.entities[0].attributes
+    assert attributes["content_type"] == "image/png"
+    assert attributes["methods"] == ["GET"]

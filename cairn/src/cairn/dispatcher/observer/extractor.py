@@ -208,7 +208,7 @@ ATTRIBUTE_KEY_ALIASES = {
 
 
 def canonical_attribute_key(raw_key: object) -> str | None:
-    lowered = strip_markdown_wrappers(str(raw_key)).lower()
+    lowered = clean_surface_token(str(raw_key)).lower()
     if lowered in KNOWN_ATTRIBUTE_KEYS:
         return lowered
     compact = "".join(char for char in lowered if char.isalnum())
