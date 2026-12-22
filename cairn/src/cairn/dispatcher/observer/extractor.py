@@ -865,6 +865,19 @@ def extract_html_surface(attributes: dict[str, object]) -> tuple[list[str], list
     return sorted(methods), sorted(params)
 
 
+def extract_html_base(attributes: dict[str, object]) -> str:
+    """Return the first HTML base href value found in markup values, if any."""
+    base_pattern = re.compile(r"<\s*base\b([^>]*)>", re.IGNORECASE)
+    for raw_markup in _html_markup_values(attributes):
+        markup = _strip_html_comments(raw_markup)
+        for base_match in base_pattern.finditer(markup):
+            base_attrs = _parse_html_attributes(base_match.group(1))
+            href = base_attrs.get("href", "").strip()
+            if href:
+                return href
+    return ""
+
+
 def extract_html_links(
     attributes: dict[str, object],
 ) -> list[tuple[str, list[str], list[str]]]:
@@ -1249,6 +1262,12 @@ def _add_html_discovered_endpoints(observation: ExtractedObservation) -> None:
             parent_host = (urlsplit(parent_url).hostname or "").lower()
         except ValueError:
             parent_host = ""
+        base_href = extract_html_base(entity.attributes)
+        resolution_base = (
+            urljoin(parent_url, strip_url_wrappers(base_href))
+            if base_href
+            else parent_url
+        )
         for raw_url, methods, params in extract_html_links(entity.attributes):
             cleaned = strip_url_wrappers(raw_url)
             lowered = cleaned.lower()
@@ -1257,11 +1276,11 @@ def _add_html_discovered_endpoints(observation: ExtractedObservation) -> None:
             if lowered.startswith(skipped_prefixes):
                 continue
             if lowered.startswith(("http://", "https://", "/")) or cleaned.startswith("//"):
-                resolved = urljoin(parent_url, cleaned) if cleaned.startswith("/") else cleaned
+                resolved = urljoin(resolution_base, cleaned) if cleaned.startswith("/") else cleaned
                 if cleaned.startswith("//"):
-                    resolved = urljoin(parent_url, cleaned)
+                    resolved = urljoin(resolution_base, cleaned)
             else:
-                resolved = urljoin(parent_url, cleaned)
+                resolved = urljoin(resolution_base, cleaned)
             if not resolved.lower().startswith(("http://", "https://", "/")):
                 continue
             if parent_host and resolved.lower().startswith(("http://", "https://")):

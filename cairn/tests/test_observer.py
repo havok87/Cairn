@@ -5362,3 +5362,33 @@ def test_extractor_accepts_singularish_typed_entity_group_aliases() -> None:
     assert ("domain", "app.example.test") in keys
     assert ("domain", "shop.app.example.test") in keys
     assert ("credential", "alice:pw") in keys
+
+
+def test_extractor_resolves_html_relative_links_against_base_href() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/page",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "<base href='/app/'>"
+                                    "<a href='next'>Next</a>"
+                                    "<form action='login' method='post'>"
+                                    "<input name='user'></form>"
+                                )
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert ("endpoint", "https://app.test/app/next") in by_key
+    assert ("endpoint", "https://app.test/app/login") in by_key
