@@ -3581,3 +3581,28 @@ def test_header_lookup_normalizes_spaced_and_underscored_header_names() -> None:
     endpoint = obs.entities[0]
     assert endpoint.attributes["methods"] == ["GET", "POST"]
     assert endpoint.attributes["headers"]["Content - Type"] == "text/css"
+
+
+def test_extractor_preserves_unknown_flat_entity_metadata_fields() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/flat-metadata",
+                        "product": "nginx",
+                        "version": "1.24",
+                        "methods": ["get"],
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attributes = obs.entities[0].attributes
+    assert attributes["product"] == "nginx"
+    assert attributes["version"] == "1.24"
+    assert attributes["methods"] == ["GET"]
+    assert "type" not in attributes and "name" not in attributes

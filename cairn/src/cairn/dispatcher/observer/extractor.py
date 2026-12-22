@@ -191,6 +191,37 @@ FLAT_ENTITY_HEADER_NAMES = frozenset({
     "redirect-location",
     "access-control-allow-methods",
 })
+RESERVED_ENTITY_KEYS = frozenset({
+    "type",
+    "entity_type",
+    "entitytype",
+    "kind",
+    "id",
+    "entity_id",
+    "entityid",
+    "name",
+    "value",
+    "url",
+    "path",
+    "address",
+    "hostname",
+    "endpoint",
+    "endpoint_url",
+    "endpointurl",
+    "ip",
+    "ip_address",
+    "ipaddress",
+    "cidr",
+    "subnet",
+    "confidence",
+    "score",
+    "attributes",
+    "attrs",
+    "metadata",
+    "meta",
+    "properties",
+    "props",
+})
 ATTRIBUTE_KEY_ALIASES = {
     "contenttype": "content_type",
     "mediatype": "content_type",
@@ -1532,6 +1563,10 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
         if canonical_key is None:
             if isinstance(raw_key, str) and _header_lookup_name(raw_key) in FLAT_ENTITY_HEADER_NAMES:
                 flat_header_fields[str(raw_key)] = raw_value
+            elif isinstance(raw_key, str):
+                clean_key = clean_surface_token(raw_key)
+                if clean_key and clean_key.casefold() not in RESERVED_ENTITY_KEYS:
+                    flat_attributes[clean_key] = raw_value
             continue
         if canonical_key in flat_attributes:
             flat_attributes[canonical_key] = _merge_surface_attribute_values(
