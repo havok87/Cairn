@@ -335,6 +335,11 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
                 )
             else:
                 normalized[canonical_key] = value
+        elif canonical_key is None and isinstance(attr_key, str):
+            clean_key = strip_markdown_wrappers(attr_key)
+            if clean_key and clean_key != attr_key:
+                value = normalized.pop(attr_key)
+                normalized.setdefault(clean_key, value)
     for field in ("methods", "params"):
         if field not in normalized:
             continue

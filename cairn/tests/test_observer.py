@@ -3833,3 +3833,30 @@ def test_extractor_accepts_uri_base_url_and_camel_case_host_name_keys() -> None:
         ("endpoint", "https://app.test/uri"),
         ("host", "10.0.0.100"),
     ]
+
+
+def test_unknown_attribute_keys_strip_markdown_wrappers() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "service",
+                        "name": "10.0.0.110:443/tcp",
+                        "attributes": {
+                            "“product”": "nginx",
+                            "**version**": "1.24",
+                            "product": "existing",
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attributes = obs.entities[0].attributes
+    assert attributes["product"] == "existing"
+    assert attributes["version"] == "1.24"
+    assert "“product”" not in attributes
+    assert "**version**" not in attributes

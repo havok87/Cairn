@@ -1690,6 +1690,11 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 )
             else:
                 attributes[canonical_key] = value
+        elif canonical_key is None and isinstance(attr_key, str):
+            clean_key = strip_markdown_wrappers(attr_key)
+            if clean_key and clean_key != attr_key:
+                value = attributes.pop(attr_key)
+                attributes.setdefault(clean_key, value)
     for header_field in ("headers", "response_headers"):
         if header_field not in attributes:
             continue

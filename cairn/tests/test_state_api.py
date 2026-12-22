@@ -2472,3 +2472,17 @@ def test_inventory_surface_arrays_strip_leading_bom(
     endpoint = next(e for e in state["entities"] if e["name"] == "https://app.test/bom-array")
     assert endpoint["attributes"]["methods"] == ["GET", "POST"]
     assert endpoint["attributes"]["params"] == ["id"]
+
+
+def test_state_unknown_attribute_keys_strip_markdown_wrappers(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/wrapped-unknown-key",
+        attributes={"`product`": "nginx", "product": "existing"},
+    )["entity"]
+    assert endpoint["attributes"]["product"] == "existing"
+    assert "`product`" not in endpoint["attributes"]
