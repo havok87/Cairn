@@ -5969,6 +5969,7 @@ def test_extractor_discovers_endpoints_from_meta_location_and_canonical_urls() -
                                     "<meta http-equiv='Redirect' content='url=/redirected'>"
                                     "<meta property='og:url' content='https://app.test/og-page'>"
                                     "<meta property='og:image' content='/img/og.png'>"
+                                    "<meta property='og:video' content='/media/og-video.mp4'>"
                                     "<meta name='msapplication-config' content='/browserconfig.xml'>"
                                     "<meta http-equiv='Content-Security-Policy' "
                                     "content=\"default-src 'self'; script-src /meta/app.js "
@@ -5987,6 +5988,7 @@ def test_extractor_discovers_endpoints_from_meta_location_and_canonical_urls() -
     assert ("endpoint", "https://app.test/redirected") in keys
     assert ("endpoint", "https://app.test/og-page") in keys
     assert ("endpoint", "https://app.test/img/og.png") in keys
+    assert ("endpoint", "https://app.test/media/og-video.mp4") in keys
     assert ("endpoint", "https://app.test/browserconfig.xml") in keys
     assert ("endpoint", "https://app.test/meta/app.js") in keys
     assert ("endpoint", "https://app.test/csp-api") in keys
