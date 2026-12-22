@@ -1323,7 +1323,9 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
             raw_result_value = "vulnerable"
         elif raw_result_value == 0:
             raw_result_value = "not_vulnerable"
-    raw_result = str(raw_result_value).strip().strip(".,;:!?`'\"*").lower()
+    raw_result = (
+        str(raw_result_value).strip().strip(".,;:!?`'\"*()[]{}").lower()
+    )
     result_key = re.sub(r"[\s-]+", "_", raw_result)
     result = (
         RESULT_ALIASES.get(result_key)
