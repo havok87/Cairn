@@ -887,7 +887,7 @@ def _raw_entity_name(value: dict[str, Any]) -> Any:
     name = value.get("name")
     if isinstance(name, str) and name.strip():
         return name
-    for alias in ("value", "url", "address", "hostname"):
+    for alias in ("value", "url", "path", "address", "hostname"):
         candidate = value.get(alias)
         if isinstance(candidate, str) and candidate.strip():
             return candidate
