@@ -36,9 +36,21 @@ STRONG_CONTRACT_HINT_KEYS = frozenset(
 WEAK_CONTRACT_HINT_KEYS = frozenset({"data", "description", "summary", "message"})
 
 
-def extract_json_object(text: str) -> dict[str, Any]:
+def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
     decoder = json.JSONDecoder()
     seen: set[str] = set()
+    stripped_text = text.strip()
+    if _depth < 3 and stripped_text.startswith('"'):
+        try:
+            decoded = json.loads(stripped_text)
+        except json.JSONDecodeError:
+            decoded = None
+        if (
+            isinstance(decoded, str)
+            and decoded.strip()
+            and decoded.strip() != stripped_text
+        ):
+            return extract_json_object(decoded, _depth=_depth + 1)
     weak_candidate: dict[str, Any] | None = None
     fallback_candidate: dict[str, Any] | None = None
 
