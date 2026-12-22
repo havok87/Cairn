@@ -2516,7 +2516,7 @@ def test_upsert_entity_unwraps_angle_and_parenthesis_entity_names(
     client: TestClient, project_id: str
 ) -> None:
     host = _entity(
-        client, project_id, entity_type="host", name="<10.0.0.130>"
+        client, project_id, entity_type="host", name="<(`10.0.0.130`)>"
     )["entity"]
     assert host["name"] == "10.0.0.130"
     endpoint = _entity(

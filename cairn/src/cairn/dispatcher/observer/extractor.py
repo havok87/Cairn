@@ -1234,15 +1234,23 @@ def _valid_absolute_endpoint_url(url: str) -> bool:
 
 def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
     clean = strip_markdown_wrappers(clean)
-    if (
-        clean
-        and len(clean) >= 2
-        and clean[0] in "<("
-        and clean[-1] == URL_WRAPPER_PAIRS[clean[0]]
-    ):
-        inner = clean[1:-1].strip()
-        if inner:
+    while True:
+        markdown_clean = strip_markdown_wrappers(clean)
+        if markdown_clean != clean:
+            clean = markdown_clean
+            continue
+        if (
+            len(clean) >= 2
+            and clean[0] in "<("
+            and clean[-1] == URL_WRAPPER_PAIRS[clean[0]]
+        ):
+            inner = clean[1:-1].strip()
+            if not inner:
+                clean = ""
+                break
             clean = inner
+            continue
+        break
     if not clean:
         return None
     if entity_type == "endpoint":
