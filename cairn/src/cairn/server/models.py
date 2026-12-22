@@ -94,7 +94,7 @@ class ProjectDetail(BaseModel):
 
 class CreateHintInline(BaseModel):
     content: str = Field(
-        validation_alias=AliasChoices("content", "text", "hint")
+        validation_alias=AliasChoices("content", "text", "hint", "message", "body", "description")
     )
     creator: str = Field(validation_alias=AliasChoices("creator", "author"))
 
@@ -151,7 +151,7 @@ class CreateProjectRequest(BaseModel):
 
 class CreateHintRequest(BaseModel):
     content: str = Field(
-        validation_alias=AliasChoices("content", "text", "hint")
+        validation_alias=AliasChoices("content", "text", "hint", "message", "body", "description")
     )
     creator: str = Field(validation_alias=AliasChoices("creator", "author"))
 
@@ -170,7 +170,7 @@ class CreateIntentRequest(BaseModel):
         min_length=1,
     )
     description: str = Field(
-        validation_alias=AliasChoices("description", "text", "summary")
+        validation_alias=AliasChoices("description", "text", "summary", "details", "message", "note")
     )
     creator: str = Field(validation_alias=AliasChoices("creator", "author"))
     worker: str | None = Field(
@@ -223,7 +223,7 @@ class ConcludeRequest(BaseModel):
         validation_alias=AliasChoices("worker", "workerName", "name")
     )
     description: str = Field(
-        validation_alias=AliasChoices("description", "summary", "text", "details")
+        validation_alias=AliasChoices("description", "summary", "text", "details", "message", "note")
     )
 
     @field_validator("worker", "description")
@@ -241,7 +241,7 @@ class CompleteRequest(BaseModel):
         min_length=1,
     )
     description: str = Field(
-        validation_alias=AliasChoices("description", "summary", "text", "details")
+        validation_alias=AliasChoices("description", "summary", "text", "details", "message", "note")
     )
     worker: str = Field(
         validation_alias=AliasChoices("worker", "workerName", "name")
@@ -314,7 +314,7 @@ class UpdateProjectTitleRequest(BaseModel):
 
 class ReopenRequest(BaseModel):
     description: str = Field(
-        validation_alias=AliasChoices("description", "reason", "summary", "text")
+        validation_alias=AliasChoices("description", "reason", "summary", "text", "details", "message", "note")
     )
     creator: str = Field(validation_alias=AliasChoices("creator", "author"))
 

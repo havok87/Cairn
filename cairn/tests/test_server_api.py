@@ -326,6 +326,9 @@ def test_models_accept_common_field_aliases() -> None:
     hint = CreateHintRequest.model_validate({"text": "check admin", "author": "alice"})
     assert hint.content == "check admin"
     assert hint.creator == "alice"
+    assert CreateHintRequest.model_validate(
+        {"message": "check body", "creator": "alice"}
+    ).content == "check body"
     project = CreateProjectRequest.model_validate(
         {
             "title": "Assessment",
@@ -366,6 +369,9 @@ def test_models_accept_common_field_aliases() -> None:
     assert ConcludeRequest.model_validate(
         {"worker": "w1", "summary": "done"}
     ).description == "done"
+    assert ConcludeRequest.model_validate(
+        {"worker": "w1", "note": "noted"}
+    ).description == "noted"
     complete = CompleteRequest.model_validate(
         {"sources": ["f001"], "details": "done", "worker": "w1"}
     )
@@ -380,6 +386,9 @@ def test_models_accept_common_field_aliases() -> None:
     assert ReopenRequest.model_validate(
         {"reason": "retry", "author": "alice"}
     ).description == "retry"
+    assert ReopenRequest.model_validate(
+        {"note": "retry note", "author": "alice"}
+    ).description == "retry note"
 
 
 def test_models_accept_worker_and_status_field_aliases() -> None:
