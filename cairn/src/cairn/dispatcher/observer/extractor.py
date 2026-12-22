@@ -2267,11 +2267,11 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
         for body_text in _html_markup_values(entity.attributes):
             if len(body_text) > 1_000_000:
                 continue
-            candidate_urls: list[tuple[str, str]] = []
+            candidate_urls: list[tuple[str, str, list[str]]] = []
             for match in URL_RE.finditer(body_text):
                 raw_url = match.group(0)
                 candidate_urls.append(
-                    (raw_url, normalize_endpoint_url(strip_url_wrappers(raw_url)))
+                    (raw_url, normalize_endpoint_url(strip_url_wrappers(raw_url)), [])
                 )
             for js_url_match in re.finditer(
                 r"""(?x)
@@ -2303,7 +2303,40 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                 ):
                     continue
                 resolved_js = urljoin(entity.name, raw_js)
-                candidate_urls.append((raw_js, normalize_endpoint_url(resolved_js)))
+                js_methods: list[str] = []
+                call_text = js_url_match.group(0).lower()
+                if "location" in call_text:
+                    js_methods = ["GET"]
+                else:
+                    after_call = body_text[
+                        js_url_match.end() : js_url_match.end() + 500
+                    ]
+                    method_match = re.search(
+                        r"(?i)method\s*:\s*['\"]([A-Za-z]+)['\"]", after_call
+                    )
+                    if method_match is not None:
+                        normalized_method = normalize_http_method(method_match.group(1))
+                        if normalized_method:
+                            js_methods = [normalized_method]
+                    elif "axios." in call_text:
+                        axios_match = re.search(
+                            r"axios\.(get|post|put|patch|delete|head|options)", call_text
+                        )
+                        if axios_match is not None:
+                            js_methods = [axios_match.group(1).upper()]
+                    elif ".open" in call_text:
+                        open_match = re.search(
+                            r"\.open\s*\(\s*['\"]([A-Za-z]+)['\"]", call_text
+                        )
+                        if open_match is not None:
+                            normalized_method = normalize_http_method(
+                                open_match.group(1)
+                            )
+                            if normalized_method:
+                                js_methods = [normalized_method]
+                candidate_urls.append(
+                    (raw_js, normalize_endpoint_url(resolved_js), js_methods)
+                )
             for markdown_match in re.finditer(
                 r"\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+['\"][^'\"]*['\"])?\s*\)",
                 body_text,
@@ -2321,7 +2354,7 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                     continue
                 resolved_markdown = urljoin(entity.name, raw_markdown)
                 candidate_urls.append(
-                    (raw_markdown, normalize_endpoint_url(resolved_markdown))
+                    (raw_markdown, normalize_endpoint_url(resolved_markdown), [])
                 )
             for directive_match in re.finditer(
                 r"(?im)^\s*(?://|/\*)[#@]\s*source(?:Mapping)?URL\s*=\s*([^\s*]+)",
@@ -2334,7 +2367,7 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                     continue
                 resolved_directive = urljoin(entity.name, raw_directive)
                 candidate_urls.append(
-                    (raw_directive, normalize_endpoint_url(resolved_directive))
+                    (raw_directive, normalize_endpoint_url(resolved_directive), [])
                 )
             for module_match in re.finditer(
                 r"""(?x)
@@ -2358,9 +2391,9 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                     continue
                 resolved_module = urljoin(entity.name, raw_module)
                 candidate_urls.append(
-                    (raw_module, normalize_endpoint_url(resolved_module))
+                    (raw_module, normalize_endpoint_url(resolved_module), [])
                 )
-            for raw_url, url in candidate_urls:
+            for raw_url, url, methods in candidate_urls:
                 if not url or not _valid_absolute_endpoint_url(url):
                     continue
                 try:
@@ -2378,6 +2411,18 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                 key = ("endpoint", endpoint_canonical_key(name))
                 known_endpoint = endpoints_by_key.get(key)
                 if known_endpoint is not None:
+                    if methods:
+                        existing_methods = known_endpoint.attributes.get("methods")
+                        merged_methods = set(methods)
+                        if isinstance(existing_methods, list):
+                            merged_methods.update(
+                                normalize_http_method(item)
+                                for item in existing_methods
+                                if isinstance(item, str) and item.strip()
+                            )
+                        known_endpoint.attributes["methods"] = sorted(
+                            method for method in merged_methods if method
+                        )
                     if params:
                         existing_params = known_endpoint.attributes.get("params")
                         merged_params = set(params)
@@ -2398,6 +2443,8 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                         )
                     continue
                 attrs: dict[str, object] = {}
+                if methods:
+                    attrs["methods"] = sorted(set(methods))
                 if params:
                     attrs["params"] = sorted(set(params))
                 discovered = EntityObservation(
