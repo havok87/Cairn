@@ -5990,6 +5990,7 @@ def test_extractor_reads_button_formmethod_and_name_from_html() -> None:
                                     "<input type='submit' name='preview' formmethod='post'>"
                                     "</form>"
                                     "<form data-method='delete' action='/form-del'></form>"
+                                    "<button data-method='put' formaction='/data-action'>Run</button>"
                                 )
                             }
                         },
@@ -5999,12 +6000,18 @@ def test_extractor_reads_button_formmethod_and_name_from_html() -> None:
         )
     )
     page = next(e for e in obs.entities if e.key == ("endpoint", "https://app.test/page"))
-    assert set(page.attributes["methods"]) >= {"DELETE", "GET", "PATCH", "POST"}
+    assert set(page.attributes["methods"]) >= {"DELETE", "GET", "PATCH", "POST", "PUT"}
     assert set(page.attributes["params"]) >= {"commit", "preview"}
     form_del = next(
         e for e in obs.entities if e.key == ("endpoint", "https://app.test/form-del")
     )
     assert form_del.attributes["methods"] == ["DELETE"]
+    data_action = next(
+        e
+        for e in obs.entities
+        if e.key == ("endpoint", "https://app.test/data-action")
+    )
+    assert data_action.attributes["methods"] == ["PUT"]
     submit = next(
         e for e in obs.entities if e.key == ("endpoint", "https://app.test/submit")
     )

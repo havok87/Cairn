@@ -1042,7 +1042,9 @@ def extract_html_surface(attributes: dict[str, object]) -> tuple[list[str], list
                     methods.add("GET")
             else:
                 if tag_name in ("button", "input"):
-                    raw_form_method = tag_attributes.get("formmethod", "")
+                    raw_form_method = tag_attributes.get("formmethod", "") or tag_attributes.get(
+                        "data-method", ""
+                    )
                     if raw_form_method.strip():
                         methods.update(_method_tokens(raw_form_method))
                 raw_name = tag_attributes.get("name", "")
@@ -1288,10 +1290,11 @@ def extract_html_links(
                     target = tag_attrs.get("src", "").strip()
                 elif tag_name in ("button", "input"):
                     target = tag_attrs.get("formaction", "").strip()
-                    if target and tag_attrs.get("formmethod"):
-                        link_methods = sorted(
-                            _method_tokens(tag_attrs["formmethod"])
-                        )
+                    raw_button_method = tag_attrs.get("formmethod", "") or tag_attrs.get(
+                        "data-method", ""
+                    )
+                    if target and raw_button_method:
+                        link_methods = sorted(_method_tokens(raw_button_method))
                     elif target:
                         for form_start, form_end, form_methods in closed_forms:
                             if form_start <= tag_match.start() < form_end:
