@@ -13,6 +13,7 @@ from cairn.dispatcher.observer.extractor import (
     coerce_json_mapping,
     normalize_entity_type,
     normalize_http_method,
+    normalize_numeric_text,
     normalize_parameter_name,
     normalize_relation_type,
     normalize_technique_id,
@@ -45,8 +46,7 @@ POLICY_QUOTE_PAIRS = {
 def _coerce_numeric_text(value: Any) -> Any:
     if not isinstance(value, str):
         return value
-    cleaned = clean_surface_token(value).strip()
-    cleaned = cleaned.rstrip(".,;:!?").lstrip(",;:!?")
+    cleaned = normalize_numeric_text(value)
     try:
         if cleaned.endswith("%"):
             return float(cleaned[:-1].strip()) / 100.0

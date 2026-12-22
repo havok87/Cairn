@@ -1767,10 +1767,20 @@ def _coerce_bool_flag(value: object) -> bool | None:
     return None
 
 
+def normalize_numeric_text(value: str) -> str:
+    """Trim edge wrappers and sentence punctuation from numeric text, preserving leading decimals."""
+    cleaned = value.strip()
+    while True:
+        updated = clean_surface_token(cleaned).strip()
+        updated = updated.rstrip(".,;:!?").lstrip(",;:!?").strip()
+        if updated == cleaned:
+            return cleaned
+        cleaned = updated
+
+
 def _normalize_confidence(value: object) -> float:
     if isinstance(value, str):
-        cleaned = clean_surface_token(value).strip()
-        cleaned = cleaned.rstrip(".,;:!?").lstrip(",;:!?")
+        cleaned = normalize_numeric_text(value)
         try:
             if cleaned.endswith("%"):
                 confidence = float(cleaned[:-1].strip()) / 100.0

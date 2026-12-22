@@ -2715,3 +2715,24 @@ def test_relation_request_normalizes_punctuated_wrapper_relation_type(
     )
     assert relation.status_code == 201, relation.text
     assert relation.json()["relation_type"] == "discovered_from"
+
+
+def test_state_normalizes_wrapped_numeric_text_and_preserves_leading_decimal(
+    client: TestClient, project_id: str
+) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/numeric-wrappers",
+        confidence="(**75%**).",
+    )["entity"]
+    assert entity["confidence"] == pytest.approx(0.75)
+    second = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/numeric-leading-dot",
+        confidence="`.5`.",
+    )["entity"]
+    assert second["confidence"] == pytest.approx(0.5)

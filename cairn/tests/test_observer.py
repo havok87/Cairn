@@ -4309,3 +4309,29 @@ def test_extractor_collects_follow_ups_nested_in_technique_results() -> None:
         "Test the login parameter next",
         "Review session cookies",
     ]
+
+
+def test_extractor_trims_nested_wrappers_and_punctuation_from_confidence() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/confidence",
+                        "confidence": "**85%**.",
+                    },
+                    {
+                        "type": "host",
+                        "name": "10.0.0.9",
+                        "confidence": "``.5``.",
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    by_type = {entity.entity_type: entity for entity in obs.entities}
+    assert abs(by_type["endpoint"].confidence - 0.85) < 1e-6
+    assert abs(by_type["host"].confidence - 0.5) < 1e-6
