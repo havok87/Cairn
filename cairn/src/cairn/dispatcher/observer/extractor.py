@@ -681,7 +681,7 @@ URL_WRAPPER_PAIRS = {
 def strip_url_wrappers(url: str) -> str:
     """Strip matching outer wrappers and trailing punctuation without mangling URL paths."""
     text = url.strip()
-    unmatched_closers = {")": "(", "]": "[", "}": "{"}
+    unmatched_closers = {")": "(", "]": "[", "}": "{", ">": "<"}
     while True:
         updated = text.rstrip(".,;:*!\u2026").strip()
         while updated and updated[-1] in unmatched_closers:
@@ -695,7 +695,7 @@ def strip_url_wrappers(url: str) -> str:
             updated = inner
             if not updated:
                 break
-        updated = updated.strip("`\"'<>*!\u201c\u201d\u2018\u2019\u2026")
+        updated = updated.strip("`\"'*!\u201c\u201d\u2018\u2019\u2026")
         if updated == text:
             return text
         text = updated
@@ -833,6 +833,19 @@ def extract_url_params(url: str) -> list[str]:
     params: set[str] = set()
     for template_param in re.findall(r"\{([^{}/]+)\}", parsed.path):
         clean_param = normalize_parameter_name(template_param.split(":", 1)[0])
+        if clean_param:
+            params.add(clean_param)
+    for bracket_param in re.findall(
+        r"(?:^|/)\[([A-Za-z_][A-Za-z0-9_-]*)\]", parsed.path
+    ):
+        clean_param = normalize_parameter_name(bracket_param.split(":", 1)[0])
+        if clean_param:
+            params.add(clean_param)
+    for angle_param in re.findall(
+        r"(?:^|/)<([A-Za-z_][A-Za-z0-9_:-]*)>", parsed.path
+    ):
+        token = angle_param.rsplit(":", 1)[-1] if ":" in angle_param else angle_param
+        clean_param = normalize_parameter_name(token)
         if clean_param:
             params.add(clean_param)
     for colon_param in re.findall(r"(?:^|/):([A-Za-z_][A-Za-z0-9_-]*)", parsed.path):

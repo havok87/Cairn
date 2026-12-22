@@ -1954,6 +1954,9 @@ def test_extract_url_params_supports_colon_path_templates() -> None:
         "item_id",
         "user_id",
     ]
+    assert extract_url_params(
+        "https://app.test/users/[id]/posts/<int:post_id>/<slug>"
+    ) == ["id", "post_id", "slug"]
 
 
 def test_extractor_strips_wrappers_from_methods_and_params() -> None:
