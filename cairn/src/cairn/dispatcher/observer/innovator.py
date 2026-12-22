@@ -142,14 +142,28 @@ def detect_innovations(
             mapping.pop(key, None)
 
     observed_keys = _detect_entities(extracted.entities, ids_by_key, attributes_by_key, report)
-    known_keys = set(ids_by_key) | observed_keys
-    _detect_relations(extracted.relations, state, ids_by_key, known_keys, report)
+    observed_aliases = _observed_endpoint_aliases(observed_keys)
+    _detect_relations(
+        extracted.relations,
+        state,
+        ids_by_key,
+        observed_keys,
+        observed_aliases,
+        report,
+    )
     status_by_cell: dict[tuple[object, str, str, str, str], str] = {
         (c.target_entity_id, c.technique, c.identity_id, c.http_method, c.parameter): c.status
         for c in state.coverage
     }
     for result in extracted.techniques:
-        target = _resolve_target(result, ids_by_key, keys_by_id, observed_keys, default_target_id)
+        target = _resolve_target(
+            result,
+            ids_by_key,
+            keys_by_id,
+            observed_keys,
+            observed_aliases,
+            default_target_id,
+        )
         if target is None:
             report.suppressed.append(f"technique {result.technique}: unresolved target")
             continue
@@ -257,33 +271,68 @@ def _detect_entities(
     return set(merged)
 
 
+def _observed_endpoint_aliases(
+    observed_keys: set[EntityKey],
+) -> dict[EntityKey, EntityKey]:
+    aliases: dict[EntityKey, EntityKey] = {}
+    for key in observed_keys:
+        if key[0] == "endpoint":
+            aliases.setdefault(("endpoint", endpoint_canonical_key(key[1])), key)
+    return aliases
+
+
+def _match_entity_key(
+    key: EntityKey,
+    ids_by_key: dict[EntityKey, str],
+    observed_keys: set[EntityKey],
+    observed_aliases: dict[EntityKey, EntityKey],
+) -> EntityKey | None:
+    if key in observed_keys or key in ids_by_key:
+        return key
+    if key[0] == "endpoint":
+        canonical = ("endpoint", endpoint_canonical_key(key[1]))
+        if canonical in observed_aliases:
+            return observed_aliases[canonical]
+        if canonical in ids_by_key:
+            return canonical
+    return None
+
+
 def _detect_relations(
     relations: list[RelationObservation],
     state: SystemState,
     ids_by_key: dict[EntityKey, str],
-    known_keys: set[EntityKey],
+    observed_keys: set[EntityKey],
+    observed_aliases: dict[EntityKey, EntityKey],
     report: InnovationReport,
 ) -> None:
     existing = {(r.from_entity_id, r.to_entity_id, r.relation_type) for r in state.relations}
     seen: set[tuple[EntityKey, EntityKey, str]] = set()
     for relation in relations:
+        source = _match_entity_key(
+            relation.source, ids_by_key, observed_keys, observed_aliases
+        )
+        target = _match_entity_key(
+            relation.target, ids_by_key, observed_keys, observed_aliases
+        )
         signature = (relation.source, relation.target, relation.relation_type)
-        if signature in seen:
-            continue
-        seen.add(signature)
-        if relation.source not in known_keys or relation.target not in known_keys:
+        if source is None or target is None:
             report.suppressed.append(f"relation {signature}: endpoint entity unknown")
             continue
-        source_id = ids_by_key.get(relation.source)
-        target_id = ids_by_key.get(relation.target)
+        matched_signature = (source, target, relation.relation_type)
+        if matched_signature in seen:
+            continue
+        seen.add(matched_signature)
+        source_id = ids_by_key.get(source)
+        target_id = ids_by_key.get(target)
         if (source_id, target_id, relation.relation_type) in existing:
             continue
         report.innovations.append(
             Innovation(
                 "new_relation",
                 details={
-                    "from": list(relation.source),
-                    "to": list(relation.target),
+                    "from": list(source),
+                    "to": list(target),
                     "relation_type": relation.relation_type,
                 },
             )
@@ -295,15 +344,17 @@ def _resolve_target(
     ids_by_key: dict[EntityKey, str],
     keys_by_id: dict[str, EntityKey],
     observed_keys: set[EntityKey],
+    observed_aliases: dict[EntityKey, EntityKey],
     default_target_id: str | None,
 ) -> tuple[EntityKey, str | None] | None:
     if result.target_id is not None and result.target_id in keys_by_id:
         return keys_by_id[result.target_id], result.target_id
     if result.target_key is not None:
-        if result.target_key in ids_by_key:
-            return result.target_key, ids_by_key[result.target_key]
-        if result.target_key in observed_keys:
-            return result.target_key, None
+        matched = _match_entity_key(
+            result.target_key, ids_by_key, observed_keys, observed_aliases
+        )
+        if matched is not None:
+            return matched, ids_by_key.get(matched)
     if default_target_id is not None and default_target_id in keys_by_id:
         return keys_by_id[default_target_id], default_target_id
     return None
