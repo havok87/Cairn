@@ -2466,7 +2466,7 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                                 js_methods = [normalized_method]
                 if after_call:
                     for body_match in re.finditer(
-                        r"(?is)\bbody\s*:\s*(?:JSON\.stringify\s*\(\s*)?\{([^{}]*)\}",
+                        r"(?is)\b(?:params|data|body)\s*:\s*(?:JSON\.stringify\s*\(\s*)?\{([^{}]*)\}",
                         after_call,
                     ):
                         for raw_param_name in re.findall(
