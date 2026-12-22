@@ -633,6 +633,16 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     observation = ExtractedObservation(description=description, structured=True)
     for item in _list(data, "entities", observation.warnings, allow_single_mapping=True):
         _add_entity(observation, item)
+    if not observation.entities:
+        seen_text_keys: set[EntityKey] = set()
+        for match in URL_RE.finditer(description):
+            raw_url = match.group(0)
+            url = normalize_endpoint_url(raw_url)
+            if not url or not _valid_absolute_endpoint_url(url):
+                continue
+            params = extract_url_params(raw_url)
+            attrs = {"params": params} if params else {}
+            _add_text_entity(observation, seen_text_keys, "endpoint", url, attrs)
     _add_header_discovered_endpoints(observation)
     for item in _list(data, "relations", observation.warnings, allow_single_mapping=True):
         _add_relation(observation, item)
