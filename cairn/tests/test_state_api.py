@@ -255,6 +255,27 @@ def test_upsert_entity_omits_empty_normalized_header_and_response_maps(
     assert entity["attributes"] == {}
 
 
+def test_upsert_entity_drops_invalid_known_attribute_types(
+    client: TestClient, project_id: str
+) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/invalid-attrs",
+        attributes={
+            "methods": 5,
+            "params": {"a": 1},
+            "headers": "not-a-map",
+            "response": "not-a-map",
+            "module": 7,
+            "content_type": 9,
+            "verified": 1,
+        },
+    )["entity"]
+    assert entity["attributes"] == {}
+
+
 def test_upsert_entity_omits_empty_normalized_methods_and_params(
     client: TestClient, project_id: str
 ) -> None:

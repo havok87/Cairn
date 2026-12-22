@@ -603,18 +603,16 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             else:
                 attributes[canonical_key] = value
     for header_field in ("headers", "response_headers"):
-        raw_headers = attributes.get(header_field)
-        parsed_headers: dict[str, object] | None = None
-        if isinstance(raw_headers, list):
-            parsed_headers = _parse_header_list(raw_headers)
-        elif isinstance(raw_headers, dict):
-            parsed_headers = _normalize_header_mapping(raw_headers)
-        if parsed_headers is not None:
-            if parsed_headers:
-                attributes[header_field] = parsed_headers
-            else:
-                attributes.pop(header_field, None)
+        if header_field not in attributes:
+            continue
+        parsed_headers = _coerce_header_map(attributes.get(header_field))
+        if parsed_headers:
+            attributes[header_field] = parsed_headers
+        else:
+            attributes.pop(header_field, None)
     response_map = attributes.get("response")
+    if not isinstance(response_map, dict):
+        attributes.pop("response", None)
     if isinstance(response_map, dict):
         cleaned_response = dict(response_map)
         for response_key in list(cleaned_response):
@@ -650,16 +648,21 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
         else:
             attributes.pop("response", None)
     for attr_key, attr_value in list(attributes.items()):
-        if str(attr_key).lower() in ("content_type", "content-type", "mime_type", "mime-type") and isinstance(attr_value, str):
-            stripped = attr_value.strip()
-            if stripped:
-                attributes[attr_key] = stripped
+        if str(attr_key).lower() in ("content_type", "content-type", "mime_type", "mime-type"):
+            if isinstance(attr_value, str):
+                attributes[attr_key] = attr_value.strip()
+            elif attr_value is not None:
+                attributes.pop(attr_key, None)
     if key[0] == "endpoint":
         for field in ("methods", "params"):
+            if field not in attributes:
+                continue
             raw_value = attributes.get(field)
             if isinstance(raw_value, str):
                 parts = raw_value.replace(";", ",").split(",") if ("," in raw_value or ";" in raw_value) else raw_value.split()
                 attributes[field] = [part.strip() for part in parts if part.strip()]
+            elif not isinstance(raw_value, list):
+                attributes.pop(field, None)
         if isinstance(item.get("name"), str):
             url_params = extract_url_params(item["name"])
             if url_params:
@@ -692,13 +695,21 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 attributes["params"] = clean_params
             else:
                 attributes.pop("params", None)
-        if isinstance(attributes.get("module"), str):
-            attributes["module"] = attributes["module"].strip()
+        if "module" in attributes:
+            module_value = attributes.get("module")
+            if isinstance(module_value, str):
+                attributes["module"] = module_value.strip()
+            elif module_value is not None:
+                attributes.pop("module", None)
     elif key[0] == "credential":
         for field in ("role", "username"):
+            if field not in attributes:
+                continue
             value = attributes.get(field)
             if isinstance(value, str):
                 attributes[field] = value.strip()
+            elif value is not None:
+                attributes.pop(field, None)
         verified = attributes.get("verified")
         if isinstance(verified, str):
             lowered = verified.strip().lower()
@@ -708,6 +719,10 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 attributes["verified"] = False
             elif not lowered:
                 attributes["verified"] = ""
+            else:
+                attributes.pop("verified", None)
+        elif verified is not None and not isinstance(verified, bool):
+            attributes.pop("verified", None)
     if not isinstance(confidence, (int, float)) or not 0.0 <= confidence <= 1.0:
         confidence = 1.0
     observation.entities.append(EntityObservation(key[0], key[1], attributes, float(confidence)))

@@ -158,6 +158,35 @@ def test_extractor_omits_empty_normalized_methods_and_params() -> None:
     assert obs.entities[0].attributes == {"module": "api"}
 
 
+def test_extractor_drops_invalid_known_attribute_types() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/invalid-attrs",
+                    "attributes": {
+                        "methods": 5,
+                        "params": {"a": 1},
+                        "headers": "not-a-map",
+                        "response": "not-a-map",
+                        "module": 7,
+                        "content_type": 9,
+                    },
+                },
+                {
+                    "type": "credential",
+                    "name": "bad@app.test",
+                    "attributes": {"role": 5, "username": [], "verified": 1},
+                },
+            ],
+        )
+    )
+    assert obs.entities[0].attributes == {}
+    assert obs.entities[1].attributes == {}
+
+
 def test_extractor_merges_case_variant_attribute_keys() -> None:
     obs = extract_observation(
         _wrapped(

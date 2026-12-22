@@ -190,10 +190,14 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             else:
                 normalized[canonical_key] = value
     for field in ("methods", "params"):
+        if field not in normalized:
+            continue
         raw_value = normalized.get(field)
         if isinstance(raw_value, str):
             parts = raw_value.replace(";", ",").split(",") if ("," in raw_value or ";" in raw_value) else raw_value.split()
             normalized[field] = [part.strip() for part in parts if part.strip()]
+        elif not isinstance(raw_value, list):
+            normalized.pop(field, None)
     if isinstance(normalized.get("methods"), list):
         clean_methods = sorted(
             {
@@ -215,27 +219,40 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
         else:
             normalized.pop("params", None)
     for field in ("module", "role", "username"):
-        if isinstance(normalized.get(field), str):
-            value = normalized[field].strip()
+        if field not in normalized:
+            continue
+        value = normalized[field]
+        if isinstance(value, str):
+            value = value.strip()
             if value:
                 normalized[field] = value
             else:
                 normalized.pop(field, None)
+        elif value is not None:
+            normalized.pop(field, None)
     for attr_key, attr_value in list(normalized.items()):
-        if str(attr_key).lower() in ("content_type", "content-type", "mime_type", "mime-type") and isinstance(attr_value, str):
-            stripped = attr_value.strip()
-            if stripped:
-                normalized[attr_key] = stripped
+        if str(attr_key).lower() in ("content_type", "content-type", "mime_type", "mime-type"):
+            if attr_value is None:
+                normalized.pop(attr_key, None)
+            elif isinstance(attr_value, str):
+                stripped = attr_value.strip()
+                if stripped:
+                    normalized[attr_key] = stripped
+                else:
+                    normalized.pop(attr_key, None)
             else:
                 normalized.pop(attr_key, None)
     for header_field in ("headers", "response_headers"):
+        if header_field not in normalized:
+            continue
         coerced = _coerce_header_map(normalized.get(header_field))
-        if coerced is not None:
-            if coerced:
-                normalized[header_field] = coerced
-            else:
-                normalized.pop(header_field, None)
+        if coerced:
+            normalized[header_field] = coerced
+        else:
+            normalized.pop(header_field, None)
     response_map = normalized.get("response")
+    if not isinstance(response_map, dict):
+        normalized.pop("response", None)
     if isinstance(response_map, dict):
         cleaned_response = dict(response_map)
         for response_key in list(cleaned_response):
@@ -272,7 +289,12 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             normalized["verified"] = True
         elif lowered in ("false", "no", "0"):
             normalized["verified"] = False
-        elif not lowered:
+        else:
+            normalized.pop("verified", None)
+    elif verified is not None and not isinstance(verified, bool):
+        normalized.pop("verified", None)
+    else:
+        if verified is None:
             normalized.pop("verified", None)
     return normalized
 
