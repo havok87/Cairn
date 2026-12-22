@@ -4859,3 +4859,29 @@ def test_extractor_extracts_parameters_from_request_body_metadata() -> None:
     )
     endpoint = next(e for e in obs.entities if e.entity_type == "endpoint")
     assert endpoint.attributes["params"] == ["next", "remember", "role", "username"]
+
+
+def test_extractor_preserves_plain_secret_punctuation_but_unwraps_wrapped_secrets() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "credential",
+                        "name": "plain:secret",
+                        "attributes": {"password": "secret."},
+                    },
+                    {
+                        "type": "credential",
+                        "name": "wrapped:secret",
+                        "attributes": {"password": "**`secret`**."},
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert by_key[("credential", "plain:secret")].attributes["password"] == "secret."
+    assert by_key[("credential", "wrapped:secret")].attributes["password"] == "secret"

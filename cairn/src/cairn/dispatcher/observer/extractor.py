@@ -1116,6 +1116,11 @@ def normalize_secret_value(value: str) -> str:
     stripped = strip_markdown_wrappers(core)
     if stripped and stripped != core:
         return stripped
+    candidate = core.strip(".,;:!?")
+    if candidate != core:
+        stripped_candidate = strip_markdown_wrappers(candidate)
+        if stripped_candidate and stripped_candidate != candidate:
+            return stripped_candidate
     return value
 
 
