@@ -518,11 +518,7 @@ def _allow_header_methods(headers: object) -> set[str]:
             if not isinstance(item, str):
                 continue
             for token in re.split(r"[,\s;]+", item):
-                method = (
-                    strip_markdown_wrappers(token)
-                    .strip("`\"'*()[]{}.,;")
-                    .upper()
-                )
+                method = clean_surface_token(token).strip("`\"'*()[]{}.,;").upper()
                 if method and re.fullmatch(r"[A-Z][A-Z0-9_-]{0,31}", method):
                     methods.add(method)
     return methods
@@ -1637,7 +1633,14 @@ def _parse_header_list(raw_headers: list[object]) -> dict[str, object]:
             )
             raw_value = header_item.get("value", "")
             if "value" not in header_item:
-                for value_key in ("header_value", "headerValue", "val"):
+                for value_key in (
+                    "values",
+                    "header_value",
+                    "headerValue",
+                    "header_values",
+                    "headerValues",
+                    "val",
+                ):
                     if value_key in header_item:
                         raw_value = header_item[value_key]
                         break

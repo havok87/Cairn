@@ -2646,3 +2646,20 @@ def test_processed_observation_accepts_json_stringified_structured_and_innovatio
     body = response.json()
     assert body["structured"] == {"entities": []}
     assert body["innovations"] == [{"kind": "new_entity"}]
+
+
+def test_upsert_accepts_header_list_values_alias_and_wrapped_allow_tokens(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/header-values-alias",
+        attributes={
+            "headers": [
+                {"name": "Access-Control-Allow-Methods", "values": ["<GET>", "(PUT)"]}
+            ]
+        },
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["GET", "PUT"]

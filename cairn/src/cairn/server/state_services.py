@@ -141,7 +141,14 @@ def _coerce_header_map(value: Any) -> dict[str, Any] | None:
                 )
                 raw_value = header_item.get("value", "")
                 if "value" not in header_item:
-                    for value_key in ("header_value", "headerValue", "val"):
+                    for value_key in (
+                        "values",
+                        "header_value",
+                        "headerValue",
+                        "header_values",
+                        "headerValues",
+                        "val",
+                    ):
                         if value_key in header_item:
                             raw_value = header_item[value_key]
                             break

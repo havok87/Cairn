@@ -4211,3 +4211,29 @@ def test_normalize_parameter_name_decodes_encoded_and_optional_template_forms() 
     assert extract_url_params(
         "https://app.test/items/%7Bslug%7D/%3Cint:item_id%3E/%5Bsku%3F%5D?q=1&amp;page=2"
     ) == ["item_id", "page", "q", "sku", "slug"]
+
+
+def test_extractor_accepts_wrapped_allow_tokens_and_header_values_alias() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/allow-alias",
+                        "attributes": {
+                            "headers": [
+                                {"name": "Allow", "values": ["<GET>", "{PATCH}"]},
+                                {"name": "Location", "values": ["/alias-next"]},
+                            ]
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = next(e for e in obs.entities if e.name == "https://app.test/allow-alias")
+    assert endpoint.attributes["methods"] == ["GET", "PATCH"]
+    assert ("endpoint", "https://app.test/alias-next") in [e.key for e in obs.entities]
