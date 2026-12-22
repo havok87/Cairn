@@ -1828,3 +1828,40 @@ def test_static_endpoint_becoming_dynamic_seeds_full_coverage(live_server) -> No
     }
     assert "web/sqli" in techniques
     assert "web/authz_bypass" in techniques
+
+
+def test_extractor_supports_camel_case_structured_fields() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [{"entityType": "ipAddress", "value": "10.0.0.8"}],
+                "relations": [
+                    {
+                        "source": {"entityType": "host", "name": "10.0.0.8"},
+                        "target": {"type": "domain", "name": "app.test"},
+                        "relationType": "belongsTo",
+                    }
+                ],
+                "techniquesApplied": [
+                    {
+                        "techniqueId": "hostDiscovery",
+                        "result": 1,
+                        "identityId": "Anonymous",
+                        "httpMethod": "get",
+                        "paramName": "x",
+                    }
+                ],
+                "followUpSuggestions": ["next step"],
+            }
+        )
+    )
+    assert obs.entities[0].key == ("host", "10.0.0.8")
+    assert obs.relations[0].relation_type == "belongs_to"
+    technique = obs.techniques[0]
+    assert technique.technique == "recon/host_discovery"
+    assert technique.result == "vulnerable"
+    assert technique.identity_id == "anonymous"
+    assert technique.http_method == "GET"
+    assert technique.parameter == "x"
+    assert obs.follow_ups == ["next step"]
