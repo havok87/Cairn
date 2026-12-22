@@ -5747,7 +5747,8 @@ def test_extractor_discovers_srcset_and_css_url_endpoints() -> None:
                                     "<input type='image' src='/img/button.png'>"
                                     "<svg><a xlink:href='/svg-link'><text>x</text></a></svg>"
                                     "<style>@import '/theme.css'; body { background: url('/bg.png'); "
-                                    "background-image: image-set('/img/set.png' 1x); }</style>"
+                                    "background-image: image-set('/img/set.png' 1x, "
+                                    "/img/unquoted.png 2x); }</style>"
                                 )
                             }
                         },
@@ -5767,6 +5768,7 @@ def test_extractor_discovers_srcset_and_css_url_endpoints() -> None:
         "https://app.test/theme.css",
         "https://app.test/bg.png",
         "https://app.test/img/set.png",
+        "https://app.test/img/unquoted.png",
     ):
         assert ("endpoint", path) in keys
 

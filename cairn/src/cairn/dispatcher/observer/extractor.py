@@ -1347,7 +1347,12 @@ def extract_html_links(
         for image_set_match in re.finditer(
             r"image-set\(([^()]*)\)", markup, re.IGNORECASE
         ):
-            for candidate in re.findall(r"['\"]([^'\"]+)['\"]", image_set_match.group(1)):
+            image_set_body = image_set_match.group(1)
+            for candidate in re.findall(r"['\"]([^'\"]+)['\"]", image_set_body):
+                css_targets.append(html.unescape(candidate).strip())
+            for candidate in _srcset_urls(image_set_body):
+                if candidate.lower().startswith("url("):
+                    continue
                 css_targets.append(html.unescape(candidate).strip())
         for css_target in css_targets:
             lowered_target = css_target.lower()
