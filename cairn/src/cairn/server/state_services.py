@@ -98,7 +98,7 @@ def get_entity_or_404(conn: sqlite3.Connection, project_id: str, entity_id: str)
 def _merge_header_map(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
     merged = dict(existing)
     for header_name, header_value in incoming.items():
-        clean_name = str(header_name).strip()
+        clean_name = strip_markdown_wrappers(str(header_name))
         if not clean_name:
             continue
         clean_value = header_value.strip() if isinstance(header_value, str) else header_value

@@ -2066,3 +2066,31 @@ def test_extractor_normalizes_markdown_wrapped_attribute_and_header_keys() -> No
     assert endpoint.attributes["content_type"] == "application/javascript"
     assert ("endpoint", "https://app.test/next") in [e.key for e in obs.entities]
     assert obs.relations[0].source == ("endpoint", "https://app.test/next")
+
+
+def test_extractor_strips_wrappers_from_header_names() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/wrapped-header-names",
+                        "attributes": {
+                            "headers": [
+                                "Content-Type: text/html",
+                                "`Content-Type`: application/json",
+                                {"name": "**X-Test**", "value": "1"},
+                            ]
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.entities[0].attributes["headers"] == {
+        "Content-Type": "application/json",
+        "X-Test": "1",
+    }

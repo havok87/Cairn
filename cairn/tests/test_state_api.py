@@ -2060,3 +2060,23 @@ def test_upsert_strips_markdown_wrappers_from_attribute_keys(
     )["entity"]
     assert endpoint["attributes"]["content_type"] == "application/javascript"
     assert endpoint["attributes"]["methods"] == ["GET"]
+
+
+def test_upsert_strips_wrappers_from_header_names(client: TestClient, project_id: str) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/wrapped-header-names",
+        attributes={
+            "headers": {
+                "Content-Type": "text/html",
+                "`Content-Type`": "application/json",
+                "**`X-Test`**": "1",
+            }
+        },
+    )["entity"]
+    assert endpoint["attributes"]["headers"] == {
+        "Content-Type": "application/json",
+        "X-Test": "1",
+    }
