@@ -13,7 +13,15 @@ def in_scope(policy: EngagementPolicy, entity_name: str) -> bool:
     if not policy.scope:
         return True
     name = entity_name.lower()
-    return any(fnmatchcase(name, pattern.lower()) for pattern in policy.scope)
+    canonical_name = name.rstrip("/") or name
+    for raw_pattern in policy.scope:
+        pattern = raw_pattern.lower()
+        if fnmatchcase(name, pattern):
+            return True
+        canonical_pattern = pattern.rstrip("/") or pattern
+        if fnmatchcase(canonical_name, canonical_pattern):
+            return True
+    return False
 
 
 def technique_allowed(policy: EngagementPolicy, technique_id: str) -> bool:
