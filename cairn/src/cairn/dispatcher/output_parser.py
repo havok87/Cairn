@@ -6,7 +6,7 @@ from typing import Any
 
 
 FENCED_BLOCK_RE = re.compile(
-    r"(```|~~~)(?:json)?[ \t]*\r?\n?(.*?)\1",
+    r"(?P<fence>`{3,}|~{3,})(?:json)?[ \t]*\r?\n?(.*?)(?P=fence)",
     re.IGNORECASE | re.DOTALL,
 )
 
