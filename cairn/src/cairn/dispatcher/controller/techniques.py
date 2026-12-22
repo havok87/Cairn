@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from cairn.dispatcher.observer.extractor import strip_markdown_wrappers
+from cairn.dispatcher.observer.extractor import (
+    normalize_parameter_name,
+    strip_markdown_wrappers,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,7 +160,7 @@ def endpoint_surface_seed(
             clean_param
             for param in (params or [])
             if isinstance(param, str)
-            and (clean_param := strip_markdown_wrappers(param))
+            and (clean_param := normalize_parameter_name(param))
         }
     )
     if not clean_methods and not clean_params:

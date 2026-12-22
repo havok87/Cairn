@@ -552,6 +552,13 @@ def strip_markdown_wrappers(value: str) -> str:
     return text
 
 
+def normalize_parameter_name(value: str) -> str:
+    """Normalize a parameter name by removing wrappers and query-string syntax."""
+    cleaned = strip_markdown_wrappers(value).lstrip("?&")
+    cleaned = cleaned.split("=", 1)[0].rstrip("#").strip()
+    return cleaned
+
+
 def normalize_content_type_value(value: str) -> str:
     """Normalize a content-type value, including wrappers around the media type before parameters."""
     cleaned = strip_markdown_wrappers(value)
@@ -1449,10 +1456,11 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
         if isinstance(attributes.get("params"), list):
             clean_params = sorted(
                 {
-                    strip_markdown_wrappers(item)
+                    normalize_parameter_name(item)
                     for item in attributes["params"]
                     if isinstance(item, str) and item.strip()
                 }
+                - {""}
             )
             if clean_params:
                 attributes["params"] = clean_params
@@ -1674,7 +1682,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         or item.get("paramName")
     )
     parameter = (
-        strip_markdown_wrappers(raw_param)
+        normalize_parameter_name(raw_param) or None
         if isinstance(raw_param, str) and raw_param.strip()
         else None
     )

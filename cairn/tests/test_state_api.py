@@ -2122,3 +2122,24 @@ def test_upsert_normalizes_wrapped_content_type_media_with_params(
         attributes={"content_type": "**application/javascript**; charset=utf-8"},
     )["entity"]
     assert endpoint["attributes"]["content_type"] == "application/javascript; charset=utf-8"
+
+
+def test_state_coverage_and_inventory_normalize_parameter_query_syntax(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/param-syntax",
+        attributes={"params": ["?id", "**q=1**", "``"]},
+    )["entity"]
+    assert endpoint["attributes"]["params"] == ["id", "q"]
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={"endpoints": [{"url": "https://app.test/inventory-param", "params": ["&page=2"]}]},
+    )
+    assert response.status_code == 200, response.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    inv = next(e for e in state["entities"] if e["name"] == "https://app.test/inventory-param")
+    assert inv["attributes"]["params"] == ["page"]

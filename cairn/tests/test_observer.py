@@ -2666,3 +2666,29 @@ def test_content_type_normalization_strips_wrappers_around_media_type_with_param
         )
     )
     assert obs.entities[0].attributes["content_type"] == "text/css; charset=utf-8"
+
+
+def test_extractor_normalizes_query_syntax_in_parameter_lists_and_results() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/params",
+                        "attributes": {"params": ["?id", "&q=", "**page=2**", "``"]},
+                    }
+                ],
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "parameter": "`?id=7`",
+                        "result": "not_vulnerable",
+                    }
+                ],
+            }
+        )
+    )
+    assert obs.entities[0].attributes["params"] == ["id", "page", "q"]
+    assert obs.techniques[0].parameter == "id"

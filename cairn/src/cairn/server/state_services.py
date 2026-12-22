@@ -21,6 +21,7 @@ from cairn.dispatcher.observer.extractor import (
     methods_from_allow_headers,
     normalize_content_type_value,
     normalize_endpoint_url,
+    normalize_parameter_name,
     normalize_technique_id,
     strip_markdown_wrappers,
 )
@@ -312,10 +313,11 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
     if isinstance(normalized.get("params"), list):
         clean_params = sorted(
             {
-                strip_markdown_wrappers(item)
+                normalize_parameter_name(item)
                 for item in normalized["params"]
                 if isinstance(item, str) and item.strip()
             }
+            - {""}
         )
         if clean_params:
             normalized["params"] = clean_params
@@ -1137,7 +1139,11 @@ def import_inventory(
         )
         url_params = extract_url_params(ep.url)
         params = sorted(
-            {strip_markdown_wrappers(p) for p in ep.params if p.strip()}
+            {
+                normalize_parameter_name(p)
+                for p in ep.params
+                if normalize_parameter_name(p)
+            }
             | set(url_params)
         )
         attrs = _normalize_surface_attributes(dict(ep.attributes))
@@ -1156,9 +1162,9 @@ def import_inventory(
             params = sorted(
                 set(params)
                 | {
-                    strip_markdown_wrappers(str(param))
+                    normalize_parameter_name(str(param))
                     for param in attr_params
-                    if str(param).strip()
+                    if normalize_parameter_name(str(param))
                 }
             )
         if methods:
@@ -1189,7 +1195,11 @@ def import_inventory(
         if isinstance(ent_params, list):
             params = sorted(
                 set(params)
-                | {str(param).strip() for param in ent_params if str(param).strip()}
+                | {
+                    normalize_parameter_name(str(param))
+                    for param in ent_params
+                    if normalize_parameter_name(str(param))
+                }
             )
         existing_record = endpoint_records.get(ent.id)
         if existing_record is None:

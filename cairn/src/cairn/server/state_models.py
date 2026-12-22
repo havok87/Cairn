@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from cairn.dispatcher.observer.extractor import (
     camel_to_snake,
     normalize_entity_type,
+    normalize_parameter_name,
     normalize_technique_id,
     strip_markdown_wrappers,
 )
@@ -257,7 +258,7 @@ class SeedCoverageItem(BaseModel):
     @field_validator("parameter", mode="before")
     @classmethod
     def strip_parameter(cls, value: Any) -> Any:
-        return strip_markdown_wrappers(value) if isinstance(value, str) else value
+        return normalize_parameter_name(value) if isinstance(value, str) else value
 
 
 class SeedCoverageRequest(BaseModel):
@@ -318,7 +319,7 @@ class UpdateCoverageRequest(BaseModel):
     @field_validator("parameter", mode="before")
     @classmethod
     def strip_parameter(cls, value: Any) -> Any:
-        return strip_markdown_wrappers(value) if isinstance(value, str) else value
+        return normalize_parameter_name(value) if isinstance(value, str) else value
 
     @field_validator("result_summary", "worker_name", "source_fact_id", mode="before")
     @classmethod
