@@ -4998,3 +4998,24 @@ def test_confidence_word_variants_and_synonyms_map_consistently() -> None:
         )
     )
     assert [entity.confidence for entity in obs.entities] == [1.0, 0.9, 0.7, 0.4]
+
+
+def test_extractor_infers_methods_from_request_line_metadata() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/request-line",
+                        "attributes": {
+                            "requestLine": "POST /api/users HTTP/1.1",
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.entities[0].attributes["methods"] == ["POST"]

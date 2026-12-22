@@ -3152,3 +3152,14 @@ def test_state_confidence_word_variants_and_synonyms_map_consistently(
     )["entity"]
     assert likely["confidence"] == pytest.approx(1.0)
     assert possible["confidence"] == pytest.approx(0.7)
+
+
+def test_state_infers_methods_from_request_line_metadata(client: TestClient, project_id: str) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/request-line-state",
+        attributes={"requestLine": "DELETE /api/users/1 HTTP/1.1"},
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["DELETE"]

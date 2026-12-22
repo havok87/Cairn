@@ -869,6 +869,20 @@ def methods_from_allow_headers(attributes: dict[str, object]) -> list[str]:
                 methods.update(_method_tokens(raw_value))
             elif canonical_attribute_key(raw_name) == "methods":
                 methods.update(_method_tokens(raw_value))
+            elif normalized_name in (
+                "route",
+                "path",
+                "endpoint",
+                "uri",
+                "url",
+                "requestline",
+                "request-line",
+            ) and isinstance(raw_value, str):
+                request_line_match = re.match(
+                    r"^\s*([A-Za-z]{3,16})\s+[/\w]", raw_value
+                )
+                if request_line_match is not None:
+                    methods.update(_method_tokens(request_line_match.group(1)))
         for field in ("headers", "response_headers"):
             methods.update(_allow_header_methods(mapping.get(field)))
         for field in ("response", "request"):
