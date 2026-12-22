@@ -665,17 +665,13 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             else:
                 cleaned_response[canonical_key] = value
         for header_field in ("headers", "response_headers"):
-            raw_headers = cleaned_response.get(header_field)
-            parsed_headers = None
-            if isinstance(raw_headers, list):
-                parsed_headers = _parse_header_list(raw_headers)
-            elif isinstance(raw_headers, dict):
-                parsed_headers = _normalize_header_mapping(raw_headers)
-            if parsed_headers is not None:
-                if parsed_headers:
-                    cleaned_response[header_field] = parsed_headers
-                else:
-                    cleaned_response.pop(header_field, None)
+            if header_field not in cleaned_response:
+                continue
+            parsed_headers = _coerce_header_map(cleaned_response.get(header_field))
+            if parsed_headers:
+                cleaned_response[header_field] = parsed_headers
+            else:
+                cleaned_response.pop(header_field, None)
         if cleaned_response:
             attributes["response"] = cleaned_response
         else:

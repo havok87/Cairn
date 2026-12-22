@@ -267,6 +267,28 @@ def test_extractor_normalizes_nested_response_header_aliases() -> None:
     assert response["headers"] == {"Content-Type": "text/plain"}
 
 
+def test_extractor_drops_invalid_nested_response_header_values() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/api/invalid-nested-headers",
+                    "attributes": {
+                        "response": {
+                            "status": 200,
+                            "headers": "not-a-map",
+                            "response_headers": None,
+                        }
+                    },
+                }
+            ],
+        )
+    )
+    assert obs.entities[0].attributes["response"] == {"status": 200}
+
+
 def test_extracted_duplicate_entities_merge_response_headers() -> None:
     obs = extract_observation(
         _wrapped(

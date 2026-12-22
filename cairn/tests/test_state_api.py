@@ -738,6 +738,25 @@ def test_upsert_entity_normalizes_nested_response_header_aliases(
     assert response["headers"] == {"Content-Type": "text/plain"}
 
 
+def test_upsert_entity_drops_invalid_nested_response_header_values(
+    client: TestClient, project_id: str
+) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/invalid-nested-headers",
+        attributes={
+            "response": {
+                "status": 200,
+                "headers": "not-a-map",
+                "response_headers": None,
+            }
+        },
+    )["entity"]
+    assert entity["attributes"]["response"] == {"status": 200}
+
+
 def test_upsert_entity_merges_nested_response_headers(client: TestClient, project_id: str) -> None:
     _entity(
         client,

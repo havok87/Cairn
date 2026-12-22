@@ -293,12 +293,13 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             else:
                 cleaned_response[canonical_key] = value
         for header_field in ("headers", "response_headers"):
+            if header_field not in cleaned_response:
+                continue
             coerced = _coerce_header_map(cleaned_response.get(header_field))
-            if coerced is not None:
-                if coerced:
-                    cleaned_response[header_field] = coerced
-                else:
-                    cleaned_response.pop(header_field, None)
+            if coerced:
+                cleaned_response[header_field] = coerced
+            else:
+                cleaned_response.pop(header_field, None)
         if cleaned_response:
             normalized["response"] = cleaned_response
         else:
