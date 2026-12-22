@@ -6205,6 +6205,10 @@ def test_extractor_extracts_prefilled_html_login_form_credentials() -> None:
                                     "<input name='username' value='alice'>"
                                     "<input type='password' name='password' value='s3cret'>"
                                     "</form>"
+                                    "<form method='post' action='/login'>"
+                                    "<input type='email' name='identifier' autocomplete='username' value='bob'>"
+                                    "<input type='password' name='secret' value='pw'>"
+                                    "</form>"
                                 )
                             }
                         },
@@ -6217,6 +6221,8 @@ def test_extractor_extracts_prefilled_html_login_form_credentials() -> None:
     credential = by_key[("credential", "alice:s3cret")]
     assert credential.attributes["username"] == "alice"
     assert credential.attributes["password"] == "s3cret"
+    bob_credential = by_key[("credential", "bob:pw")]
+    assert bob_credential.attributes["password"] == "pw"
     assert any(
         relation.source == ("credential", "alice:s3cret")
         and relation.target == ("endpoint", "https://app.test/login")

@@ -586,11 +586,17 @@ def _add_html_form_credentials(observation: ExtractedObservation) -> None:
                     normalized_name = camel_to_snake(
                         clean_edge_wrapped_token(input_name)
                     ).lower()
+                    autocomplete = input_attrs.get("autocomplete", "").strip().lower()
                     if input_type == "password":
                         password = value
-                    elif normalized_name in username_keys or any(
-                        token in normalized_name
-                        for token in ("user", "login", "email")
+                    elif (
+                        input_type == "email"
+                        or normalized_name in username_keys
+                        or any(
+                            token in normalized_name
+                            for token in ("user", "login", "email")
+                        )
+                        or autocomplete in ("username", "email")
                     ):
                         username = value
                 if not username or not password:
