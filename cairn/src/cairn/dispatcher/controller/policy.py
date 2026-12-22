@@ -2,7 +2,17 @@ from __future__ import annotations
 
 from fnmatch import fnmatchcase
 
+from cairn.dispatcher.observer.extractor import normalize_endpoint_url
 from cairn.server.state_models import EngagementPolicy
+
+
+def _normalize_scope_pattern(pattern: str) -> str:
+    lowered = pattern.lower()
+    if any(char in pattern for char in "*?["):
+        return lowered
+    if lowered.startswith(("http://", "https://")):
+        return normalize_endpoint_url(pattern).lower()
+    return lowered
 
 
 def technique_category(technique_id: str) -> str:
@@ -15,7 +25,7 @@ def in_scope(policy: EngagementPolicy, entity_name: str) -> bool:
     name = entity_name.lower()
     canonical_name = name.rstrip("/") or name
     for raw_pattern in policy.scope:
-        pattern = raw_pattern.lower()
+        pattern = _normalize_scope_pattern(raw_pattern)
         if fnmatchcase(name, pattern):
             return True
         canonical_pattern = pattern.rstrip("/") or pattern
