@@ -475,12 +475,16 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             attributes.setdefault(canonical_key, value)
     for header_field in ("headers", "response_headers"):
         raw_headers = attributes.get(header_field)
+        parsed_headers: dict[str, object] | None = None
         if isinstance(raw_headers, list):
             parsed_headers = _parse_header_list(raw_headers)
+        elif isinstance(raw_headers, dict):
+            parsed_headers = _normalize_header_mapping(raw_headers)
+        if parsed_headers is not None:
             if parsed_headers:
                 attributes[header_field] = parsed_headers
-        elif isinstance(raw_headers, dict):
-            attributes[header_field] = _normalize_header_mapping(raw_headers)
+            else:
+                attributes.pop(header_field, None)
     response_map = attributes.get("response")
     if isinstance(response_map, dict):
         cleaned_response = dict(response_map)
@@ -491,13 +495,20 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 cleaned_response.setdefault(lowered_key, value)
         for header_field in ("headers", "response_headers"):
             raw_headers = cleaned_response.get(header_field)
+            parsed_headers = None
             if isinstance(raw_headers, list):
                 parsed_headers = _parse_header_list(raw_headers)
+            elif isinstance(raw_headers, dict):
+                parsed_headers = _normalize_header_mapping(raw_headers)
+            if parsed_headers is not None:
                 if parsed_headers:
                     cleaned_response[header_field] = parsed_headers
-            elif isinstance(raw_headers, dict):
-                cleaned_response[header_field] = _normalize_header_mapping(raw_headers)
-        attributes["response"] = cleaned_response
+                else:
+                    cleaned_response.pop(header_field, None)
+        if cleaned_response:
+            attributes["response"] = cleaned_response
+        else:
+            attributes.pop("response", None)
     for attr_key, attr_value in list(attributes.items()):
         if str(attr_key).lower() in ("content_type", "content-type", "mime_type", "mime-type") and isinstance(attr_value, str):
             stripped = attr_value.strip()

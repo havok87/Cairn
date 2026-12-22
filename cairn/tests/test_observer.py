@@ -122,6 +122,26 @@ def test_extractor_normalizes_case_variant_header_dicts() -> None:
     assert endpoint.attributes["response"]["headers"] == {"x-test": "b"}
 
 
+def test_extractor_omits_empty_normalized_header_maps() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/empty-headers",
+                    "attributes": {
+                        "headers": [],
+                        "response_headers": {},
+                        "response": {"headers": []},
+                    },
+                }
+            ],
+        )
+    )
+    assert obs.entities[0].attributes == {}
+
+
 def test_extracted_duplicate_entities_merge_response_headers() -> None:
     obs = extract_observation(
         _wrapped(
