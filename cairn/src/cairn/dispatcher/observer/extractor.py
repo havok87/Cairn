@@ -726,7 +726,7 @@ def _params_from_request_value(value: object) -> set[str]:
             try:
                 decoded = load_json_tolerant(stripped)
             except (json.JSONDecodeError, ValueError):
-                decoded = None
+                return params
             if decoded is not None:
                 return _params_from_request_value(decoded)
         if stripped.lower().startswith(("http://", "https://", "/")):

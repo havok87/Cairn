@@ -3176,3 +3176,16 @@ def test_state_infers_methods_from_method_override_headers(
         attributes={"headers": {"X-HTTP-Method-Override": "PATCH"}},
     )["entity"]
     assert endpoint["attributes"]["methods"] == ["PATCH"]
+
+
+def test_state_ignores_malformed_json_request_parameter_values(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/malformed-request-params-state",
+        attributes={"request": {"query": "[not json"}},
+    )["entity"]
+    assert "params" not in endpoint["attributes"]

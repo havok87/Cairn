@@ -5041,3 +5041,22 @@ def test_extractor_infers_methods_from_method_override_headers() -> None:
         )
     )
     assert obs.entities[0].attributes["methods"] == ["PATCH", "PUT"]
+
+
+def test_extractor_ignores_malformed_json_request_parameter_values() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/malformed-request-params",
+                        "attributes": {"request": {"query": "[not json"}},
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert "params" not in obs.entities[0].attributes
