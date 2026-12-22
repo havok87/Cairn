@@ -254,7 +254,12 @@ def _detect_entities(
             existing.confidence = max(existing.confidence, entity.confidence)
 
     for key, entity in merged.items():
-        known_attributes = attributes_by_key.get(key)
+        lookup_key: EntityKey | None = key if key in attributes_by_key else None
+        if lookup_key is None and key[0] == "endpoint":
+            canonical = ("endpoint", endpoint_canonical_key(key[1]))
+            if canonical in attributes_by_key:
+                lookup_key = canonical
+        known_attributes = attributes_by_key[lookup_key] if lookup_key is not None else None
         details = {"attributes": entity.attributes, "confidence": entity.confidence}
         if known_attributes is None:
             report.innovations.append(Innovation("new_entity", key, None, details))
@@ -269,7 +274,9 @@ def _detect_entities(
         }
         if diff:
             details["attributes"] = diff
-            report.innovations.append(Innovation("attribute_update", key, ids_by_key[key], details))
+            report.innovations.append(
+                Innovation("attribute_update", key, ids_by_key[lookup_key], details)
+            )
     return set(merged)
 
 
