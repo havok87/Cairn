@@ -111,7 +111,7 @@ def normalize_technique_id(value: str) -> str:
 EntityKey = tuple[str, str]
 
 STATIC_ASSET_EXTENSIONS = (
-    ".js", ".mjs", ".css", ".map", ".png", ".jpg", ".jpeg", ".gif", ".svg",
+    ".js", ".mjs", ".cjs", ".jsx", ".css", ".map", ".png", ".jpg", ".jpeg", ".gif", ".svg",
     ".ico", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif", ".woff",
     ".woff2", ".ttf", ".otf", ".eot", ".mp4", ".m4v", ".m4a", ".mp3",
     ".wav", ".ogg", ".oga", ".opus", ".flac", ".aac", ".weba", ".webm",
