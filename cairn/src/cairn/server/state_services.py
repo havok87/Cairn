@@ -812,9 +812,17 @@ def seed_coverage(
     resolved_cells: dict[
         tuple[str, str, str, str, str], tuple[SeedCoverageItem, str]
     ] = {}
+    validated_targets: set[str] = set()
+    resolved_identity_cache: dict[str, str] = {}
     for cell in cells:
-        get_entity_or_404(conn, project_id, cell.target_entity_id)
-        identity_id = _resolve_identity_id(conn, project_id, cell.identity_id)
+        if cell.target_entity_id not in validated_targets:
+            get_entity_or_404(conn, project_id, cell.target_entity_id)
+            validated_targets.add(cell.target_entity_id)
+        cached_identity = resolved_identity_cache.get(cell.identity_id)
+        if cached_identity is None:
+            cached_identity = _resolve_identity_id(conn, project_id, cell.identity_id)
+            resolved_identity_cache[cell.identity_id] = cached_identity
+        identity_id = cached_identity
         cell_key = (
             cell.target_entity_id,
             cell.technique,
