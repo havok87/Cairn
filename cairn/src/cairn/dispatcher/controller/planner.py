@@ -9,6 +9,7 @@ from cairn.dispatcher.controller.policy import in_scope, technique_allowed, tech
 from cairn.dispatcher.controller.techniques import DISCOVERY_TECHNIQUES, TECHNIQUE_REGISTRY
 from cairn.dispatcher.observer.extractor import (
     IPV4_RE,
+    TECHNIQUE_ALIASES,
     STATIC_ASSET_EXTENSIONS,
     URL_RE,
     _valid_dns_labels,
@@ -56,6 +57,15 @@ NON_DOMAIN_EXTENSIONS = frozenset({
     "ini", "java", "jpeg", "jpg", "js", "json", "log", "md", "pdf", "php", "png", "py", "rb",
     "rs", "sh", "so", "sql", "svg", "tar", "toml", "ts", "txt", "xml", "yaml", "yml", "zip",
 }) | frozenset(extension.lstrip(".") for extension in STATIC_ASSET_EXTENSIONS)
+
+TECHNIQUE_HINT_ALIASES: dict[str, tuple[str, ...]] = {}
+for _alias, _canonical in TECHNIQUE_ALIASES.items():
+    _phrase = _alias.replace("_", " ").strip()
+    if _phrase and _phrase not in TECHNIQUE_HINT_ALIASES.get(_canonical, ()):
+        TECHNIQUE_HINT_ALIASES[_canonical] = (
+            *TECHNIQUE_HINT_ALIASES.get(_canonical, ()),
+            _phrase,
+        )
 
 ProbeKey = tuple[str, str, str, str, str]
 
@@ -331,12 +341,17 @@ def _hint_boost(hint_text: str, entity: Entity, technique: str) -> float:
     short_technique = technique.rsplit("/", 1)[-1]
     spaced_technique = short_technique.replace("_", " ")
     hyphen_technique = short_technique.replace("_", "-")
+    registry_entry = TECHNIQUE_REGISTRY.get(technique)
+    display_name = registry_entry.name.lower() if registry_entry is not None else ""
+    alias_phrases = TECHNIQUE_HINT_ALIASES.get(technique, ())
     mentioned = (
         _entity_mentioned_in_hint(hint_text, entity)
         or technique in hint_text
         or short_technique in hint_text
         or (spaced_technique != short_technique and spaced_technique in hint_text)
         or (hyphen_technique != short_technique and hyphen_technique in hint_text)
+        or (display_name and display_name in hint_text)
+        or any(phrase in hint_text for phrase in alias_phrases)
         or re.search(rf"\b{re.escape(category)}\b", hint_text) is not None
     )
     return HINT_BOOST if mentioned else 1.0

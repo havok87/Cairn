@@ -1468,3 +1468,27 @@ def test_hint_matches_hyphenated_technique_alias() -> None:
         9,
     )
     assert commands[0].technique == "web/authz_bypass"
+
+
+def test_hint_matches_human_readable_technique_names_and_aliases() -> None:
+    gaps = [
+        _cell("e001", "web/sqli", 0.5),
+        _cell("e002", "recon/port_scan", 0.6),
+    ]
+    commands = plan_probes(
+        gaps, ENTITIES, EngagementPolicy(), ["focus on SQL injection"], set(), 9
+    )
+    assert commands[0].technique == "web/sqli"
+    authz_gaps = [
+        _cell("e001", "web/authz_bypass", 0.5),
+        _cell("e002", "recon/port_scan", 0.6),
+    ]
+    commands = plan_probes(
+        authz_gaps,
+        ENTITIES,
+        EngagementPolicy(),
+        ["try authorization bypass"],
+        set(),
+        9,
+    )
+    assert commands[0].priority == pytest.approx(0.75)
