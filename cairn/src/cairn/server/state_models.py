@@ -431,7 +431,7 @@ class InventoryEndpoint(BaseModel):
     @field_validator("url", mode="before")
     @classmethod
     def trim_url(cls, value: Any) -> Any:
-        return value.strip() if isinstance(value, str) else value
+        return strip_markdown_wrappers(value) if isinstance(value, str) else value
 
     @field_validator("methods", "params", mode="before")
     @classmethod
@@ -462,7 +462,7 @@ class InventoryEndpoint(BaseModel):
     def clean_module(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        return value.strip() or None
+        return strip_markdown_wrappers(value) or None
 
     @field_validator("attributes", mode="before")
     @classmethod
@@ -478,14 +478,14 @@ class InventoryCredential(BaseModel):
     @field_validator("name", mode="before")
     @classmethod
     def trim_name(cls, value: Any) -> Any:
-        return value.strip() if isinstance(value, str) else value
+        return strip_markdown_wrappers(value) if isinstance(value, str) else value
 
     @field_validator("role", mode="before")
     @classmethod
     def clean_role(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        return value.strip() or None
+        return strip_markdown_wrappers(value) or None
 
     @field_validator("attributes", mode="before")
     @classmethod
