@@ -355,7 +355,7 @@ class UpdateCoverageRequest(BaseModel):
     def normalize_status(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        normalized = re.sub(r"[\s-]+", "_", strip_markdown_wrappers(value).lower())
+        normalized = re.sub(r"[\s-]+", "_", clean_surface_token(value).lower())
         return normalized.strip(".,;:!?")
 
     @field_validator("identity_id", mode="before")
