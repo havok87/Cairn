@@ -5198,3 +5198,25 @@ def test_extractor_discovers_endpoints_and_form_details_from_html_bodies() -> No
         and rel.relation_type == "discovered_from"
         for rel in obs.relations
     )
+
+
+def test_extractor_synthesizes_service_names_from_wrapped_host_port_metadata() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "service",
+                        "host": "**app.test**.",
+                        "port": "(443).",
+                        "protocol": "**HTTPS**.",
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert [entity.key for entity in obs.entities] == [
+        ("service", "app.test:443/tcp")
+    ]

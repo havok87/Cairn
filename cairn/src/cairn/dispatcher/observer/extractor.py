@@ -2205,7 +2205,7 @@ def _entity_key(value: Any) -> EntityKey | None:
             metadata_sources, ("host", "hostname", "ip", "address")
         )
         if raw_host is None and isinstance(name, str):
-            candidate_host = clean_surface_token(name)
+            candidate_host = clean_edge_wrapped_token(name)
             if candidate_host and (
                 (candidate_host.startswith("[") and candidate_host.endswith("]"))
                 or (
@@ -2219,23 +2219,23 @@ def _entity_key(value: Any) -> EntityKey | None:
             metadata_sources, ("port", "port_number", "portNumber")
         )
         if isinstance(raw_host, str) and raw_host.strip() and raw_port is not None:
-            clean_host = clean_surface_token(raw_host)
+            clean_host = clean_edge_wrapped_token(raw_host)
             if ":" in clean_host and not (
                 clean_host.startswith("[") and clean_host.endswith("]")
             ):
                 clean_host = f"[{clean_host}]"
-            port_text = clean_surface_token(str(raw_port))
+            port_text = clean_edge_wrapped_token(str(raw_port))
             port_number = port_text.split("/", 1)[0]
             if port_number.isdigit() and (
                 not isinstance(name, str)
                 or not name.strip()
-                or clean_surface_token(name).strip() == clean_host
+                or clean_edge_wrapped_token(name).strip() == clean_host
             ):
                 if "/" not in port_text:
                     raw_proto = _first_entity_field(
                         metadata_sources, ("protocol", "proto")
                     ) or "tcp"
-                    clean_proto = clean_surface_token(str(raw_proto)).lower() or "tcp"
+                    clean_proto = clean_edge_wrapped_token(str(raw_proto)).lower() or "tcp"
                     if clean_proto in ("http", "https", "tls", "ssl", "ws", "wss"):
                         clean_proto = "tcp"
                     port_text = f"{port_text}/{clean_proto}"
