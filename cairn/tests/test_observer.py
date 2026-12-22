@@ -2564,3 +2564,39 @@ def test_extractor_accepts_properties_and_props_as_metadata_aliases() -> None:
     assert endpoint.attributes["methods"] == ["GET"]
     assert endpoint.attributes["params"] == ["id"]
     assert by_key[("credential", "alice:secret")].attributes["verified"] is True
+
+
+def test_extractor_accepts_flat_known_surface_attributes_on_entities() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/flat",
+                        "methods": ["`get`"],
+                        "params": ["**id**"],
+                        "contentType": "`text/html`",
+                        "module": "**billing**",
+                    },
+                    {
+                        "type": "credential",
+                        "name": "alice:secret",
+                        "username": "alice",
+                        "verified": "yes",
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    endpoint = by_key[("endpoint", "https://app.test/flat")]
+    assert endpoint.attributes["methods"] == ["GET"]
+    assert endpoint.attributes["params"] == ["id"]
+    assert endpoint.attributes["content_type"] == "text/html"
+    assert endpoint.attributes["module"] == "billing"
+    credential = by_key[("credential", "alice:secret")]
+    assert credential.attributes["username"] == "alice"
+    assert credential.attributes["verified"] is True

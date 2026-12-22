@@ -1277,12 +1277,22 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
         if isinstance(candidate_metadata, dict):
             metadata = candidate_metadata
             break
-    if isinstance(metadata, dict):
-        combined_attributes = dict(metadata)
-        if isinstance(attributes, dict):
-            combined_attributes.update(attributes)
-        attributes = combined_attributes
-    attributes = dict(attributes) if isinstance(attributes, dict) else {}
+    flat_attributes: dict[str, Any] = {}
+    for raw_key, raw_value in item.items():
+        canonical_key = canonical_attribute_key(raw_key)
+        if canonical_key is None:
+            continue
+        if canonical_key in flat_attributes:
+            flat_attributes[canonical_key] = _merge_surface_attribute_values(
+                canonical_key, flat_attributes[canonical_key], raw_value
+            )
+        else:
+            flat_attributes[canonical_key] = raw_value
+    combined_attributes = dict(metadata) if isinstance(metadata, dict) else {}
+    combined_attributes.update(flat_attributes)
+    if isinstance(attributes, dict):
+        combined_attributes.update(attributes)
+    attributes = combined_attributes
     raw_confidence = item.get("confidence")
     if raw_confidence is None:
         raw_confidence = item.get("score", 1.0)
