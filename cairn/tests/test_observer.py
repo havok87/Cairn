@@ -4261,3 +4261,12 @@ def test_extractor_trims_edge_punctuation_from_methods_and_parameters() -> None:
     endpoint = obs.entities[0]
     assert endpoint.attributes["methods"] == ["GET", "POST"]
     assert endpoint.attributes["params"] == ["id", "q"]
+
+
+def test_normalizers_unwrap_punctuated_wrappers() -> None:
+    from cairn.dispatcher.observer.extractor import normalize_relation_type
+
+    assert normalize_entity_type("`endpoint`.") == "endpoint"
+    assert normalize_technique_id("**web/sqli**.") == "web/sqli"
+    assert normalize_relation_type("`discovered_from`.") == "discovered_from"
+    assert normalize_relation_type("/**Runs On**/") == "runs_on"

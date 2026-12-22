@@ -14,6 +14,7 @@ from cairn.dispatcher.observer.extractor import (
     normalize_entity_type,
     normalize_http_method,
     normalize_parameter_name,
+    normalize_relation_type,
     normalize_technique_id,
     strip_markdown_wrappers,
 )
@@ -345,12 +346,10 @@ class CreateRelationRequest(BaseModel):
 
     @field_validator("relation_type", mode="before")
     @classmethod
-    def normalize_relation_type(cls, value: Any) -> Any:
+    def normalize_relation_type_input(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        normalized = re.sub(
-            r"[\s_-]+", "_", camel_to_snake(clean_surface_token(value))
-        ).strip("_/.,;:!?")
+        normalized = normalize_relation_type(value)
         if normalized and not any(char.isalnum() for char in normalized):
             raise ValueError("relation_type must contain an alphanumeric character")
         return normalized

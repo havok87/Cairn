@@ -150,9 +150,15 @@ def camel_to_snake(value: str) -> str:
     return separated.lower()
 
 
+def normalize_relation_type(value: str) -> str:
+    """Normalize a relation type by cleaning wrappers, punctuation, and separators."""
+    cleaned = camel_to_snake(_clean_edge_wrappers_and_punctuation(value, "/"))
+    return re.sub(r"[\s_-]+", "_", cleaned).strip("_/")
+
+
 def normalize_entity_type(value: str) -> str:
     """Normalize an entity type alias or phrase to its canonical entity type."""
-    cleaned = camel_to_snake(clean_surface_token(value))
+    cleaned = camel_to_snake(_clean_edge_wrappers_and_punctuation(value))
     cleaned = re.sub(r"[\s-]+", "_", cleaned).strip("_")
     return ENTITY_TYPE_ALIASES.get(cleaned, cleaned)
 
@@ -162,7 +168,11 @@ def normalize_technique_id(value: str) -> str:
     cleaned = re.sub(
         r"/+",
         "/",
-        re.sub(r"\s*/\s*", "/", camel_to_snake(clean_surface_token(value))),
+        re.sub(
+            r"\s*/\s*",
+            "/",
+            camel_to_snake(_clean_edge_wrappers_and_punctuation(value)),
+        ),
     )
     cleaned = cleaned.strip("/").strip(".,;:!?")
     cleaned = re.sub(r"[\s-]+", "_", cleaned).strip(".,;:!?")
@@ -2061,11 +2071,7 @@ def _add_relation(observation: ExtractedObservation, item: Any) -> None:
         or item.get("kind")
     )
     relation_type = (
-        re.sub(
-            r"[\s_-]+",
-            "_",
-            camel_to_snake(clean_surface_token(raw_relation_type)),
-        ).strip("_/.,;:!?")
+        normalize_relation_type(raw_relation_type)
         if isinstance(raw_relation_type, str)
         else ""
     )

@@ -2694,3 +2694,24 @@ def test_state_coverage_and_attributes_trim_edge_punctuation_from_methods_and_pa
     cell = seeded.json()[0]
     assert cell["http_method"] == "GET"
     assert cell["parameter"] == "id"
+
+
+def test_relation_request_normalizes_punctuated_wrapper_relation_type(
+    client: TestClient, project_id: str
+) -> None:
+    source = _entity(
+        client, project_id, entity_type="endpoint", name="https://app.test/rel-source"
+    )["entity"]["id"]
+    target = _entity(
+        client, project_id, entity_type="endpoint", name="https://app.test/rel-target"
+    )["entity"]["id"]
+    relation = client.post(
+        f"/projects/{project_id}/state/relations",
+        json={
+            "from_entity_id": source,
+            "to_entity_id": target,
+            "relation_type": "`discovered from`.",
+        },
+    )
+    assert relation.status_code == 201, relation.text
+    assert relation.json()["relation_type"] == "discovered_from"
