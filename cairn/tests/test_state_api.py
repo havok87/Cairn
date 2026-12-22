@@ -3727,3 +3727,17 @@ def test_inventory_credential_synthesizes_name_and_metadata_from_auth_fields(
     assert credential["attributes"]["username"] == "dana"
     assert credential["attributes"]["password"] == "secret"
     assert credential["attributes"]["role"] == "user"
+
+
+def test_state_accepts_module_and_argument_attribute_aliases(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/module-alias-state",
+        attributes={"moduleName": "catalog", "args": ["id", "q"]},
+    )["entity"]
+    assert endpoint["attributes"]["module"] == "catalog"
+    assert endpoint["attributes"]["params"] == ["id", "q"]

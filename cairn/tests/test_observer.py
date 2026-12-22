@@ -5629,3 +5629,27 @@ def test_extractor_maps_scheme_protocol_with_version_suffix_to_tcp() -> None:
         )
     )
     assert [entity.key for entity in obs.entities] == [("service", "app.test:443/tcp")]
+
+
+def test_extractor_accepts_module_and_argument_attribute_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/module-alias",
+                        "attributes": {
+                            "component": "**catalog**.",
+                            "arguments": ["id", "q"],
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attrs = obs.entities[0].attributes
+    assert attrs["module"] == "catalog"
+    assert attrs["params"] == ["id", "q"]
