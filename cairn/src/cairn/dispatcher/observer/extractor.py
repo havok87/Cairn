@@ -538,17 +538,21 @@ def _add_header_credentials(observation: ExtractedObservation) -> None:
             entity.attributes, {"authorization", "proxy-authorization"}
         ):
             cleaned_value = clean_edge_wrapped_token(raw_value).strip()
-            match = re.match(r"(?i)^basic\s+(.+)$", cleaned_value)
+            match = re.match(r"(?is)^basic\s+(.+)$", cleaned_value)
             if match is None:
                 continue
-            token = clean_edge_wrapped_token(match.group(1)).strip()
+            token = re.sub(r"\s+", "", clean_edge_wrapped_token(match.group(1)))
             if not token:
                 continue
+            padded = token + "=" * (-len(token) % 4)
             try:
-                padded = token + "=" * (-len(token) % 4)
                 decoded = base64.b64decode(padded, validate=True).decode("utf-8")
             except (binascii.Error, UnicodeDecodeError, ValueError):
-                continue
+                try:
+                    standard = padded.replace("-", "+").replace("_", "/")
+                    decoded = base64.b64decode(standard, validate=True).decode("utf-8")
+                except (binascii.Error, UnicodeDecodeError, ValueError):
+                    continue
             username, separator, password = decoded.partition(":")
             if not separator:
                 continue

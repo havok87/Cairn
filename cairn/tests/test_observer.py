@@ -5060,3 +5060,30 @@ def test_extractor_ignores_malformed_json_request_parameter_values() -> None:
         )
     )
     assert "params" not in obs.entities[0].attributes
+
+
+def test_extractor_decodes_urlsafe_and_whitespace_wrapped_basic_tokens() -> None:
+    import base64
+
+    standard = base64.b64encode(b"alice:???").decode("ascii")
+    urlsafe = standard.replace("+", "-").replace("/", "_")
+    assert urlsafe != standard
+    wrapped = urlsafe[:4] + "\n" + urlsafe[4:]
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/urlsafe-basic",
+                        "attributes": {
+                            "headers": {"Authorization": f"Basic {wrapped}"}
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert any(e.key == ("credential", "alice:???") for e in obs.entities)
