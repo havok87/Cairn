@@ -5544,3 +5544,32 @@ def test_extractor_discovers_paths_from_robots_txt_body() -> None:
     assert ("endpoint", "https://app.test/public") in keys
     assert ("endpoint", "https://app.test/sitemap.xml") in keys
     assert not any("*.json" in name for _, name in keys)
+
+
+def test_extractor_reads_html_surface_from_data_and_payload_markup_fields() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/data-markup",
+                        "attributes": {
+                            "response": {
+                                "data": "<form method='post'><input name='id'></form>",
+                                "payload": "<a href='/next-data'>Next</a>",
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attrs = obs.entities[0].attributes
+    assert attrs["methods"] == ["POST"]
+    assert attrs["params"] == ["id"]
+    assert ("endpoint", "https://app.test/next-data") in {
+        e.key for e in obs.entities
+    }

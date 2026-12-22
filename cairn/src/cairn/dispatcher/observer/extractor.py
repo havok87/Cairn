@@ -885,6 +885,8 @@ HTML_MARKUP_KEYS = frozenset({
     "html",
     "htmlbody",
     "content",
+    "data",
+    "payload",
     "text",
     "responsebody",
     "responsehtml",
