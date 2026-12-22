@@ -375,8 +375,22 @@ def _hint_boost(hint_text: str, entity: Entity, technique: str) -> float:
         or short_technique in hint_text
         or (spaced_technique != short_technique and spaced_technique in hint_text)
         or (hyphen_technique != short_technique and hyphen_technique in hint_text)
-        or (display_name and display_name in hint_text)
-        or any(phrase in hint_text for phrase in alias_phrases)
+        or (
+            display_name
+            and re.search(
+                rf"(?<![A-Za-z0-9_]){re.escape(display_name)}(?![A-Za-z0-9_])",
+                hint_text,
+            )
+            is not None
+        )
+        or any(
+            re.search(
+                rf"(?<![A-Za-z0-9_]){re.escape(phrase)}(?![A-Za-z0-9_])",
+                hint_text,
+            )
+            is not None
+            for phrase in alias_phrases
+        )
         or re.search(rf"\b{re.escape(category)}\b", hint_text) is not None
     )
     return HINT_BOOST if mentioned else 1.0
