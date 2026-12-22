@@ -342,7 +342,12 @@ class SeedCoverageItem(BaseModel):
     target_entity_id: str = Field(
         min_length=1,
         validation_alias=AliasChoices(
-            "target_entity_id", "targetEntityId", "target_id", "targetId"
+            "target_entity_id",
+            "targetEntityId",
+            "target_id",
+            "targetId",
+            "entity_id",
+            "entityId",
         ),
     )
     technique: str = Field(
@@ -432,16 +437,34 @@ class CreateRelationRequest(BaseModel):
     from_entity_id: str = Field(
         min_length=1,
         validation_alias=AliasChoices(
-            "from_entity_id", "fromEntityId", "from", "source"
+            "from_entity_id",
+            "fromEntityId",
+            "from_id",
+            "fromId",
+            "source_id",
+            "sourceId",
+            "from",
+            "source",
         ),
     )
     to_entity_id: str = Field(
         min_length=1,
-        validation_alias=AliasChoices("to_entity_id", "toEntityId", "to", "target"),
+        validation_alias=AliasChoices(
+            "to_entity_id",
+            "toEntityId",
+            "to_id",
+            "toId",
+            "target_id",
+            "targetId",
+            "to",
+            "target",
+        ),
     )
     relation_type: str = Field(
         min_length=1,
-        validation_alias=AliasChoices("relation_type", "relationType", "type", "kind"),
+        validation_alias=AliasChoices(
+            "relation_type", "relationType", "relation", "relationship", "type", "kind"
+        ),
     )
 
     @field_validator("from_entity_id", "to_entity_id", mode="before")
