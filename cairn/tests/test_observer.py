@@ -1937,6 +1937,38 @@ def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
     assert not any("other.test" in name for _, name in by_key)
 
 
+def test_extractor_discovers_endpoints_from_embedded_yaml_openapi_spec() -> None:
+    spec = (
+        "openapi: 3.0.0\n"
+        "servers:\n"
+        "  - url: https://app.test/api\n"
+        "paths:\n"
+        "  /users/{id}:\n"
+        "    get:\n"
+        "      parameters:\n"
+        "        - name: id\n"
+        "          in: path\n"
+    )
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/docs.yaml",
+                        "attributes": {"response": {"body": spec}},
+                    }
+                ],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    users = by_key[("endpoint", "https://app.test/api/users/{id}")]
+    assert users.attributes["methods"] == ["GET"]
+    assert users.attributes["params"] == ["id"]
+
+
 def test_extractor_adds_graphql_operation_variable_params() -> None:
     graphql_query = (
         "query GetUser($id: ID!, $includePosts: Boolean = false) "

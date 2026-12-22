@@ -8,6 +8,8 @@ import json
 import math
 import posixpath
 import re
+
+import yaml
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -1874,18 +1876,30 @@ def _iter_api_spec_mappings(value: object, depth: int = 0) -> list[dict[str, Any
         return found
     if isinstance(value, str):
         stripped = value.lstrip("\ufeff").strip()
-        if len(stripped) < 2_000_000 and stripped.startswith(("{", "[")):
+        if len(stripped) >= 2_000_000:
+            return []
+        if stripped.startswith(("{", "[")):
             try:
                 parsed = load_json_tolerant(stripped)
             except json.JSONDecodeError:
                 return []
-            if isinstance(parsed, dict):
-                found = [parsed]
-                for nested in parsed.values():
-                    found.extend(_iter_api_spec_mappings(nested, depth + 1))
-                return found
-            if isinstance(parsed, list):
-                return _iter_api_spec_mappings(parsed, depth)
+        elif re.search(
+            r"(?m)^\s*(?:openapi|swagger|paths|icons|entrypoints|files)\s*:",
+            stripped,
+        ):
+            try:
+                parsed = yaml.safe_load(stripped)
+            except (yaml.YAMLError, RecursionError):
+                return []
+        else:
+            return []
+        if isinstance(parsed, dict):
+            found = [parsed]
+            for nested in parsed.values():
+                found.extend(_iter_api_spec_mappings(nested, depth + 1))
+            return found
+        if isinstance(parsed, list):
+            return _iter_api_spec_mappings(parsed, depth)
         return []
     return []
 
