@@ -2110,3 +2110,30 @@ def test_extractor_strips_wrappers_from_header_names() -> None:
         "Content-Type": "application/json",
         "X-Test": "1",
     }
+
+
+def test_extractor_accepts_string_relation_endpoints_and_type_prefixes() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "relations": [
+                    {
+                        "source": "https://app.test/next",
+                        "target": "endpoint:https://app.test/source",
+                        "relation_type": "discovered_from",
+                    },
+                    {
+                        "source": "`10.0.0.1:8443/tcp`",
+                        "target": "host:10.0.0.1",
+                        "relation_type": "runs_on",
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.relations[0].source == ("endpoint", "https://app.test/next")
+    assert obs.relations[0].target == ("endpoint", "https://app.test/source")
+    assert obs.relations[1].source == ("service", "10.0.0.1:8443/tcp")
+    assert obs.relations[1].target == ("host", "10.0.0.1")

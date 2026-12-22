@@ -983,7 +983,39 @@ def _raw_entity_name(value: dict[str, Any]) -> Any:
     return name
 
 
+def _entity_key_from_string(value: str) -> EntityKey | None:
+    clean = strip_markdown_wrappers(value)
+    if not clean:
+        return None
+    prefix, separator, remainder = clean.partition(":")
+    if separator:
+        normalized_type = normalize_entity_type(prefix)
+        if normalized_type in ENTITY_TYPES:
+            canonical = _canonical_entity_name(normalized_type, remainder.strip())
+            return (normalized_type, canonical) if canonical is not None else None
+    lowered = clean.lower()
+    if lowered.startswith(("http://", "https://", "/")):
+        canonical = _canonical_entity_name("endpoint", clean)
+        return ("endpoint", canonical) if canonical is not None else None
+    if "/" in clean:
+        try:
+            return ("network", str(ipaddress.ip_network(clean, strict=False)))
+        except ValueError:
+            pass
+    try:
+        return ("host", str(ipaddress.ip_address(clean)))
+    except ValueError:
+        pass
+    host, colon, port_and_proto = clean.rpartition(":")
+    if colon and port_and_proto.split("/", 1)[0].isdigit():
+        canonical = _canonical_entity_name("service", clean)
+        return ("service", canonical) if canonical is not None else None
+    return None
+
+
 def _entity_key(value: Any) -> EntityKey | None:
+    if isinstance(value, str):
+        return _entity_key_from_string(value)
     if not isinstance(value, dict):
         return None
     raw_type = (
