@@ -4283,3 +4283,29 @@ def test_output_parser_tolerates_trailing_commas_in_json_strings() -> None:
         "note": "a, }",
         "entities": [],
     }
+
+
+def test_extractor_collects_follow_ups_nested_in_technique_results() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "target": "https://app.test/search",
+                        "result": "not_vulnerable",
+                        "follow_ups": [
+                            {"suggestion": "Test the login parameter next"},
+                            "Test the login parameter next",
+                        ],
+                    }
+                ],
+                "follow_up_suggestions": ["Review session cookies"],
+            }
+        )
+    )
+    assert obs.follow_ups == [
+        "Test the login parameter next",
+        "Review session cookies",
+    ]

@@ -1143,36 +1143,54 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
                 _add_technique(observation, compact_technique)
             else:
                 _add_technique(observation, data)
-    seen_follow_ups: set[str] = set()
-    follow_up_items = _list(
-        data,
-        "follow_up_suggestions",
-        observation.warnings,
-        allow_single_mapping=True,
-        allow_single_string=True,
+    _append_follow_up_items(
+        observation,
+        _collect_follow_up_items(data, observation.warnings),
     )
-    for follow_up_key in (
-        "followUpSuggestions",
-        "follow_ups",
-        "followUps",
-        "follow_up",
-        "next_steps",
-        "nextSteps",
-        "next_actions",
-        "nextActions",
-        "recommendations",
-    ):
+    if len(observation.warnings) > MAX_EXTRACTED_WARNINGS:
+        observation.warnings = observation.warnings[:MAX_EXTRACTED_WARNINGS]
+    return observation
+
+
+FOLLOW_UP_KEYS = (
+    "follow_up_suggestions",
+    "followUpSuggestions",
+    "follow_ups",
+    "followUps",
+    "follow_up",
+    "next_steps",
+    "nextSteps",
+    "next_actions",
+    "nextActions",
+    "recommendations",
+)
+
+
+def _collect_follow_up_items(
+    data: dict[str, Any], warnings: list[str]
+) -> list[Any]:
+    items: list[Any] = []
+    for follow_up_key in FOLLOW_UP_KEYS:
         if follow_up_key in data:
-            follow_up_items.extend(
+            items.extend(
                 _list(
                     data,
                     follow_up_key,
-                    observation.warnings,
+                    warnings,
                     allow_single_mapping=True,
                     allow_single_string=True,
                 )
             )
+    return items
+
+
+def _append_follow_up_items(
+    observation: ExtractedObservation, follow_up_items: list[Any]
+) -> None:
+    seen_follow_ups = {existing.casefold() for existing in observation.follow_ups}
     for item in follow_up_items:
+        if len(observation.follow_ups) >= MAX_EXTRACTED_FOLLOW_UPS:
+            break
         item = _decode_json_object_item(item)
         if isinstance(item, dict):
             item = next(
@@ -1203,11 +1221,6 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
             continue
         seen_follow_ups.add(key)
         observation.follow_ups.append(follow_up)
-        if len(observation.follow_ups) >= MAX_EXTRACTED_FOLLOW_UPS:
-            break
-    if len(observation.warnings) > MAX_EXTRACTED_WARNINGS:
-        observation.warnings = observation.warnings[:MAX_EXTRACTED_WARNINGS]
-    return observation
 
 
 def _unwrap(payload: dict[str, Any]) -> dict[str, Any]:
@@ -2291,6 +2304,10 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
             http_method=http_method,
             parameter=parameter,
         )
+    )
+    _append_follow_up_items(
+        observation,
+        _collect_follow_up_items(item, observation.warnings),
     )
 
 
