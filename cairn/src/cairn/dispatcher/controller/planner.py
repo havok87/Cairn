@@ -390,10 +390,16 @@ def _hint_boost(
         rf"(?<![A-Za-z0-9_-]){re.escape(parameter.lower())}(?![A-Za-z0-9_-])",
         hint_text,
     ) is not None
+    module_name = entity.attributes.get("module") if entity.entity_type == "endpoint" else None
+    module_mentioned = isinstance(module_name, str) and bool(module_name.strip()) and re.search(
+        rf"(?<![A-Za-z0-9_-]){re.escape(module_name.strip().lower())}(?![A-Za-z0-9_-])",
+        hint_text,
+    ) is not None
     mentioned = (
         _entity_mentioned_in_hint(hint_text, entity)
         or method_mentioned
         or parameter_mentioned
+        or module_mentioned
         or technique in hint_text
         or re.search(
             rf"(?<![A-Za-z0-9_]){re.escape(short_technique)}(?![A-Za-z0-9_])",

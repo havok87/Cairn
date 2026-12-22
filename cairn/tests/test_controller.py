@@ -367,6 +367,36 @@ def test_plan_defers_identity_scoped_cells_until_anonymous_baseline_is_concluded
     assert commands[0].priority > commands[1].priority
 
 
+def test_hint_boosts_endpoints_in_mentioned_module() -> None:
+    entities = [
+        Entity(
+            id="e001",
+            entity_type="endpoint",
+            name="https://app.test/a",
+            attributes={"module": "orders"},
+            created_at=NOW,
+            updated_at=NOW,
+        ),
+        Entity(
+            id="e002",
+            entity_type="endpoint",
+            name="https://app.test/b",
+            attributes={"module": "admin"},
+            created_at=NOW,
+            updated_at=NOW,
+        ),
+    ]
+    gaps = [
+        _cell("e001", "web/sqli", 0.5),
+        _cell("e002", "web/sqli", 0.5),
+    ]
+    commands = plan_probes(
+        gaps, entities, EngagementPolicy(), ["focus on the orders module"], set(), 9
+    )
+    assert commands[0].target.id == "e001"
+    assert commands[0].priority == pytest.approx(0.75)
+
+
 def test_hint_boosts_matching_http_method_and_parameter_scopes() -> None:
     get_id = _scoped_cell(
         "e001", "web/sqli", http_method="GET", parameter="id", priority=0.5
