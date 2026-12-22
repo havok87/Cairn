@@ -102,7 +102,8 @@ ENTITY_TYPE_ALIASES: dict[str, str] = {
 
 
 def _camel_to_snake(value: str) -> str:
-    separated = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", value.strip())
+    separated = re.sub(r"(?<=[A-Z])(?=[A-Z][a-z]{2,})", "_", value.strip())
+    separated = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", separated)
     return separated.lower()
 
 
