@@ -290,3 +290,22 @@ def test_models_strip_bom_from_required_text_fields() -> None:
     assert project.origin == "https://app.test/"
     assert project.goal == "Find issues"
     assert UpdateProjectTitleRequest(title="\ufeffNew title").title == "New title"
+
+
+def test_models_strip_bom_and_wrappers_from_worker_text_and_fact_ids() -> None:
+    from cairn.server.models import (
+        CompleteRequest,
+        ConcludeRequest,
+        HeartbeatRequest,
+        ReasonClaimRequest,
+    )
+
+    assert HeartbeatRequest(worker="\ufeffw1").worker == "w1"
+    assert ReasonClaimRequest(worker="\ufeffw1", trigger="\ufeffmanual").trigger == "manual"
+    conclude = ConcludeRequest(worker="\ufeffw1", description="\ufeffdone")
+    assert conclude.description == "done"
+    complete = CompleteRequest.model_validate(
+        {"from": ["`f001`.", " f001 "], "description": "\ufeffdone", "worker": "\ufeffw1"}
+    )
+    assert complete.from_ == ["f001"]
+    assert complete.description == "done"

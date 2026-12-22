@@ -15,6 +15,20 @@ def _clean_required_text(value: str) -> str:
     return text
 
 
+def _clean_fact_id_list(values: list[str]) -> list[str]:
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for item in values:
+        text = clean_edge_wrapped_token(item).strip()
+        if not text:
+            raise ValueError("fact ids must not be empty")
+        if text in seen:
+            continue
+        seen.add(text)
+        cleaned.append(text)
+    return cleaned
+
+
 class Settings(BaseModel):
     intent_timeout: int = Field(ge=5)
     reason_timeout: int = Field(ge=5)
@@ -143,17 +157,7 @@ class CreateIntentRequest(BaseModel):
     @field_validator("from_")
     @classmethod
     def validate_fact_ids(cls, value: list[str]) -> list[str]:
-        cleaned: list[str] = []
-        seen: set[str] = set()
-        for item in value:
-            text = item.strip()
-            if not text:
-                raise ValueError("fact ids must not be empty")
-            if text in seen:
-                continue
-            seen.add(text)
-            cleaned.append(text)
-        return cleaned
+        return _clean_fact_id_list(value)
 
 
 class HeartbeatRequest(BaseModel):
@@ -162,10 +166,7 @@ class HeartbeatRequest(BaseModel):
     @field_validator("worker")
     @classmethod
     def validate_non_empty_text(cls, value: str) -> str:
-        text = value.strip()
-        if not text:
-            raise ValueError("must not be empty")
-        return text
+        return _clean_required_text(value)
 
 
 class ReasonClaimRequest(BaseModel):
@@ -175,10 +176,7 @@ class ReasonClaimRequest(BaseModel):
     @field_validator("worker", "trigger")
     @classmethod
     def validate_non_empty_text(cls, value: str) -> str:
-        text = value.strip()
-        if not text:
-            raise ValueError("must not be empty")
-        return text
+        return _clean_required_text(value)
 
 
 class ConcludeRequest(BaseModel):
@@ -188,10 +186,7 @@ class ConcludeRequest(BaseModel):
     @field_validator("worker", "description")
     @classmethod
     def validate_non_empty_text(cls, value: str) -> str:
-        text = value.strip()
-        if not text:
-            raise ValueError("must not be empty")
-        return text
+        return _clean_required_text(value)
 
 
 class CompleteRequest(BaseModel):
@@ -204,25 +199,12 @@ class CompleteRequest(BaseModel):
     @field_validator("description", "worker")
     @classmethod
     def validate_non_empty_text(cls, value: str) -> str:
-        text = value.strip()
-        if not text:
-            raise ValueError("must not be empty")
-        return text
+        return _clean_required_text(value)
 
     @field_validator("from_")
     @classmethod
     def validate_fact_ids(cls, value: list[str]) -> list[str]:
-        cleaned: list[str] = []
-        seen: set[str] = set()
-        for item in value:
-            text = item.strip()
-            if not text:
-                raise ValueError("fact ids must not be empty")
-            if text in seen:
-                continue
-            seen.add(text)
-            cleaned.append(text)
-        return cleaned
+        return _clean_fact_id_list(value)
 
 
 class ConcludeResponse(BaseModel):
@@ -257,10 +239,7 @@ class ReopenRequest(BaseModel):
     @field_validator("description", "creator")
     @classmethod
     def validate_non_empty_text(cls, value: str) -> str:
-        text = value.strip()
-        if not text:
-            raise ValueError("must not be empty")
-        return text
+        return _clean_required_text(value)
 
 
 class ReopenResponse(BaseModel):
