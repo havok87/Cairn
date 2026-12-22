@@ -1922,3 +1922,25 @@ def test_upsert_replaces_nested_response_content_type_aliases(
         attributes={"response": {"content-type": "image/png"}},
     )["entity"]
     assert updated["attributes"]["response"] == {"content-type": "image/png"}
+
+
+def test_upsert_endpoint_rejects_whitespace_and_drops_null_headers(
+    client: TestClient, project_id: str
+) -> None:
+    invalid = client.post(
+        f"/projects/{project_id}/state/entities",
+        json={
+            "entity_type": "endpoint",
+            "name": "https://app.test/bad path",
+            "attributes": {},
+        },
+    )
+    assert invalid.status_code == 422
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/headers",
+        attributes={"headers": {"X-Ok": "1", "X-Null": None}},
+    )["entity"]
+    assert endpoint["attributes"]["headers"] == {"X-Ok": "1"}
