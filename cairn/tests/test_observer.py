@@ -1312,6 +1312,54 @@ def test_non_exploit_vulnerability_marks_new_endpoint_as_finding(live_server) ->
     assert endpoint.attributes["discovery_source"] == "finding"
 
 
+def test_endpoint_update_from_static_to_dynamic_seeds_complete_surface(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    static_raw = _wrapped(
+        description="static asset",
+        entities=[
+            {
+                "type": "endpoint",
+                "name": "https://app.test/asset",
+                "attributes": {"content_type": "image/png"},
+            }
+        ],
+    )
+    process_worker_output(client, pid, "w1", static_raw)
+    cred_raw = _wrapped(
+        description="credential",
+        entities=[{"type": "credential", "name": "alice@app.test"}],
+    )
+    process_worker_output(client, pid, "w1", cred_raw)
+    dynamic_raw = _wrapped(
+        description="asset is dynamic",
+        entities=[
+            {
+                "type": "endpoint",
+                "name": "https://app.test/asset",
+                "attributes": {
+                    "content_type": "text/html",
+                    "methods": ["POST"],
+                    "params": ["id"],
+                },
+            }
+        ],
+    )
+    process_worker_output(client, pid, "w1", dynamic_raw)
+
+    state = client.get_system_state(pid)
+    ep = next(e for e in state.entities if e.entity_type == "endpoint")
+    cred = next(e for e in state.entities if e.entity_type == "credential")
+    cells = {
+        (c.target_entity_id, c.technique, c.identity_id, c.http_method, c.parameter)
+        for c in state.coverage
+    }
+    assert (ep.id, "auth/default_credentials", "anonymous", "", "") in cells
+    assert (ep.id, "web/sqli", "anonymous", "POST", "id") in cells
+    assert (ep.id, "web/content_discovery", "anonymous", "", "") in cells
+    assert (ep.id, "web/sqli", cred.id, "POST", "id") in cells
+    assert (ep.id, "web/content_discovery", cred.id, "", "") in cells
+
+
 def test_endpoint_methods_and_params_expand_surface_cells(live_server) -> None:
     client, pid = live_server.client, live_server.project_id
     raw = _wrapped(

@@ -164,14 +164,25 @@ def _apply(
             params = entity.attributes.get("params") if isinstance(entity.attributes.get("params"), list) else None
             if (methods or params) and not is_static_asset(entity.name, entity.attributes):
                 latest = client.get_system_state(project_id)
-                seed = endpoint_surface_seed(
+                surface = endpoint_surface_seed(
                     entity.id, methods=methods, params=params, identity_id="anonymous", confidence=entity.confidence
                 )
+                covered_techs = {str(c["technique"]) for c in surface}
+                seed = [
+                    c
+                    for c in coverage_seed(entity.id, entity_type, entity.confidence)
+                    if str(c["technique"]) not in covered_techs
+                ]
+                seed.extend(surface)
                 for other in latest.entities:
                     if other.entity_type == "credential":
                         seed.extend(
-                            endpoint_surface_seed(
-                                entity.id, methods=methods, params=params, identity_id=other.id, confidence=entity.confidence
+                            authenticated_coverage_seed(
+                                entity.id,
+                                other.id,
+                                entity.confidence,
+                                methods=methods,
+                                params=params,
                             )
                         )
                 if seed:
