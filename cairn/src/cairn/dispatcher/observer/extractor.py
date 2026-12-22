@@ -2395,7 +2395,7 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                 body_methods.update(_method_tokens(method_header_match.group(2)))
             formdata_fields: dict[str, set[str]] = {}
             for formdata_decl in re.finditer(
-                r"\b(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*new\s+FormData\s*\(",
+                r"\b(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*new\s+(?:FormData|URLSearchParams)\s*\(",
                 body_text,
             ):
                 form_var = formdata_decl.group(1)
