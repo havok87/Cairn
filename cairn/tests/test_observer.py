@@ -3085,3 +3085,23 @@ def test_extractor_accepts_identity_entity_id_and_reason_details_aliases() -> No
     result = obs.techniques[0]
     assert result.identity_id == "cred004"
     assert result.details == "403 for anonymous, 200 with credential"
+
+
+def test_extractor_accepts_positive_negative_and_vuln_found_result_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {"technique": "web/sqli", "result": "positive"},
+                    {"technique": "web/xss", "result": "not_vuln"},
+                    {"technique": "web/ssrf", "result": "confirmed vulnerability"},
+                ],
+            }
+        )
+    )
+    assert [result.result for result in obs.techniques] == [
+        "vulnerable",
+        "not_vulnerable",
+        "vulnerable",
+    ]
