@@ -47,7 +47,7 @@ def _has_valid_clearable_value(attr_key: str, attr_value: object) -> bool:
 def _merge_header_maps(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
     merged = dict(existing)
     for header_name, header_value in incoming.items():
-        clean_name = str(header_name).strip()
+        clean_name = strip_markdown_wrappers(str(header_name))
         if not clean_name:
             continue
         clean_value = header_value.strip() if isinstance(header_value, str) else header_value
@@ -216,7 +216,7 @@ def _detect_entities(
                 ):
                     existing.attributes[attr_key] = sorted(
                         {
-                            item.strip()
+                            strip_markdown_wrappers(item)
                             for item in [*existing.attributes[attr_key], *attr_value]
                             if isinstance(item, str) and item.strip()
                         }

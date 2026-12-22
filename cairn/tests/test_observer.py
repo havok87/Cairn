@@ -3,7 +3,11 @@ from __future__ import annotations
 import json
 
 from cairn.dispatcher.controller.techniques import applicable_techniques
-from cairn.dispatcher.observer.extractor import extract_observation
+from cairn.dispatcher.observer.extractor import (
+    EntityObservation,
+    ExtractedObservation,
+    extract_observation,
+)
 from cairn.dispatcher.observer.innovator import detect_innovations
 from cairn.dispatcher.observer.processor import process_worker_output
 from cairn.dispatcher.output_parser import extract_json_object
@@ -2218,3 +2222,26 @@ def test_extractor_accepts_single_mapping_follow_up() -> None:
         )
     )
     assert obs.follow_ups == ["Verify upload handling"]
+
+
+def test_innovator_merges_wrapped_duplicate_scope_and_header_values() -> None:
+    extracted = ExtractedObservation(
+        description="d",
+        structured=True,
+        entities=[
+            EntityObservation(
+                "endpoint",
+                "https://app.test/wrapped-merge",
+                {"methods": ["GET"], "headers": {"X-Test": "1"}},
+            ),
+            EntityObservation(
+                "endpoint",
+                "https://app.test/wrapped-merge",
+                {"methods": ["**post**"], "headers": {"**X-Test**": "2"}},
+            ),
+        ],
+    )
+    [innovation] = detect_innovations(extracted, _state()).innovations
+    attributes = innovation.details["attributes"]
+    assert attributes["methods"] == ["GET", "post"]
+    assert attributes["headers"] == {"X-Test": "2"}
