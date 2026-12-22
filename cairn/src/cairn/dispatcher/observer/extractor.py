@@ -118,6 +118,7 @@ def camel_to_snake(value: str) -> str:
 
 def normalize_entity_type(value: str) -> str:
     cleaned = camel_to_snake(strip_markdown_wrappers(value))
+    cleaned = re.sub(r"[\s-]+", "_", cleaned).strip("_")
     return ENTITY_TYPE_ALIASES.get(cleaned, cleaned)
 
 

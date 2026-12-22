@@ -8,6 +8,7 @@ from cairn.dispatcher.observer.extractor import (
     ExtractedObservation,
     extract_observation,
     extract_url_params,
+    normalize_entity_type,
     normalize_technique_id,
 )
 from cairn.dispatcher.observer.innovator import detect_innovations
@@ -2757,3 +2758,10 @@ def test_delimited_wrapped_method_and_param_strings_split_cleanly() -> None:
     attributes = obs.entities[0].attributes
     assert attributes["methods"] == ["GET", "PATCH"]
     assert attributes["params"] == ["id", "q"]
+
+
+def test_normalize_entity_type_accepts_spaced_and_hyphenated_aliases() -> None:
+    assert normalize_entity_type("`IP Address`") == "host"
+    assert normalize_entity_type("web-endpoint") == "endpoint"
+    assert normalize_entity_type(" Domain Name ") == "domain"
+    assert normalize_entity_type("**HTTP Endpoint**") == "endpoint"
