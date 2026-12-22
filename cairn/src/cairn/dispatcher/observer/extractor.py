@@ -391,7 +391,7 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
         parent_url = (
             entity.name
             if entity.entity_type == "endpoint"
-            and entity.name.lower().startswith(("http://", "https://"))
+            and entity.name.lower().startswith(("http://", "https://", "/"))
             else ""
         )
         for raw_url in candidates:
@@ -408,7 +408,7 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
                 if not parent_url:
                     continue
                 resolved = urljoin(parent_url, cleaned_url)
-                if not resolved.lower().startswith(("http://", "https://")):
+                if not resolved.lower().startswith(("http://", "https://", "/")):
                     continue
                 cleaned_url = resolved
             name = _canonical_entity_name("endpoint", cleaned_url)
