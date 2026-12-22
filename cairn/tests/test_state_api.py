@@ -1944,3 +1944,21 @@ def test_upsert_endpoint_rejects_whitespace_and_drops_null_headers(
         attributes={"headers": {"X-Ok": "1", "X-Null": None}},
     )["entity"]
     assert endpoint["attributes"]["headers"] == {"X-Ok": "1"}
+
+
+def test_upsert_strips_markdown_wrappers_and_rejects_empty_wrapped_names(
+    client: TestClient, project_id: str
+) -> None:
+    host = _entity(
+        client, project_id, entity_type="host", name="`app.test`"
+    )["entity"]
+    assert host["name"] == "app.test"
+    credential = _entity(
+        client, project_id, entity_type="credential", name="**alice:secret**"
+    )["entity"]
+    assert credential["name"] == "alice:secret"
+    blank = client.post(
+        f"/projects/{project_id}/state/entities",
+        json={"entity_type": "module", "name": "**", "attributes": {}},
+    )
+    assert blank.status_code == 422
