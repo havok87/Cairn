@@ -5392,3 +5392,36 @@ def test_extractor_resolves_html_relative_links_against_base_href() -> None:
     by_key = {entity.key: entity for entity in obs.entities}
     assert ("endpoint", "https://app.test/app/next") in by_key
     assert ("endpoint", "https://app.test/app/login") in by_key
+
+
+def test_extractor_creates_credentials_from_structured_auth_metadata() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/structured-auth",
+                        "attributes": {
+                            "request": {
+                                "auth": {
+                                    "username": "**bob**.",
+                                    "password": "`s3cret`.",
+                                }
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert ("credential", "bob:s3cret") in by_key
+    assert any(
+        relation.source == ("credential", "bob:s3cret")
+        and relation.target == ("endpoint", "https://app.test/structured-auth")
+        and relation.relation_type == "found_on"
+        for relation in obs.relations
+    )

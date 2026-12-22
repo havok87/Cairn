@@ -602,6 +602,91 @@ def _add_url_credentials(observation: ExtractedObservation) -> None:
     observation.relations.extend(extra_relations)
 
 
+def _add_structured_credentials(observation: ExtractedObservation) -> None:
+    """Extract credential entities from nested auth/credential metadata mappings."""
+    known_entities = {entity.key for entity in observation.entities}
+    seen_relations = {
+        (relation.source, relation.target, relation.relation_type)
+        for relation in observation.relations
+    }
+    extra_relations: list[RelationObservation] = []
+    auth_keys = {
+        "auth",
+        "authentication",
+        "basicauth",
+        "basicauthentication",
+        "credentials",
+        "credential",
+        "authcredentials",
+        "requestauth",
+        "appauth",
+    }
+
+    def find_auth_mappings(mapping: object, depth: int) -> list[dict[str, object]]:
+        found: list[dict[str, object]] = []
+        if not isinstance(mapping, dict) or depth > 2:
+            return found
+        for raw_name, raw_value in mapping.items():
+            normalized_key = "".join(
+                char
+                for char in camel_to_snake(clean_edge_wrapped_token(str(raw_name)))
+                if char.isalnum()
+            )
+            if normalized_key in auth_keys:
+                candidate = coerce_json_mapping(raw_value)
+                if isinstance(candidate, dict):
+                    found.append(candidate)
+                elif isinstance(raw_value, list):
+                    for item in raw_value:
+                        candidate = coerce_json_mapping(item)
+                        if isinstance(candidate, dict):
+                            found.append(candidate)
+            elif normalized_key in ("request", "response", "data") and isinstance(
+                raw_value, dict
+            ):
+                found.extend(find_auth_mappings(raw_value, depth + 1))
+        return found
+
+    for entity in list(observation.entities):
+        if entity.entity_type not in ("endpoint", "service"):
+            continue
+        for auth_mapping in find_auth_mappings(entity.attributes, 0):
+            username = next(
+                (
+                    auth_mapping.get(key)
+                    for key in ("username", "user", "login", "user_name", "userName")
+                    if isinstance(auth_mapping.get(key), str)
+                    and auth_mapping.get(key, "").strip()
+                ),
+                "",
+            )
+            password = next(
+                (
+                    auth_mapping.get(key)
+                    for key in ("password", "pass", "passwd", "pwd", "secret")
+                    if isinstance(auth_mapping.get(key), str)
+                    and auth_mapping.get(key, "").strip()
+                ),
+                "",
+            )
+            if not isinstance(username, str) or not isinstance(password, str):
+                continue
+            username = clean_edge_wrapped_token(username).strip()
+            password = normalize_secret_value(password)
+            if not username or not password:
+                continue
+            _append_observation_credential(
+                observation,
+                known_entities,
+                seen_relations,
+                username,
+                password,
+                entity,
+                extra_relations,
+            )
+    observation.relations.extend(extra_relations)
+
+
 def _merge_surface_attribute_values(
     canonical_key: str, existing: Any, incoming: Any
 ) -> Any:
@@ -1780,6 +1865,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     _add_header_discovered_endpoints(observation)
     _add_html_discovered_endpoints(observation)
     _add_header_credentials(observation)
+    _add_structured_credentials(observation)
     _add_url_credentials(observation)
     for relation_key in ("relations", "relationships", "edges"):
         for item in _list(
