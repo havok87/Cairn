@@ -754,6 +754,22 @@ def test_extractor_accepts_follow_ups_alias_with_deduplication() -> None:
     assert obs.follow_ups == ["Check /admin", "Enumerate /api/users"]
 
 
+def test_extractor_trims_target_ids_on_technique_results() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            techniques_applied=[
+                {
+                    "technique": "web/sqli",
+                    "result": "not_vulnerable",
+                    "target": " e001 ",
+                }
+            ],
+        )
+    )
+    assert obs.techniques[0].target_id == "e001"
+
+
 def test_extractor_normalizes_entity_and_relation_types() -> None:
     obs = extract_observation(
         _wrapped(

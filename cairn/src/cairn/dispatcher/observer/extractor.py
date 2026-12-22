@@ -785,6 +785,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         observation.warnings.append(f"skipped malformed technique {item!r:.120}")
         return
     target = item.get("target")
+    target_id = target.strip() if isinstance(target, str) and target.strip() else None
     details = item.get("details", "")
     raw_identity = item.get("identity_id") or item.get("identity")
     identity_id = raw_identity.strip() if isinstance(raw_identity, str) and raw_identity.strip() else None
@@ -797,7 +798,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
             technique=technique.strip().lower(),
             result=result,
             details=details if isinstance(details, str) else str(details),
-            target_id=target if isinstance(target, str) and target else None,
+            target_id=target_id,
             target_key=_entity_key(target),
             identity_id=identity_id,
             http_method=http_method,
