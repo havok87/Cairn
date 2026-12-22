@@ -5,9 +5,11 @@ import json
 import re
 from typing import Any
 
+import yaml
+
 
 FENCED_BLOCK_RE = re.compile(
-    r"(?P<fence>`{3,}|~{3,})[ \t]*(?:(?:jsonc?|json5|javascript|js))?[ \t]*\r?\n?(.*?)(?P=fence)",
+    r"(?P<fence>`{3,}|~{3,})[ \t]*(?:(?:jsonc?|json5|javascript|js|yaml|yml))?[ \t]*\r?\n?(.*?)(?P=fence)",
     re.IGNORECASE | re.DOTALL,
 )
 
@@ -261,6 +263,17 @@ def _scan_python_literal_object(segment: str) -> dict[str, Any] | None:
     return parsed if isinstance(parsed, dict) else None
 
 
+def _scan_yaml_object(segment: str) -> dict[str, Any] | None:
+    text = segment.strip()
+    if not text or len(text) > 1_000_000:
+        return None
+    try:
+        parsed = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
 def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
     text = text.lstrip("\ufeff")
     decoder = json.JSONDecoder()
@@ -333,6 +346,16 @@ def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
                     weak_candidate = weak
                 if fallback is not None and fallback_candidate is None:
                     fallback_candidate = fallback
+            if not variant.lstrip().startswith(("{", "[")):
+                yaml_object = _scan_yaml_object(variant)
+                if yaml_object is not None:
+                    strong, weak, fallback = _classify_parsed_object(yaml_object)
+                    if strong is not None:
+                        return strong
+                    if weak is not None and weak_candidate is None:
+                        weak_candidate = weak
+                    if fallback is not None and fallback_candidate is None:
+                        fallback_candidate = fallback
 
     if weak_candidate is not None:
         return weak_candidate

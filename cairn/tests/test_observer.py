@@ -2636,6 +2636,20 @@ def test_output_parser_accepts_jsonc_and_javascript_fence_labels() -> None:
         assert payload["description"] == label
 
 
+def test_output_parser_accepts_yaml_fenced_dicts() -> None:
+    payload = extract_json_object(
+        "```yaml\ndescription: yaml result\ntechniques: []\n"
+        "entities:\n  - type: endpoint\n    name: https://app.test/yaml\n```"
+    )
+    assert payload["description"] == "yaml result"
+    obs = extract_observation(
+        "```yml\ndescription: yaml result\ntechniques: []\n"
+        "entities:\n  - type: endpoint\n    name: https://app.test/yaml\n```"
+    )
+    assert obs.description == "yaml result"
+    assert ("endpoint", "https://app.test/yaml") in {e.key for e in obs.entities}
+
+
 def test_output_parser_strips_utf8_bom() -> None:
     payload = extract_json_object(
         '\ufeff```json\n{"description":"bom","techniques":[]}\n```'
