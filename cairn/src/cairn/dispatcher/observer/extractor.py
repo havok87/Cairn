@@ -302,18 +302,20 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
         for link_value in _header_field_values(entity.attributes, {"link"}):
             candidates.extend(value.strip() for value in re.findall(r"<([^>]+)>", link_value))
         for raw_url in candidates:
-            if not raw_url or not (
-                raw_url.lower().startswith(("http://", "https://")) or raw_url.startswith("/")
+            cleaned_url = strip_url_wrappers(raw_url)
+            if not cleaned_url or not (
+                cleaned_url.lower().startswith(("http://", "https://"))
+                or cleaned_url.startswith("/")
             ):
                 continue
-            name = _canonical_entity_name("endpoint", raw_url)
+            name = _canonical_entity_name("endpoint", cleaned_url)
             if name is None:
                 continue
             key = ("endpoint", endpoint_canonical_key(name))
             if key in existing:
                 continue
             existing.add(key)
-            params = extract_url_params(raw_url)
+            params = extract_url_params(cleaned_url)
             attrs = {"params": params} if params else {}
             extra.append(EntityObservation("endpoint", name, attrs, entity.confidence))
     observation.entities.extend(extra)
