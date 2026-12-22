@@ -3517,3 +3517,64 @@ def test_upsert_entity_accepts_common_field_aliases(client: TestClient, project_
     assert entity["attributes"]["params"] == ["id"]
     assert entity["confidence"] == pytest.approx(1.0)
     assert entity["source_fact_id"] == "f001"
+
+
+def test_state_scope_and_relation_requests_accept_common_field_aliases(
+    client: TestClient, project_id: str
+) -> None:
+    source = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/alias-source",
+    )["entity"]["id"]
+    target = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/alias-target",
+    )["entity"]["id"]
+    seeded = client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={
+            "cells": [
+                {
+                    "targetEntityId": target,
+                    "techniqueId": "web/sqli",
+                    "httpMethod": "get",
+                    "param": "id",
+                    "score": 0.7,
+                }
+            ]
+        },
+    )
+    assert seeded.status_code == 200, seeded.text
+    cell = seeded.json()[0]
+    assert cell["target_entity_id"] == target
+    assert cell["http_method"] == "GET"
+    assert cell["parameter"] == "id"
+    assert cell["priority"] == pytest.approx(0.7)
+    updated = client.put(
+        f"/projects/{project_id}/state/coverage/{target}/web/sqli",
+        json={
+            "result": "safe",
+            "httpMethod": "GET",
+            "param": "id",
+            "details": "checked",
+        },
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["status"] == "not_vulnerable"
+    assert updated.json()["http_method"] == "GET"
+    assert updated.json()["parameter"] == "id"
+    relation = client.post(
+        f"/projects/{project_id}/state/relations",
+        json={"from": source, "to": target, "kind": "links_to"},
+    )
+    assert relation.status_code == 201, relation.text
+    observation = client.post(
+        f"/projects/{project_id}/state/observations",
+        json={"workerName": "w1", "rawText": "observed"},
+    )
+    assert observation.status_code == 201, observation.text
+    assert observation.json()["worker_name"] == "w1"

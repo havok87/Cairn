@@ -316,12 +316,37 @@ class UpsertEntityResponse(BaseModel):
 
 
 class SeedCoverageItem(BaseModel):
-    target_entity_id: str = Field(min_length=1)
-    technique: str = Field(min_length=1)
-    identity_id: str = Field(default="anonymous", min_length=1)
-    http_method: str = ""
-    parameter: str = ""
-    priority: float = Field(default=0.5, ge=0.0, le=1.0)
+    target_entity_id: str = Field(
+        min_length=1,
+        validation_alias=AliasChoices(
+            "target_entity_id", "targetEntityId", "target_id", "targetId"
+        ),
+    )
+    technique: str = Field(
+        min_length=1,
+        validation_alias=AliasChoices("technique", "technique_id", "techniqueId"),
+    )
+    identity_id: str = Field(
+        default="anonymous",
+        min_length=1,
+        validation_alias=AliasChoices("identity_id", "identityId", "identity"),
+    )
+    http_method: str = Field(
+        default="",
+        validation_alias=AliasChoices("http_method", "httpMethod", "method"),
+    )
+    parameter: str = Field(
+        default="",
+        validation_alias=AliasChoices(
+            "parameter", "param", "parameter_name", "parameterName"
+        ),
+    )
+    priority: float = Field(
+        default=0.5,
+        ge=0.0,
+        le=1.0,
+        validation_alias=AliasChoices("priority", "score"),
+    )
 
     @field_validator("target_entity_id", mode="before")
     @classmethod
@@ -381,9 +406,20 @@ class SeedCoverageRequest(BaseModel):
 
 
 class CreateRelationRequest(BaseModel):
-    from_entity_id: str = Field(min_length=1)
-    to_entity_id: str = Field(min_length=1)
-    relation_type: str = Field(min_length=1)
+    from_entity_id: str = Field(
+        min_length=1,
+        validation_alias=AliasChoices(
+            "from_entity_id", "fromEntityId", "from", "source"
+        ),
+    )
+    to_entity_id: str = Field(
+        min_length=1,
+        validation_alias=AliasChoices("to_entity_id", "toEntityId", "to", "target"),
+    )
+    relation_type: str = Field(
+        min_length=1,
+        validation_alias=AliasChoices("relation_type", "relationType", "type", "kind"),
+    )
 
     @field_validator("from_entity_id", "to_entity_id", mode="before")
     @classmethod
@@ -402,14 +438,41 @@ class CreateRelationRequest(BaseModel):
 
 
 class UpdateCoverageRequest(BaseModel):
-    status: CoverageStatus
-    identity_id: str = Field(default="anonymous", min_length=1)
-    http_method: str = ""
-    parameter: str = ""
-    priority: float | None = Field(default=None, ge=0.0, le=1.0)
-    worker_name: str | None = None
-    result_summary: str | None = None
-    source_fact_id: str | None = None
+    status: CoverageStatus = Field(
+        validation_alias=AliasChoices("status", "result", "outcome", "verdict")
+    )
+    identity_id: str = Field(
+        default="anonymous",
+        min_length=1,
+        validation_alias=AliasChoices("identity_id", "identityId", "identity"),
+    )
+    http_method: str = Field(
+        default="",
+        validation_alias=AliasChoices("http_method", "httpMethod", "method"),
+    )
+    parameter: str = Field(
+        default="",
+        validation_alias=AliasChoices(
+            "parameter", "param", "parameter_name", "parameterName"
+        ),
+    )
+    priority: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        validation_alias=AliasChoices("priority", "score"),
+    )
+    worker_name: str | None = Field(
+        default=None, validation_alias=AliasChoices("worker_name", "workerName")
+    )
+    result_summary: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("result_summary", "resultSummary", "details"),
+    )
+    source_fact_id: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("source_fact_id", "sourceFactId"),
+    )
 
     @field_validator("status", mode="before")
     @classmethod
@@ -454,9 +517,15 @@ class UpdateCoverageRequest(BaseModel):
 
 
 class CreateObservationRequest(BaseModel):
-    worker_name: str
-    intent_id: str | None = None
-    raw_text: str
+    worker_name: str = Field(
+        validation_alias=AliasChoices("worker_name", "workerName", "worker")
+    )
+    intent_id: str | None = Field(
+        default=None, validation_alias=AliasChoices("intent_id", "intentId")
+    )
+    raw_text: str = Field(
+        validation_alias=AliasChoices("raw_text", "rawText", "text")
+    )
 
     @field_validator("worker_name", mode="before")
     @classmethod
