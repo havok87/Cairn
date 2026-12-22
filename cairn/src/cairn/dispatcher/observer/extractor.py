@@ -414,7 +414,7 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
         try:
             return str(ipaddress.ip_network(clean, strict=False))
         except ValueError:
-            return clean
+            return None
     if entity_type == "service":
         value = re.sub(r"\s*/\s*", "/", re.sub(r"\s*:\s*", ":", clean.lower()))
         hostport, slash, proto = value.partition("/")

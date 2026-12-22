@@ -77,6 +77,15 @@ def test_create_relation_service_normalizes_and_validates_type(
             create_relation(conn, project_id, a, b, "   ")
 
 
+def test_upsert_entity_rejects_invalid_network_names(client: TestClient, project_id: str) -> None:
+    for bad_name in ("not-a-network", "10.0.0.0/33", "2001:db8::/200"):
+        response = client.post(
+            f"/projects/{project_id}/state/entities",
+            json={"entity_type": "network", "name": bad_name, "attributes": {}},
+        )
+        assert response.status_code == 422, (bad_name, response.status_code, response.text)
+
+
 def test_upsert_entity_rejects_blank_trimmed_name(client: TestClient, project_id: str) -> None:
     response = client.post(
         f"/projects/{project_id}/state/entities",

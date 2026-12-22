@@ -758,6 +758,21 @@ def test_extractor_skips_invalid_absolute_endpoint_urls() -> None:
     ]
 
 
+def test_extractor_skips_invalid_network_entities() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {"type": "network", "name": "not-a-network"},
+                {"type": "network", "name": "10.0.0.7/24"},
+            ],
+        )
+    )
+    assert [(e.entity_type, e.name) for e in obs.entities] == [
+        ("network", "10.0.0.0/24")
+    ]
+
+
 def test_low_confidence_entity_is_suppressed() -> None:
     obs = extract_observation(
         json.dumps({"description": "d", "entities": [{"type": "host", "name": "h", "confidence": 0.1}]})

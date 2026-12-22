@@ -295,8 +295,8 @@ def upsert_entity(
     elif body.entity_type == "network":
         try:
             entity_name = str(ipaddress.ip_network(entity_name, strict=False))
-        except ValueError:
-            pass
+        except ValueError as exc:
+            raise HTTPException(422, "network name must be a valid CIDR range") from exc
     elif body.entity_type == "host":
         entity_name = entity_name.lower().rstrip(".") or entity_name.lower()
         if entity_name.startswith("[") and entity_name.endswith("]") and ":" in entity_name:
