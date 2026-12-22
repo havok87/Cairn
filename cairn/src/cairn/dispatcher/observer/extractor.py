@@ -1010,7 +1010,8 @@ def extract_html_links(
         r"<\s*(input|select|textarea)\b([^>]*)>", re.IGNORECASE
     )
     link_tag_pattern = re.compile(
-        r"<\s*(a|link|script|iframe|meta)\b([^>]*)>", re.IGNORECASE
+        r"<\s*(a|area|link|script|iframe|meta|embed|source|object)\b([^>]*)>",
+        re.IGNORECASE,
     )
     for raw_markup in _html_markup_values(attributes):
         markup = _strip_html_comments(raw_markup)
@@ -1061,9 +1062,14 @@ def extract_html_links(
                 )
                 target = refresh_match.group(1).strip("'\"").strip() if refresh_match else ""
             else:
-                key = "src" if tag_name in ("script", "iframe") else "href"
+                if tag_name == "object":
+                    key = "data"
+                elif tag_name in ("script", "iframe", "embed", "source"):
+                    key = "src"
+                else:
+                    key = "href"
                 target = tag_attrs.get(key, "").strip()
-                if tag_name == "a" and tag_attrs.get("data-method"):
+                if tag_name in ("a", "area") and tag_attrs.get("data-method"):
                     link_methods = sorted(_method_tokens(tag_attrs["data-method"]))
             link_key = (target, tuple(link_methods))
             if target and link_key not in seen_links:

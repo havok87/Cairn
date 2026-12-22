@@ -5176,6 +5176,7 @@ def test_extractor_discovers_endpoints_and_form_details_from_html_bodies() -> No
                                     "<meta http-equiv='refresh' content='0; url=/refreshed'>"
                                     "<!-- <form method='post' action='/ignored'><input name='hidden'></form> -->"
                                     "<urlset><url><loc>https://app.test/sitemap-entry</loc></url></urlset>"
+                                    "<embed src='/widget'><object data='/document.pdf'></object>"
                                 )
                             }
                         },
