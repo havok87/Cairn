@@ -1118,6 +1118,14 @@ def extract_html_links(
                     "url",
                     "canonical",
                     "identifier-uri",
+                    "og:image",
+                    "og:image:url",
+                    "og:image:secure_url",
+                    "twitter:image",
+                    "twitter:image:src",
+                    "image",
+                    "thumbnail",
+                    "msapplication-config",
                 ):
                     target = content
                 else:

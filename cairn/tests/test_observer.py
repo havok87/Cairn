@@ -5575,6 +5575,8 @@ def test_extractor_discovers_endpoints_from_meta_location_and_canonical_urls() -
                                     "<meta http-equiv='location' content='/moved'>"
                                     "<meta http-equiv='Redirect' content='url=/redirected'>"
                                     "<meta property='og:url' content='https://app.test/og-page'>"
+                                    "<meta property='og:image' content='/img/og.png'>"
+                                    "<meta name='msapplication-config' content='/browserconfig.xml'>"
                                 )
                             }
                         },
@@ -5588,6 +5590,8 @@ def test_extractor_discovers_endpoints_from_meta_location_and_canonical_urls() -
     assert ("endpoint", "https://app.test/moved") in keys
     assert ("endpoint", "https://app.test/redirected") in keys
     assert ("endpoint", "https://app.test/og-page") in keys
+    assert ("endpoint", "https://app.test/img/og.png") in keys
+    assert ("endpoint", "https://app.test/browserconfig.xml") in keys
 
 
 def test_extractor_extracts_form_methods_and_parameters_from_html_bodies() -> None:
