@@ -5,7 +5,7 @@ import math
 import re
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
 from cairn.dispatcher.output_parser import load_json_tolerant
 from cairn.dispatcher.observer.extractor import (
@@ -256,7 +256,12 @@ class UpsertEntityRequest(BaseModel):
     entity_type: EntityType
     name: str = Field(min_length=1)
     attributes: dict[str, Any] = Field(default_factory=dict)
-    confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+    confidence: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=1.0,
+        validation_alias=AliasChoices("confidence", "certainty", "score"),
+    )
     source_fact_id: str | None = None
 
     @field_validator("name", mode="before")

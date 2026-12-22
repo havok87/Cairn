@@ -3475,3 +3475,24 @@ def test_inventory_accepts_string_endpoint_and_credential_items(
     names = {(e["entity_type"], e["name"]) for e in state["entities"]}
     assert ("endpoint", "https://app.test/string-endpoint") in names
     assert ("credential", "string:credential") in names
+
+
+def test_upsert_entity_accepts_certainty_and_score_confidence_aliases(
+    client: TestClient, project_id: str
+) -> None:
+    certainty = _entity(
+        client,
+        project_id,
+        entity_type="host",
+        name="10.0.0.81",
+        certainty="**85%**.",
+    )["entity"]
+    score = _entity(
+        client,
+        project_id,
+        entity_type="host",
+        name="10.0.0.82",
+        score=0.6,
+    )["entity"]
+    assert certainty["confidence"] == pytest.approx(0.85)
+    assert score["confidence"] == pytest.approx(0.6)
