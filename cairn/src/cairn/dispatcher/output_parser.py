@@ -29,7 +29,7 @@ STRONG_CONTRACT_HINT_KEYS = frozenset(
         "next_steps",
     }
 )
-WEAK_CONTRACT_HINT_KEYS = frozenset({"data", "description"})
+WEAK_CONTRACT_HINT_KEYS = frozenset({"data", "description", "summary", "message"})
 
 
 def extract_json_object(text: str) -> dict[str, Any]:
