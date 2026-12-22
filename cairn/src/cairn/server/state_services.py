@@ -349,9 +349,9 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
     verified = normalized.get("verified")
     if isinstance(verified, str):
         lowered = verified.strip().lower()
-        if lowered in ("true", "yes", "1"):
+        if lowered in ("true", "yes", "1", "verified"):
             normalized["verified"] = True
-        elif lowered in ("false", "no", "0"):
+        elif lowered in ("false", "no", "0", "unverified"):
             normalized["verified"] = False
         else:
             normalized.pop("verified", None)
