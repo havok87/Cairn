@@ -5,7 +5,7 @@ import math
 import re
 from typing import Annotated, Any, Literal
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationInfo, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
 from cairn.dispatcher.output_parser import load_json_tolerant
 from cairn.dispatcher.observer.extractor import (
@@ -19,6 +19,7 @@ from cairn.dispatcher.observer.extractor import (
     normalize_numeric_text,
     normalize_parameter_name,
     normalize_relation_type,
+    normalize_secret_value,
     surface_list_items,
     normalize_technique_id,
     strip_markdown_wrappers,
@@ -686,6 +687,57 @@ class InventoryEndpoint(BaseModel):
 
 
 class InventoryCredential(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def synthesize_credential_fields(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        updated = dict(data)
+        attributes = next(
+            (
+                updated.get(key)
+                for key in ("attributes", "attrs", "metadata", "meta")
+                if key in updated
+            ),
+            {},
+        )
+        parsed_attributes = coerce_json_mapping(attributes)
+        if not isinstance(parsed_attributes, dict):
+            parsed_attributes = {}
+        username = next(
+            (
+                updated.get(key)
+                for key in ("username", "user", "login")
+                if isinstance(updated.get(key), str) and updated.get(key, "").strip()
+            ),
+            "",
+        )
+        password = next(
+            (
+                updated.get(key)
+                for key in ("password", "pass", "passwd", "pwd", "secret")
+                if isinstance(updated.get(key), str) and updated.get(key, "").strip()
+            ),
+            "",
+        )
+        if username:
+            parsed_attributes.setdefault(
+                "username", clean_edge_wrapped_token(username)
+            )
+        if password:
+            parsed_attributes.setdefault("password", normalize_secret_value(password))
+        if parsed_attributes:
+            updated["attributes"] = parsed_attributes
+        if not any(key in updated for key in ("name", "value", "credential")) and username:
+            clean_username = clean_edge_wrapped_token(username)
+            clean_password = normalize_secret_value(password) if password else ""
+            updated["name"] = (
+                f"{clean_username}:{clean_password}"
+                if clean_password
+                else clean_username
+            )
+        return updated
+
     name: str = Field(
         min_length=1,
         validation_alias=AliasChoices("name", "value", "credential"),

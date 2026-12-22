@@ -3700,3 +3700,30 @@ def test_inventory_endpoint_accepts_uri_method_and_param_field_aliases(
     )
     assert endpoint["attributes"]["methods"] == ["GET", "POST"]
     assert endpoint["attributes"]["params"] == ["id", "page"]
+
+
+def test_inventory_credential_synthesizes_name_and_metadata_from_auth_fields(
+    client: TestClient, project_id: str
+) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "credentials": [
+                {
+                    "username": "**dana**.",
+                    "password": "`secret`.",
+                    "role": "user",
+                }
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    credential = next(
+        entity
+        for entity in client.get(f"/projects/{project_id}/state").json()["entities"]
+        if entity["entity_type"] == "credential"
+    )
+    assert credential["name"] == "dana:secret"
+    assert credential["attributes"]["username"] == "dana"
+    assert credential["attributes"]["password"] == "secret"
+    assert credential["attributes"]["role"] == "user"
