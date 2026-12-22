@@ -408,7 +408,14 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
             existing.add(key)
             params = extract_url_params(cleaned_url)
             attrs = {"params": params} if params else {}
-            extra.append(EntityObservation("endpoint", name, attrs, entity.confidence))
+            extra.append(
+                EntityObservation(
+                    "endpoint",
+                    name,
+                    attrs,
+                    max(entity.confidence, TEXT_FALLBACK_CONFIDENCE),
+                )
+            )
     observation.entities.extend(extra)
 
 
