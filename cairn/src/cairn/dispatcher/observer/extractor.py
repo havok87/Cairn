@@ -3139,6 +3139,7 @@ JSON_HYPERLINK_KEYS = frozenset(
         "target",
         "path",
         "@id",
+        "issuer",
     }
 )
 
@@ -3269,7 +3270,10 @@ def _add_json_hyperlink_endpoints(observation: ExtractedObservation) -> None:
                             raw_targets.append((nested_value, nested_methods))
                 elif (
                     isinstance(raw_value, str)
-                    and normalized_key in JSON_HYPERLINK_KEYS
+                    and (
+                        normalized_key in JSON_HYPERLINK_KEYS
+                        or normalized_key.endswith(("_endpoint", "_uri", "_url"))
+                    )
                 ):
                     raw_targets.append((raw_value, sorted_mapping_methods))
                 elif (

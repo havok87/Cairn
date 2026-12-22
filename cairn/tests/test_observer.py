@@ -2051,6 +2051,9 @@ def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
                                         "actions": [
                                             {"url": "/api/action?step=2", "method": "PUT"}
                                         ],
+                                        "authorization_endpoint": "/oauth/authorize",
+                                        "jwks_uri": "https://app.test/.well-known/jwks.json",
+                                        "issuer": "/auth",
                                     }
                                 )
                             }
@@ -2074,6 +2077,9 @@ def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
     action = by_key[("endpoint", "https://app.test/api/action")]
     assert action.attributes["methods"] == ["PUT"]
     assert action.attributes["params"] == ["step"]
+    assert ("endpoint", "https://app.test/oauth/authorize") in by_key
+    assert ("endpoint", "https://app.test/.well-known/jwks.json") in by_key
+    assert ("endpoint", "https://app.test/auth") in by_key
     assert not any("other.test" in name for _, name in by_key)
 
 
