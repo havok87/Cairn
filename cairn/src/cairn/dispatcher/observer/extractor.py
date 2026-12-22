@@ -121,6 +121,23 @@ TECHNIQUE_ALIASES: dict[str, str] = {
     "code_injection": "web/command_injection",
     "broken_access_control": "web/authz_bypass",
     "access_control_bypass": "web/authz_bypass",
+    "idor": "web/authz_bypass",
+    "insecure_direct_object_reference": "web/authz_bypass",
+    "weak_credentials": "auth/default_credentials",
+    "default_credential": "auth/default_credentials",
+    "default_password": "auth/default_credentials",
+    "credential_stuffing": "auth/credential_reuse",
+    "password_reuse": "auth/credential_reuse",
+    "reused_credentials": "auth/credential_reuse",
+    "directory_discovery": "web/content_discovery",
+    "directory_enumeration": "web/content_discovery",
+    "content_enumeration": "web/content_discovery",
+    "path_discovery": "web/content_discovery",
+    "dirbusting": "web/content_discovery",
+    "known_vulnerability": "vuln/known_cve",
+    "cve_check": "vuln/known_cve",
+    "banner_grabbing": "recon/service_version",
+    "version_detection": "recon/service_version",
 }
 
 

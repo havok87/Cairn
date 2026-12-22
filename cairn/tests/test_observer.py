@@ -4709,3 +4709,12 @@ def test_extractor_strips_bom_from_nested_tokens_and_wrappers() -> None:
     assert endpoint.attributes["params"] == ["id"]
     assert obs.techniques[0].technique == "web/sqli"
     assert obs.techniques[0].result == "vulnerable"
+
+
+def test_normalize_technique_id_accepts_common_discovery_and_auth_aliases() -> None:
+    assert normalize_technique_id("idor") == "web/authz_bypass"
+    assert normalize_technique_id("weak credentials") == "auth/default_credentials"
+    assert normalize_technique_id("directory enumeration") == "web/content_discovery"
+    assert normalize_technique_id("credential stuffing") == "auth/credential_reuse"
+    assert normalize_technique_id("CVE check") == "vuln/known_cve"
+    assert normalize_technique_id("banner grabbing") == "recon/service_version"
