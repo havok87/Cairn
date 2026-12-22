@@ -3445,3 +3445,16 @@ def test_state_accepts_descriptor_mappings_for_methods_and_parameters(
     )
     assert target["attributes"]["methods"] == ["DELETE"]
     assert target["attributes"]["params"] == ["slug"]
+
+
+def test_state_drops_http_methods_with_embedded_whitespace(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/bad-methods-state",
+        attributes={"methods": ["GET", "BAD METHOD", "POST"]},
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["GET", "POST"]

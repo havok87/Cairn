@@ -1600,7 +1600,10 @@ def clean_edge_wrapped_token(value: str, extra_chars: str = "") -> str:
 
 def normalize_http_method(value: str) -> str:
     """Normalize an HTTP method token by trimming wrappers and edge punctuation."""
-    return clean_edge_wrapped_token(value, "[]{}").upper()
+    cleaned = clean_edge_wrapped_token(value, "[]{}")
+    if not cleaned or any(char.isspace() or ord(char) < 32 for char in cleaned):
+        return ""
+    return cleaned.upper()
 
 
 def normalize_parameter_name(value: str) -> str:

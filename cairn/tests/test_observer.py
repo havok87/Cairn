@@ -5492,3 +5492,22 @@ def test_extractor_accepts_descriptor_mappings_for_methods_and_parameters() -> N
     attrs = obs.entities[0].attributes
     assert attrs["methods"] == ["POST"]
     assert attrs["params"] == ["filter[name]", "id", "page"]
+
+
+def test_extractor_drops_http_methods_with_embedded_whitespace() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/bad-methods",
+                        "attributes": {"methods": ["GET", "BAD METHOD", "POST"]},
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.entities[0].attributes["methods"] == ["GET", "POST"]
