@@ -1363,6 +1363,24 @@ def test_empty_coverage_summary(client: TestClient, project_id: str) -> None:
     assert summary["total"] == 0
 
 
+def test_seed_coverage_item_accepts_entity_target_and_weight_aliases() -> None:
+    from cairn.server.state_models import SeedCoverageItem
+
+    item = SeedCoverageItem.model_validate(
+        {
+            "entity": "e001",
+            "technique": "web/sqli",
+            "method": "get",
+            "param": "id",
+            "weight": "80%",
+        }
+    )
+    assert item.target_entity_id == "e001"
+    assert item.http_method == "GET"
+    assert item.parameter == "id"
+    assert item.priority == pytest.approx(0.8)
+
+
 def test_update_coverage_request_accepts_worker_and_summary_aliases() -> None:
     from cairn.server.state_models import UpdateCoverageRequest
 

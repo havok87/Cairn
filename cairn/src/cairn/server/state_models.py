@@ -348,6 +348,8 @@ class SeedCoverageItem(BaseModel):
             "targetId",
             "entity_id",
             "entityId",
+            "target",
+            "entity",
         ),
     )
     technique: str = Field(
@@ -373,7 +375,7 @@ class SeedCoverageItem(BaseModel):
         default=0.5,
         ge=0.0,
         le=1.0,
-        validation_alias=AliasChoices("priority", "score"),
+        validation_alias=AliasChoices("priority", "score", "weight"),
     )
 
     @field_validator("target_entity_id", mode="before")
