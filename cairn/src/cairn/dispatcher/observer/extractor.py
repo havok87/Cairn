@@ -179,15 +179,15 @@ def _surface_list_items(value: object) -> list[str]:
     if isinstance(value, str):
         return [
             clean_part
-            for part in re.split(r"[,;\s]+", strip_markdown_wrappers(value))
-            if (clean_part := strip_markdown_wrappers(part))
+            for part in re.split(r"[,;\s]+", value)
+            if (clean_part := clean_surface_token(part))
         ]
     if isinstance(value, list):
         return [
             clean_item
             for item in value
             if isinstance(item, str) and item.strip()
-            and (clean_item := strip_markdown_wrappers(item))
+            and (clean_item := clean_surface_token(item))
         ]
     return []
 
@@ -568,9 +568,15 @@ def strip_markdown_wrappers(value: str) -> str:
     return text
 
 
+def clean_surface_token(value: str) -> str:
+    """Normalize a delimited surface token, trimming unmatched edge wrapper chars."""
+    cleaned = strip_markdown_wrappers(value).strip()
+    return cleaned.strip("`\"'*").strip()
+
+
 def normalize_parameter_name(value: str) -> str:
     """Normalize a parameter name by removing wrappers and query-string syntax."""
-    cleaned = strip_markdown_wrappers(value).lstrip("?&")
+    cleaned = clean_surface_token(value).lstrip("?&")
     cleaned = cleaned.split("=", 1)[0].rstrip("#").strip()
     return cleaned
 
@@ -1430,13 +1436,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 continue
             raw_value = attributes.get(field)
             if isinstance(raw_value, str):
-                attributes[field] = [
-                    clean_part
-                    for part in re.split(
-                        r"[,;\s]+", strip_markdown_wrappers(raw_value)
-                    )
-                    if (clean_part := strip_markdown_wrappers(part))
-                ]
+                attributes[field] = _surface_list_items(raw_value)
             elif not isinstance(raw_value, list):
                 attributes.pop(field, None)
         raw_entity_name = _raw_entity_name(item)
@@ -1455,9 +1455,10 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
         if isinstance(attributes.get("methods"), list):
             clean_methods = sorted(
                 {
-                    strip_markdown_wrappers(item).upper()
+                    clean_method
                     for item in attributes["methods"]
-                    if isinstance(item, str) and item.strip()
+                    if isinstance(item, str)
+                    and (clean_method := clean_surface_token(item).upper())
                 }
             )
             if clean_methods:
@@ -1470,9 +1471,10 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             merged_methods = set(allow_methods)
             if isinstance(existing_methods, list):
                 merged_methods.update(
-                    strip_markdown_wrappers(item).upper()
+                    clean_method
                     for item in existing_methods
-                    if isinstance(item, str) and item.strip()
+                    if isinstance(item, str)
+                    and (clean_method := clean_surface_token(item).upper())
                 )
             attributes["methods"] = sorted(merged_methods)
         if isinstance(attributes.get("params"), list):
@@ -1693,7 +1695,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         or item.get("verb")
     )
     http_method = (
-        strip_markdown_wrappers(raw_method).upper()
+        clean_surface_token(raw_method).upper() or None
         if isinstance(raw_method, str) and raw_method.strip()
         else None
     )

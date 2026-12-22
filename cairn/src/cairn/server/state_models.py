@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from cairn.dispatcher.observer.extractor import (
     camel_to_snake,
+    clean_surface_token,
     normalize_entity_type,
     normalize_parameter_name,
     normalize_technique_id,
@@ -253,7 +254,7 @@ class SeedCoverageItem(BaseModel):
     @field_validator("http_method", mode="before")
     @classmethod
     def normalize_http_method(cls, value: Any) -> Any:
-        return strip_markdown_wrappers(value).upper() if isinstance(value, str) else value
+        return clean_surface_token(value).upper() if isinstance(value, str) else value
 
     @field_validator("parameter", mode="before")
     @classmethod
@@ -314,7 +315,7 @@ class UpdateCoverageRequest(BaseModel):
     @field_validator("http_method", mode="before")
     @classmethod
     def normalize_http_method(cls, value: Any) -> Any:
-        return strip_markdown_wrappers(value).upper() if isinstance(value, str) else value
+        return clean_surface_token(value).upper() if isinstance(value, str) else value
 
     @field_validator("parameter", mode="before")
     @classmethod
@@ -382,7 +383,11 @@ class InventoryEndpoint(BaseModel):
     def split_surface_lists(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        return [part for part in re.split(r"[,;\s]+", value.strip()) if part]
+        return [
+            clean_part
+            for part in re.split(r"[,;\s]+", value)
+            if (clean_part := clean_surface_token(part))
+        ]
 
     @field_validator("module", mode="before")
     @classmethod

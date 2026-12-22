@@ -16,6 +16,7 @@ from cairn.dispatcher.controller.techniques import (
 )
 from cairn.dispatcher.observer.extractor import (
     camel_to_snake,
+    clean_surface_token,
     extract_url_params,
     is_static_asset,
     methods_from_allow_headers,
@@ -202,15 +203,15 @@ def _surface_list_items(value: object) -> list[str]:
     if isinstance(value, str):
         return [
             clean_part
-            for part in re.split(r"[,;\s]+", strip_markdown_wrappers(value))
-            if (clean_part := strip_markdown_wrappers(part))
+            for part in re.split(r"[,;\s]+", value)
+            if (clean_part := clean_surface_token(part))
         ]
     if isinstance(value, list):
         return [
             clean_item
             for item in value
             if isinstance(item, str) and item.strip()
-            and (clean_item := strip_markdown_wrappers(item))
+            and (clean_item := clean_surface_token(item))
         ]
     return []
 
@@ -289,21 +290,16 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             continue
         raw_value = normalized.get(field)
         if isinstance(raw_value, str):
-            normalized[field] = [
-                clean_part
-                for part in re.split(
-                    r"[,;\s]+", strip_markdown_wrappers(raw_value)
-                )
-                if (clean_part := strip_markdown_wrappers(part))
-            ]
+            normalized[field] = _surface_list_items(raw_value)
         elif not isinstance(raw_value, list):
             normalized.pop(field, None)
     if isinstance(normalized.get("methods"), list):
         clean_methods = sorted(
             {
-                strip_markdown_wrappers(item).upper()
+                clean_method
                 for item in normalized["methods"]
-                if isinstance(item, str) and item.strip()
+                if isinstance(item, str)
+                and (clean_method := clean_surface_token(item).upper())
             }
         )
         if clean_methods:
@@ -313,11 +309,11 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
     if isinstance(normalized.get("params"), list):
         clean_params = sorted(
             {
-                normalize_parameter_name(item)
+                clean_param
                 for item in normalized["params"]
-                if isinstance(item, str) and item.strip()
+                if isinstance(item, str)
+                and (clean_param := normalize_parameter_name(item))
             }
-            - {""}
         )
         if clean_params:
             normalized["params"] = clean_params
@@ -1135,7 +1131,11 @@ def import_inventory(
         if not url:
             raise HTTPException(422, "inventory endpoint url must not be blank after normalization")
         methods = sorted(
-            {strip_markdown_wrappers(m).upper() for m in ep.methods if m.strip()}
+            {
+                clean_method
+                for m in ep.methods
+                if (clean_method := clean_surface_token(m).upper())
+            }
         )
         url_params = extract_url_params(ep.url)
         params = sorted(
@@ -1152,9 +1152,9 @@ def import_inventory(
             methods = sorted(
                 set(methods)
                 | {
-                    strip_markdown_wrappers(str(method)).upper()
+                    clean_method
                     for method in attr_methods
-                    if str(method).strip()
+                    if (clean_method := clean_surface_token(str(method)).upper())
                 }
             )
         attr_params = attrs.get("params")
@@ -1186,9 +1186,9 @@ def import_inventory(
             methods = sorted(
                 set(methods)
                 | {
-                    str(method).strip().upper()
+                    clean_method
                     for method in ent_methods
-                    if str(method).strip()
+                    if (clean_method := clean_surface_token(str(method)).upper())
                 }
             )
         ent_params = ent.attributes.get("params")

@@ -3,8 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from cairn.dispatcher.observer.extractor import (
+    clean_surface_token,
     normalize_parameter_name,
-    strip_markdown_wrappers,
 )
 
 
@@ -152,7 +152,7 @@ def endpoint_surface_seed(
             clean_method
             for method in (methods or [])
             if isinstance(method, str)
-            and (clean_method := strip_markdown_wrappers(method).upper())
+            and (clean_method := clean_surface_token(method).upper())
         }
     )
     clean_params = sorted(

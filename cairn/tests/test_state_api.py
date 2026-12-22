@@ -2143,3 +2143,36 @@ def test_state_coverage_and_inventory_normalize_parameter_query_syntax(
     state = client.get(f"/projects/{project_id}/state").json()
     inv = next(e for e in state["entities"] if e["name"] == "https://app.test/inventory-param")
     assert inv["attributes"]["params"] == ["page"]
+
+
+def test_state_and_inventory_split_wrapped_delimited_method_strings(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/delimited-state",
+        attributes={"methods": "`get,patch`", "params": "`id`, **q**"},
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["GET", "PATCH"]
+    assert endpoint["attributes"]["params"] == ["id", "q"]
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                {
+                    "url": "https://app.test/delimited-inventory",
+                    "methods": "`get,post`",
+                    "params": "`id`, **page**",
+                }
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    inv = next(
+        e for e in state["entities"] if e["name"] == "https://app.test/delimited-inventory"
+    )
+    assert inv["attributes"]["methods"] == ["GET", "POST"]
+    assert inv["attributes"]["params"] == ["id", "page"]

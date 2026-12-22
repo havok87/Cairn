@@ -2733,3 +2733,27 @@ def test_strip_markdown_wrappers_handles_smart_quotes() -> None:
     )
     assert obs.entities[0].key == ("endpoint", "https://app.test/smart")
     assert obs.entities[0].attributes["module"] == "billing"
+
+
+def test_delimited_wrapped_method_and_param_strings_split_cleanly() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/delimited",
+                        "attributes": {
+                            "methods": "`GET,PATCH`",
+                            "params": "`id`, **q**",
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attributes = obs.entities[0].attributes
+    assert attributes["methods"] == ["GET", "PATCH"]
+    assert attributes["params"] == ["id", "q"]
