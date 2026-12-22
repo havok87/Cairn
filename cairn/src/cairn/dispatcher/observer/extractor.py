@@ -3446,10 +3446,12 @@ def _add_json_hyperlink_endpoints(observation: ExtractedObservation) -> None:
                     )
                 ):
                     raw_targets.append((raw_value, sorted_mapping_methods))
-                elif (
-                    isinstance(raw_value, list)
-                    and normalized_key
+                elif isinstance(raw_value, list) and (
+                    normalized_key
                     in ("links", "urls", "endpoints", "resources")
+                    or normalized_key.endswith(
+                        ("_links", "_urls", "_uris", "_endpoints")
+                    )
                 ):
                     raw_targets.extend(
                         (item, sorted_mapping_methods)
