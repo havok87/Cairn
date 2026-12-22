@@ -9,6 +9,7 @@ from cairn.dispatcher.observer.extractor import (
     ExtractedObservation,
     RelationObservation,
     TechniqueResult,
+    endpoint_canonical_key,
 )
 from cairn.server.state_models import SystemState
 
@@ -90,6 +91,12 @@ def detect_innovations(
     ids_by_key = {(e.entity_type, e.name): e.id for e in state.entities}
     keys_by_id = {e.id: (e.entity_type, e.name) for e in state.entities}
     attributes_by_key = {(e.entity_type, e.name): e.attributes for e in state.entities}
+    for entity in state.entities:
+        if entity.entity_type != "endpoint":
+            continue
+        alias_key = (entity.entity_type, endpoint_canonical_key(entity.name))
+        ids_by_key.setdefault(alias_key, entity.id)
+        attributes_by_key.setdefault(alias_key, entity.attributes)
     entity_ids = {e.id for e in state.entities}
     credential_ids_by_name: dict[str, str] = {}
     credential_ids_by_name_folded: dict[str, str] = {}
