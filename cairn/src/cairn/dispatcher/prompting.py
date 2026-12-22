@@ -130,8 +130,25 @@ def probe_prompt_replacements(
         for e in credential_entities
     ]
     active_identity: dict[str, Any] = {"id": identity_id}
-    if identity_id != "anonymous":
+    if identity_id.casefold() != "anonymous":
+        folded_identity = identity_id.casefold()
         cred = next((e for e in state.entities if e.id == identity_id), None)
+        if cred is None:
+            cred = next(
+                (
+                    e
+                    for e in state.entities
+                    if e.entity_type == "credential"
+                    and (
+                        e.name.casefold() == folded_identity
+                        or (
+                            isinstance(e.attributes.get("username"), str)
+                            and e.attributes["username"].strip().casefold() == folded_identity
+                        )
+                    )
+                ),
+                None,
+            )
         if cred is not None:
             active_identity = {"id": cred.id, "name": cred.name, "attributes": cred.attributes}
     target_cells = [
