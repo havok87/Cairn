@@ -11,13 +11,14 @@ FENCED_BLOCK_RE = re.compile(
 )
 
 
-STRONG_CONTRACT_HINT_KEYS = frozenset(
+PROBE_STRUCTURED_KEYS = frozenset(
     {
-        "accepted",
-        "fact",
-        "complete",
-        "intent",
-        "intents",
+        "techniques_applied",
+        "techniquesApplied",
+        "techniques",
+        "technique_results",
+        "technique_result",
+        "techniqueResult",
         "entities",
         "entity",
         "hosts",
@@ -32,26 +33,23 @@ STRONG_CONTRACT_HINT_KEYS = frozenset(
         "relations",
         "relationships",
         "edges",
-        "techniques_applied",
-        "techniquesApplied",
-        "techniques",
-        "technique_results",
-        "technique_result",
-        "techniqueResult",
         "follow_up_suggestions",
         "followUpSuggestions",
         "follow_ups",
         "followUps",
         "followups",
         "follow_up",
-        "suggested_actions",
-        "suggestedActions",
         "next_steps",
         "nextSteps",
         "next_actions",
         "nextActions",
+        "suggested_actions",
+        "suggestedActions",
         "recommendations",
     }
+)
+STRONG_CONTRACT_HINT_KEYS = PROBE_STRUCTURED_KEYS | frozenset(
+    {"accepted", "complete", "fact", "intent", "intents"}
 )
 WEAK_CONTRACT_HINT_KEYS = frozenset({"data", "description", "summary", "message"})
 COMPACT_TECHNIQUE_SIGNAL_KEYS = frozenset({

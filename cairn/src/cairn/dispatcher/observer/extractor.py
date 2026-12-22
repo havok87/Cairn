@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, unquote, urljoin, urlsplit
 
 from cairn.dispatcher.output_parser import (
     COMPACT_TECHNIQUE_SIGNAL_KEYS,
+    PROBE_STRUCTURED_KEYS,
     extract_json_object,
     load_json_tolerant,
 )
@@ -1086,41 +1087,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         return _from_text(raw_text.strip())
     data = _unwrap(payload)
     description = _description(data) or raw_text.strip()
-    structured_keys = {
-        "entities",
-        "entity",
-        "hosts",
-        "domains",
-        "networks",
-        "services",
-        "endpoints",
-        "urls",
-        "ips",
-        "credentials",
-        "modules",
-        "relations",
-        "relationships",
-        "edges",
-        "techniques_applied",
-        "techniquesApplied",
-        "techniques",
-        "technique_results",
-        "technique_result",
-        "techniqueResult",
-        "follow_up_suggestions",
-        "followUpSuggestions",
-        "follow_ups",
-        "followUps",
-        "followups",
-        "follow_up",
-        "suggested_actions",
-        "suggestedActions",
-        "next_steps",
-        "nextSteps",
-        "next_actions",
-        "nextActions",
-        "recommendations",
-    }
+    structured_keys = PROBE_STRUCTURED_KEYS
     compact_value = (
         data.get("technique")
         or data.get("technique_id")

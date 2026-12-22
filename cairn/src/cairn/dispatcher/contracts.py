@@ -6,6 +6,7 @@ from typing import Any
 from cairn.dispatcher.observer.extractor import clean_edge_wrapped_token
 from cairn.dispatcher.output_parser import (
     COMPACT_TECHNIQUE_SIGNAL_KEYS,
+    PROBE_STRUCTURED_KEYS,
     extract_json_object,
     load_json_tolerant,
 )
@@ -207,45 +208,6 @@ def validate_explore_payload(payload: dict[str, Any]) -> tuple[str, str | None]:
     if not isinstance(description, str) or not description.strip():
         raise ValueError("description is required")
     return "fact", description.strip()
-
-
-PROBE_STRUCTURED_KEYS = frozenset(
-    {
-        "techniques_applied",
-        "techniquesApplied",
-        "techniques",
-        "technique_results",
-        "technique_result",
-        "techniqueResult",
-        "entities",
-        "entity",
-        "hosts",
-        "domains",
-        "networks",
-        "services",
-        "endpoints",
-        "urls",
-        "ips",
-        "credentials",
-        "modules",
-        "relations",
-        "relationships",
-        "edges",
-        "follow_up_suggestions",
-        "followUpSuggestions",
-        "follow_ups",
-        "followUps",
-        "followups",
-        "follow_up",
-        "suggested_actions",
-        "suggestedActions",
-        "next_steps",
-        "nextSteps",
-        "next_actions",
-        "nextActions",
-        "recommendations",
-    }
-)
 
 
 def _probe_description(data: dict[str, Any]) -> str | None:
