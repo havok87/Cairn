@@ -1865,3 +1865,24 @@ def test_extractor_supports_camel_case_structured_fields() -> None:
     assert technique.http_method == "GET"
     assert technique.parameter == "x"
     assert obs.follow_ups == ["next step"]
+
+
+def test_extractor_normalizes_numeric_and_markdown_wrapped_outcomes() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [],
+                "techniques_applied": [
+                    {"technique": "web/xss", "result": 1},
+                    {"technique": "web/ssrf", "result": 0},
+                    {"technique": "web/sqli", "result": "**not_vulnerable**"},
+                ],
+            }
+        )
+    )
+    assert [technique.result for technique in obs.techniques] == [
+        "vulnerable",
+        "not_vulnerable",
+        "not_vulnerable",
+    ]
