@@ -1301,18 +1301,10 @@ def _unwrap(payload: dict[str, Any]) -> dict[str, Any]:
     for key in ("accepted", "ok", "success"):
         if key not in payload:
             continue
-        accepted = payload.get(key)
-        if isinstance(accepted, bool):
+        accepted = coerce_accepted_flag(payload.get(key))
+        if accepted is not None:
             is_accepted = accepted
-        elif isinstance(accepted, (int, float)):
-            is_accepted = accepted == 1
-        elif isinstance(accepted, str):
-            is_accepted = clean_edge_wrapped_token(accepted).lower() in (
-                "true",
-                "yes",
-                "1",
-            )
-        break
+            break
     if is_accepted:
         for key in ("data", "result", "response", "output", "payload"):
             data = coerce_json_mapping(payload.get(key))
@@ -1845,6 +1837,30 @@ def _normalize_header_mapping(raw_headers: dict[object, object]) -> dict[str, ob
                 parsed_headers.pop(existing_name)
         parsed_headers[header_name] = header_value
     return parsed_headers
+
+
+def coerce_accepted_flag(value: object) -> bool | None:
+    """Coerce direct, numeric, or word-form envelope acceptance flags."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        cleaned = clean_edge_wrapped_token(value).lower()
+        if cleaned in ("true", "yes", "1", "ok", "success", "accepted", "on"):
+            return True
+        if cleaned in (
+            "false",
+            "no",
+            "0",
+            "error",
+            "fail",
+            "failed",
+            "rejected",
+            "off",
+        ):
+            return False
+    return None
 
 
 def _coerce_bool_flag(value: object) -> bool | None:

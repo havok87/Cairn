@@ -126,3 +126,17 @@ def test_probe_contract_accepts_entity_relationship_and_followup_aliases() -> No
     )
     assert kind == "fact"
     assert description == "aliases"
+
+
+def test_contracts_accept_word_form_accepted_flags() -> None:
+    from cairn.dispatcher.contracts import validate_probe_payload
+
+    kind, description = validate_probe_payload(
+        {
+            "accepted": "**ok**.",
+            "data": {"description": "accepted word", "techniques_applied": []},
+        }
+    )
+    assert kind == "fact"
+    assert description == "accepted word"
+    assert validate_probe_payload({"accepted": "failed", "data": {}})[0] == "rejected"

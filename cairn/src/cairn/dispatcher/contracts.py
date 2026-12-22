@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from cairn.dispatcher.observer.extractor import clean_edge_wrapped_token
+from cairn.dispatcher.observer.extractor import coerce_accepted_flag
 from cairn.dispatcher.output_parser import (
     COMPACT_TECHNIQUE_SIGNAL_KEYS,
     PROBE_STRUCTURED_KEYS,
@@ -16,27 +16,13 @@ def parse_json_output(stdout: str) -> dict[str, Any]:
     return extract_json_object(stdout)
 
 
-def _accepted_flag(value: Any) -> bool | None:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, (int, float)) and value in (0, 1):
-        return bool(value)
-    if isinstance(value, str):
-        cleaned = clean_edge_wrapped_token(value).lower()
-        if cleaned in ("true", "yes", "1"):
-            return True
-        if cleaned in ("false", "no", "0"):
-            return False
-    return None
-
-
 def _unwrap_wrapped_payload(payload: dict[str, Any]) -> tuple[bool | None, dict[str, Any] | None]:
-    accepted = _accepted_flag(payload.get("accepted"))
+    accepted = coerce_accepted_flag(payload.get("accepted"))
     accepted_from_alias = False
     if accepted is None:
         for alias in ("ok", "success"):
             if alias in payload:
-                alias_flag = _accepted_flag(payload.get(alias))
+                alias_flag = coerce_accepted_flag(payload.get(alias))
                 if alias_flag is not None:
                     accepted = alias_flag
                     accepted_from_alias = True
