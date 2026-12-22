@@ -992,6 +992,18 @@ def _normalize_confidence(value: object) -> float:
 
 
 def _add_entity(observation: ExtractedObservation, item: Any) -> None:
+    if isinstance(item, str):
+        raw_value = item.strip()
+        if raw_value.startswith(("http://", "https://", "/")):
+            if _canonical_entity_name("endpoint", raw_value) is not None:
+                item = {"type": "endpoint", "name": raw_value, "attributes": {}}
+        else:
+            try:
+                address = ipaddress.ip_address(raw_value.strip("[]"))
+            except ValueError:
+                pass
+            else:
+                item = {"type": "host", "name": str(address), "attributes": {}}
     key = _entity_key(item)
     if key is None:
         observation.warnings.append(f"skipped malformed entity {item!r:.120}")
