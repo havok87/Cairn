@@ -4086,6 +4086,7 @@ def test_extractor_accepts_pair_array_entity_items() -> None:
                 "entities": [
                     ["host", "10.0.0.160"],
                     ["endpoint", "https://app.test/pair-entity"],
+                    json.dumps(["domain", "pair.example.test"]),
                 ],
                 "techniques": [],
             }
@@ -4094,4 +4095,5 @@ def test_extractor_accepts_pair_array_entity_items() -> None:
     assert [entity.key for entity in obs.entities] == [
         ("host", "10.0.0.160"),
         ("endpoint", "https://app.test/pair-entity"),
+        ("domain", "pair.example.test"),
     ]

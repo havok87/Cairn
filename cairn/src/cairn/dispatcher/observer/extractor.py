@@ -1418,6 +1418,18 @@ def _entity_key_from_string(value: str) -> EntityKey | None:
 
 def _entity_key(value: Any) -> EntityKey | None:
     if isinstance(value, str):
+        stripped_value = value.lstrip("\ufeff").strip()
+        if stripped_value.startswith("["):
+            try:
+                parsed_pair = json.loads(stripped_value)
+            except json.JSONDecodeError:
+                parsed_pair = None
+            if (
+                isinstance(parsed_pair, list)
+                and len(parsed_pair) == 2
+                and all(isinstance(part, str) for part in parsed_pair)
+            ):
+                return _entity_key(parsed_pair)
         return _entity_key_from_string(value)
     if (
         isinstance(value, (list, tuple))
