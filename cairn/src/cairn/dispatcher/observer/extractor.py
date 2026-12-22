@@ -378,6 +378,10 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
         ]
         for link_value in _header_field_values(entity.attributes, {"link"}):
             candidates.extend(value.strip() for value in re.findall(r"<([^>]+)>", link_value))
+        for refresh_value in _header_field_values(entity.attributes, {"refresh"}):
+            refresh_match = re.search(r"(?i)\burl\s*=\s*(.+)$", refresh_value.strip())
+            if refresh_match:
+                candidates.append(refresh_match.group(1).strip().strip("\"'"))
         parent_url = (
             entity.name
             if entity.entity_type == "endpoint"
