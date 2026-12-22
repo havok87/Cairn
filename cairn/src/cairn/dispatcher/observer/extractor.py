@@ -149,9 +149,9 @@ def _strip_url_wrappers(url: str) -> str:
             break
         while len(updated) >= 2 and updated[-1] == URL_WRAPPER_PAIRS.get(updated[0]):
             inner = updated[1:-1].strip()
-            if not inner:
-                break
             updated = inner
+            if not updated:
+                break
         updated = updated.strip("`\"'<>*\u201c\u201d\u2018\u2019")
         if updated == text:
             return text
