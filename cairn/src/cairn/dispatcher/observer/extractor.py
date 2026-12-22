@@ -2593,10 +2593,12 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                     )
                 )
             for js_config_match in re.finditer(
-                r"""(?is)\b(?:axios|request|xhr)\.?\s*\(\s*\{([^{}]{0,3000})\}""",
+                r"""(?is)\b(?:axios|request|xhr)\.?\s*\(\s*\{(.*?)\}\s*\)""",
                 body_text,
             ):
                 config_body = js_config_match.group(1)
+                if len(config_body) > 5000:
+                    continue
                 url_match = re.search(
                     r"(?i)\burl\s*:\s*['\"`]([^'\"`\s]+)['\"`]",
                     config_body,
@@ -2625,6 +2627,26 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                     )
                     if normalized_config_method:
                         config_methods = [normalized_config_method]
+                config_params: list[str] = []
+                for params_match in re.finditer(
+                    r"(?i)\b(?:params|data)\s*:\s*\{([^{}]*)\}", config_body
+                ):
+                    for raw_param_name in re.findall(
+                        r"(?:^|,)\s*['\"]?([A-Za-z_$][A-Za-z0-9_$]*)['\"]?\s*:",
+                        params_match.group(1),
+                    ):
+                        clean_config_param = normalize_parameter_name(raw_param_name)
+                        if clean_config_param:
+                            config_params.append(clean_config_param)
+                if config_params:
+                    separator = "&" if "?" in raw_config_url else "?"
+                    raw_config_url = (
+                        raw_config_url
+                        + separator
+                        + "&".join(
+                            f"{name}=" for name in dict.fromkeys(config_params)
+                        )
+                    )
                 resolved_config_url = urljoin(entity.name, raw_config_url)
                 candidate_urls.append(
                     (

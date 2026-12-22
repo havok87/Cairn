@@ -1841,7 +1841,8 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "fetch('/api/delete-me', { headers: { 'X-HTTP-Method-Override': 'DELETE' } });\n"
                                     "fetch(`/api/users/${userId}?limit=10`);\n"
                                     "axios.post('/api/create', {});\n"
-                                    "axios({ url: '/api/config?mode=full', method: 'PUT' });\n"
+                                    "axios({ url: '/api/config?mode=full', method: 'PUT', "
+                                    "params: { detail: 1, page: 2 }, data: { title: 'x' } });\n"
                                     "location.href = '/logout';\n"
                                 )
                             }
@@ -1887,7 +1888,12 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     ] == ["POST"]
     config_endpoint = by_key[("endpoint", "https://app.test/api/config")]
     assert config_endpoint.attributes["methods"] == ["PUT"]
-    assert config_endpoint.attributes["params"] == ["mode"]
+    assert config_endpoint.attributes["params"] == [
+        "detail",
+        "mode",
+        "page",
+        "title",
+    ]
     template = by_key[("endpoint", "https://app.test/api/users/{userId}")]
     assert template.attributes["params"] == ["limit", "userId"]
     assert by_key[("endpoint", "https://app.test/logout")].attributes[
