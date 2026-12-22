@@ -1423,11 +1423,12 @@ def test_update_coverage_request_accepts_worker_and_summary_aliases() -> None:
     from cairn.server.state_models import UpdateCoverageRequest
 
     body = UpdateCoverageRequest.model_validate(
-        {"verdict": "safe", "worker": "w1", "summary": "no findings"}
+        {"verdict": "safe", "worker": "w1", "summary": "no findings", "weight": "40%"}
     )
     assert body.status == "not_vulnerable"
     assert body.worker_name == "w1"
     assert body.result_summary == "no findings"
+    assert body.priority == pytest.approx(0.4)
 
 
 def test_create_relation_trims_entity_ids(client: TestClient, project_id: str) -> None:

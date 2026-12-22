@@ -512,7 +512,7 @@ class UpdateCoverageRequest(BaseModel):
         default=None,
         ge=0.0,
         le=1.0,
-        validation_alias=AliasChoices("priority", "score"),
+        validation_alias=AliasChoices("priority", "score", "weight"),
     )
     worker_name: str | None = Field(
         default=None,
