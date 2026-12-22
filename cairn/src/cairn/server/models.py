@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from cairn.dispatcher.observer.extractor import strip_markdown_wrappers
+
 
 class Settings(BaseModel):
     intent_timeout: int = Field(ge=5)
@@ -239,7 +241,7 @@ class UpdateProjectStatusRequest(BaseModel):
     @field_validator("status", mode="before")
     @classmethod
     def normalize_status(cls, value: Any) -> Any:
-        return value.strip().lower() if isinstance(value, str) else value
+        return strip_markdown_wrappers(value).lower() if isinstance(value, str) else value
 
 
 class UpdateProjectTitleRequest(BaseModel):
