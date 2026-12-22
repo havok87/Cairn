@@ -129,7 +129,13 @@ def normalize_technique_id(value: str) -> str:
     )
     cleaned = cleaned.strip("/")
     cleaned = re.sub(r"[\s-]+", "_", cleaned)
-    return TECHNIQUE_ALIASES.get(cleaned, cleaned)
+    if cleaned in TECHNIQUE_ALIASES:
+        return TECHNIQUE_ALIASES[cleaned]
+    if "/" in cleaned:
+        _, _, suffix = cleaned.partition("/")
+        if suffix in TECHNIQUE_ALIASES:
+            return TECHNIQUE_ALIASES[suffix]
+    return cleaned
 
 EntityKey = tuple[str, str]
 

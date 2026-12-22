@@ -8,6 +8,7 @@ from cairn.dispatcher.observer.extractor import (
     ExtractedObservation,
     extract_observation,
     extract_url_params,
+    normalize_technique_id,
 )
 from cairn.dispatcher.observer.innovator import detect_innovations
 from cairn.dispatcher.observer.processor import process_worker_output
@@ -2692,3 +2693,10 @@ def test_extractor_normalizes_query_syntax_in_parameter_lists_and_results() -> N
     )
     assert obs.entities[0].attributes["params"] == ["id", "page", "q"]
     assert obs.techniques[0].parameter == "id"
+
+
+def test_normalize_technique_id_accepts_category_qualified_aliases() -> None:
+    assert normalize_technique_id("web/sql_injection") == "web/sqli"
+    assert normalize_technique_id("`web/Authorization-Bypass`") == "web/authz_bypass"
+    assert normalize_technique_id("recon/service_fingerprint") == "recon/service_version"
+    assert normalize_technique_id("web/content_discovery") == "web/content_discovery"
