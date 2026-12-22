@@ -269,3 +269,24 @@ def test_project_creation_rejects_invalid_bootstrap_enabled(client: TestClient) 
     )
 
     assert response.status_code == 422
+
+
+def test_models_strip_bom_from_required_text_fields() -> None:
+    from cairn.server.models import (
+        CreateHintRequest,
+        CreateProjectRequest,
+        UpdateProjectTitleRequest,
+    )
+
+    hint = CreateHintRequest(content="\ufeffcheck login", creator="\ufeffalice")
+    assert hint.content == "check login"
+    assert hint.creator == "alice"
+    project = CreateProjectRequest(
+        title="\ufeffAssessment",
+        origin="\ufeffhttps://app.test/",
+        goal="\ufeffFind issues",
+    )
+    assert project.title == "Assessment"
+    assert project.origin == "https://app.test/"
+    assert project.goal == "Find issues"
+    assert UpdateProjectTitleRequest(title="\ufeffNew title").title == "New title"

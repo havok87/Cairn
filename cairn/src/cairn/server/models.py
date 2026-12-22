@@ -8,6 +8,13 @@ from pydantic import BaseModel, Field, field_validator
 from cairn.dispatcher.observer.extractor import clean_edge_wrapped_token
 
 
+def _clean_required_text(value: str) -> str:
+    text = value.lstrip("\ufeff").strip()
+    if not text:
+        raise ValueError("must not be empty")
+    return text
+
+
 class Settings(BaseModel):
     intent_timeout: int = Field(ge=5)
     reason_timeout: int = Field(ge=5)
@@ -77,10 +84,7 @@ class CreateHintInline(BaseModel):
     @field_validator("content", "creator")
     @classmethod
     def validate_non_empty_text(cls, value: str) -> str:
-        text = value.strip()
-        if not text:
-            raise ValueError("must not be empty")
-        return text
+        return _clean_required_text(value)
 
 
 class CreateProjectRequest(BaseModel):
@@ -93,10 +97,7 @@ class CreateProjectRequest(BaseModel):
     @field_validator("title", "origin", "goal")
     @classmethod
     def validate_non_empty_text(cls, value: str) -> str:
-        text = value.strip()
-        if not text:
-            raise ValueError("must not be empty")
-        return text
+        return _clean_required_text(value)
 
     @field_validator("hints")
     @classmethod
@@ -121,10 +122,7 @@ class CreateHintRequest(BaseModel):
     @field_validator("content", "creator")
     @classmethod
     def validate_non_empty_text(cls, value: str) -> str:
-        text = value.strip()
-        if not text:
-            raise ValueError("must not be empty")
-        return text
+        return _clean_required_text(value)
 
 
 class CreateIntentRequest(BaseModel):
@@ -140,10 +138,7 @@ class CreateIntentRequest(BaseModel):
     def validate_non_empty_text(cls, value: str | None) -> str | None:
         if value is None:
             return None
-        text = value.strip()
-        if not text:
-            raise ValueError("must not be empty")
-        return text
+        return _clean_required_text(value)
 
     @field_validator("from_")
     @classmethod
@@ -252,10 +247,7 @@ class UpdateProjectTitleRequest(BaseModel):
     @field_validator("title")
     @classmethod
     def validate_non_empty_text(cls, value: str) -> str:
-        text = value.strip()
-        if not text:
-            raise ValueError("must not be empty")
-        return text
+        return _clean_required_text(value)
 
 
 class ReopenRequest(BaseModel):
