@@ -506,6 +506,20 @@ class ImportInventoryRequest(BaseModel):
     endpoints: list[InventoryEndpoint] = Field(default_factory=list)
     credentials: list[InventoryCredential] = Field(default_factory=list)
 
+    @field_validator("endpoints", "credentials", mode="before")
+    @classmethod
+    def parse_json_object_lists(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            stripped_value = value.lstrip("\ufeff").strip()
+            if stripped_value.startswith("["):
+                try:
+                    parsed_list = json.loads(stripped_value)
+                except json.JSONDecodeError:
+                    return value
+                if isinstance(parsed_list, list):
+                    return parsed_list
+        return value
+
     @field_validator("modules", "hosts", "domains", "networks", "services", mode="before")
     @classmethod
     def clean_inventory_lists(cls, value: Any) -> Any:

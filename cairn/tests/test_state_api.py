@@ -2534,3 +2534,28 @@ def test_state_verified_metadata_unwraps_angle_wrappers(
     assert credential["attributes"]["verified"] is True
     assert credential["attributes"]["role"] == "admin"
     assert credential["attributes"]["username"] == "ivan"
+
+
+def test_import_inventory_accepts_json_stringified_endpoint_and_credential_lists(
+    client: TestClient, project_id: str
+) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": json.dumps(
+                [
+                    {
+                        "url": "https://app.test/json-inventory-list",
+                        "methods": ["get"],
+                        "params": ["id"],
+                    }
+                ]
+            ),
+            "credentials": json.dumps([{"name": "jack:secret"}]),
+        },
+    )
+    assert response.status_code == 200, response.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    names = {entity["name"] for entity in state["entities"]}
+    assert "https://app.test/json-inventory-list" in names
+    assert "jack:secret" in names
