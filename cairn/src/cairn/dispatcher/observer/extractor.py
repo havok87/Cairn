@@ -1952,6 +1952,162 @@ def _add_api_spec_endpoints(observation: ExtractedObservation) -> None:
     observation.entities.extend(extra)
 
 
+def _add_json_asset_manifest_endpoints(observation: ExtractedObservation) -> None:
+    """Materialize asset and web-app manifest URLs as endpoint observations."""
+    endpoints_by_key = {
+        (entity.entity_type, endpoint_canonical_key(entity.name)): entity
+        for entity in observation.entities
+        if entity.entity_type == "endpoint"
+    }
+    seen_relations = {
+        (relation.source, relation.target, relation.relation_type)
+        for relation in observation.relations
+    }
+    extra: list[EntityObservation] = []
+    for entity in list(observation.entities):
+        if entity.entity_type != "endpoint":
+            continue
+        parent_url = entity.name
+        if not parent_url.lower().startswith(("http://", "https://")):
+            continue
+        try:
+            parent_split = urlsplit(parent_url)
+            parent_host = (parent_split.hostname or "").lower()
+        except ValueError:
+            continue
+        if not parent_host:
+            continue
+
+        def collect_strings(value: object, depth: int = 2) -> list[str]:
+            if depth < 0:
+                return []
+            if isinstance(value, str):
+                return [value]
+            if isinstance(value, dict):
+                found: list[str] = []
+                for item in value.values():
+                    found.extend(collect_strings(item, depth - 1))
+                return found
+            if isinstance(value, list):
+                found = []
+                for item in value[:50]:
+                    found.extend(collect_strings(item, depth - 1))
+                return found
+            return []
+
+        seen_specs: set[str] = set()
+        for mapping in _iter_api_spec_mappings(entity.attributes):
+            manifest_targets: list[str] = []
+            has_manifest_shape = False
+            icons = mapping.get("icons")
+            if isinstance(icons, list):
+                has_manifest_shape = True
+                for icon in icons:
+                    if isinstance(icon, dict) and isinstance(icon.get("src"), str):
+                        manifest_targets.append(icon["src"])
+                    elif isinstance(icon, str):
+                        manifest_targets.append(icon)
+            for key in ("start_url", "scope", "launch_handler"):
+                raw_value = mapping.get(key)
+                if key in mapping:
+                    has_manifest_shape = True
+                if isinstance(raw_value, str):
+                    manifest_targets.append(raw_value)
+            for key in ("entrypoints", "assets"):
+                if key in mapping:
+                    has_manifest_shape = True
+                    manifest_targets.extend(collect_strings(mapping.get(key)))
+            files = mapping.get("files")
+            if isinstance(files, dict):
+                has_manifest_shape = True
+                manifest_targets.extend(
+                    str(key) for key in files if isinstance(key, str)
+                )
+                manifest_targets.extend(collect_strings(files))
+            if not has_manifest_shape:
+                continue
+            spec_key = json.dumps(mapping, sort_keys=True, default=str)[:4000]
+            if spec_key in seen_specs:
+                continue
+            seen_specs.add(spec_key)
+            for raw_target in manifest_targets:
+                cleaned = strip_url_wrappers(raw_target.strip())
+                lowered = cleaned.lower()
+                if (
+                    not cleaned
+                    or any(ch.isspace() for ch in cleaned)
+                    or lowered.startswith(
+                        ("data:", "javascript:", "mailto:", "tel:", "about:", "blob:", "#")
+                    )
+                ):
+                    continue
+                if lowered.startswith(("http://", "https://")):
+                    resolved = cleaned
+                else:
+                    resolved = urljoin(parent_url, cleaned)
+                try:
+                    resolved_host = (urlsplit(resolved).hostname or "").lower()
+                except ValueError:
+                    continue
+                if resolved_host != parent_host:
+                    continue
+                name = _canonical_entity_name("endpoint", resolved)
+                if name is None:
+                    continue
+                if len(extra) >= 100:
+                    break
+                params = extract_url_params(resolved)
+                key = ("endpoint", endpoint_canonical_key(name))
+                known_endpoint = endpoints_by_key.get(key)
+                if known_endpoint is not None:
+                    existing_methods = known_endpoint.attributes.get("methods")
+                    merged_methods = {"GET"}
+                    if isinstance(existing_methods, list):
+                        merged_methods.update(
+                            normalize_http_method(item)
+                            for item in existing_methods
+                            if isinstance(item, str) and item.strip()
+                        )
+                    known_endpoint.attributes["methods"] = sorted(merged_methods)
+                    if params:
+                        existing_params = known_endpoint.attributes.get("params")
+                        merged_params = set(params)
+                        if isinstance(existing_params, list):
+                            merged_params.update(
+                                normalize_parameter_name(str(item))
+                                for item in existing_params
+                                if isinstance(item, str) and item.strip()
+                            )
+                        known_endpoint.attributes["params"] = sorted(
+                            param for param in merged_params if param
+                        )
+                    relation_key = (key, entity.key, "discovered_from")
+                    if key != entity.key and relation_key not in seen_relations:
+                        seen_relations.add(relation_key)
+                        observation.relations.append(
+                            RelationObservation(key, entity.key, "discovered_from")
+                        )
+                    continue
+                attrs: dict[str, object] = {"methods": ["GET"]}
+                if params:
+                    attrs["params"] = sorted(params)
+                discovered = EntityObservation(
+                    "endpoint",
+                    name,
+                    attrs,
+                    max(entity.confidence, TEXT_FALLBACK_CONFIDENCE),
+                )
+                endpoints_by_key[key] = discovered
+                extra.append(discovered)
+                if discovered.key != entity.key:
+                    relation = RelationObservation(key, entity.key, "discovered_from")
+                    relation_key = (relation.source, relation.target, relation.relation_type)
+                    if relation_key not in seen_relations:
+                        seen_relations.add(relation_key)
+                        observation.relations.append(relation)
+    observation.entities.extend(extra)
+
+
 def is_static_asset(name: str, attributes: dict[str, object] | None = None) -> bool:
     """Whether an entity name or declared content type points at a static asset."""
     raw = name.split("?", 1)[0].split("#", 1)[0]
@@ -2375,6 +2531,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     _add_header_discovered_endpoints(observation)
     _add_html_discovered_endpoints(observation)
     _add_api_spec_endpoints(observation)
+    _add_json_asset_manifest_endpoints(observation)
     _add_header_credentials(observation)
     _add_structured_credentials(observation)
     _add_url_credentials(observation)

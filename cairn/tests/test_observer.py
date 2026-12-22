@@ -1709,6 +1709,52 @@ def test_extractor_discovers_endpoints_from_embedded_openapi_spec() -> None:
     assert health.attributes["methods"] == ["GET"]
 
 
+def test_extractor_discovers_endpoints_from_web_and_asset_manifests() -> None:
+    web_manifest = {
+        "start_url": "/app",
+        "scope": "/app/",
+        "icons": [
+            {"src": "/icons/icon.png"},
+            {"src": "https://cdn.test/icon.png"},
+        ],
+    }
+    asset_manifest = {
+        "files": {
+            "main.js": "/static/js/main.abc.js",
+            "main.css": "/static/css/main.abc.css",
+        }
+    }
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/manifest.webmanifest",
+                        "attributes": {"response": {"body": json.dumps(web_manifest)}},
+                    },
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/asset-manifest.json",
+                        "attributes": {"response": {"body": json.dumps(asset_manifest)}},
+                    },
+                ],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert (
+        "endpoint", "https://app.test/app"
+    ) in by_key
+    assert ("endpoint", "https://app.test/icons/icon.png") in by_key
+    assert not any("cdn.test" in name for _, name in by_key)
+    assert by_key[("endpoint", "https://app.test/static/js/main.abc.js")].attributes[
+        "methods"
+    ] == ["GET"]
+    assert ("endpoint", "https://app.test/static/css/main.abc.css") in by_key
+
+
 def test_extractor_discovers_same_host_endpoints_from_csp_headers() -> None:
     obs = extract_observation(
         json.dumps(
