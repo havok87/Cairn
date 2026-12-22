@@ -1971,3 +1971,35 @@ def test_extractor_strips_wrappers_from_methods_and_params() -> None:
     attrs = obs.entities[0].attributes
     assert attrs["methods"] == ["GET", "POST"]
     assert attrs["params"] == ["id"]
+
+
+def test_extractor_strips_wrappers_from_types_techniques_and_relations() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {"entityType": "`ipAddress`", "url": "`10.0.0.3`"},
+                ],
+                "relations": [
+                    {
+                        "source": {"type": "`host`", "name": "`10.0.0.3`"},
+                        "target": {"type": "domain", "name": "app.test"},
+                        "relationType": "`discoveredFrom`",
+                    }
+                ],
+                "techniques_applied": [
+                    {
+                        "technique": "`SQL injection`",
+                        "result": "**vulnerable**",
+                        "identity_id": "`Anonymous`",
+                    }
+                ],
+            }
+        )
+    )
+    assert obs.entities[0].key == ("host", "10.0.0.3")
+    assert obs.relations[0].relation_type == "discovered_from"
+    assert obs.techniques[0].technique == "web/sqli"
+    assert obs.techniques[0].result == "vulnerable"
+    assert obs.techniques[0].identity_id == "anonymous"
