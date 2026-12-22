@@ -367,8 +367,6 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
     }
     extra: list[EntityObservation] = []
     for entity in list(observation.entities):
-        if entity.entity_type != "endpoint":
-            continue
         candidates = [
             value.strip()
             for value in _header_field_values(
@@ -377,7 +375,12 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
         ]
         for link_value in _header_field_values(entity.attributes, {"link"}):
             candidates.extend(value.strip() for value in re.findall(r"<([^>]+)>", link_value))
-        parent_url = entity.name if entity.name.lower().startswith(("http://", "https://")) else ""
+        parent_url = (
+            entity.name
+            if entity.entity_type == "endpoint"
+            and entity.name.lower().startswith(("http://", "https://"))
+            else ""
+        )
         for raw_url in candidates:
             cleaned_url = strip_url_wrappers(raw_url)
             if not cleaned_url:
