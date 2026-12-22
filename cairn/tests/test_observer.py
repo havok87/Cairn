@@ -4572,3 +4572,10 @@ def test_innovator_resolves_identity_from_credential_name_username_prefix() -> N
         obs, _state(entities=[endpoint, credential])
     ).innovations
     assert innovation.details["identity_id"] == "e005"
+
+
+def test_normalize_technique_id_accepts_expanded_web_aliases() -> None:
+    assert normalize_technique_id("directory traversal") == "web/path_traversal"
+    assert normalize_technique_id("web/local-file-inclusion") == "web/path_traversal"
+    assert normalize_technique_id("Remote Code Execution") == "web/command_injection"
+    assert normalize_technique_id("access_control_bypass") == "web/authz_bypass"

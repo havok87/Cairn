@@ -107,6 +107,13 @@ TECHNIQUE_ALIASES: dict[str, str] = {
     "lfi": "web/path_traversal",
     "cve": "vuln/known_cve",
     "authz": "web/authz_bypass",
+    "directory_traversal": "web/path_traversal",
+    "local_file_inclusion": "web/path_traversal",
+    "remote_code_execution": "web/command_injection",
+    "remote_command_execution": "web/command_injection",
+    "code_injection": "web/command_injection",
+    "broken_access_control": "web/authz_bypass",
+    "access_control_bypass": "web/authz_bypass",
 }
 
 
