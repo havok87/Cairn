@@ -11,6 +11,22 @@ FENCED_BLOCK_RE = re.compile(
 )
 
 
+CONTRACT_HINT_KEYS = frozenset(
+    {
+        "accepted",
+        "data",
+        "description",
+        "fact",
+        "complete",
+        "intent",
+        "intents",
+        "entities",
+        "relations",
+        "techniques_applied",
+    }
+)
+
+
 def extract_json_object(text: str) -> dict[str, Any]:
     decoder = json.JSONDecoder()
     seen: set[str] = set()
@@ -29,13 +45,20 @@ def extract_json_object(text: str) -> dict[str, Any]:
             if isinstance(parsed, dict):
                 return parsed
 
+        first_dict: dict[str, Any] | None = None
         for start in _object_start_positions(segment):
             try:
                 parsed, _end = decoder.raw_decode(segment[start:])
             except json.JSONDecodeError:
                 continue
-            if isinstance(parsed, dict):
+            if not isinstance(parsed, dict):
+                continue
+            if set(parsed) & CONTRACT_HINT_KEYS:
                 return parsed
+            if first_dict is None:
+                first_dict = parsed
+        if first_dict is not None:
+            return first_dict
 
     raise ValueError("no JSON object found in output")
 
