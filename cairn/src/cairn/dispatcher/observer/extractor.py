@@ -394,11 +394,11 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         return _from_text(description)
 
     observation = ExtractedObservation(description=description, structured=True)
-    for item in _list(data, "entities", observation.warnings):
+    for item in _list(data, "entities", observation.warnings, allow_single_mapping=True):
         _add_entity(observation, item)
-    for item in _list(data, "relations", observation.warnings):
+    for item in _list(data, "relations", observation.warnings, allow_single_mapping=True):
         _add_relation(observation, item)
-    for item in _list(data, "techniques_applied", observation.warnings):
+    for item in _list(data, "techniques_applied", observation.warnings, allow_single_mapping=True):
         _add_technique(observation, item)
     seen_follow_ups: set[str] = set()
     follow_up_items = _list(data, "follow_up_suggestions", observation.warnings)
@@ -439,10 +439,14 @@ def _description(data: dict[str, Any]) -> str:
     return ""
 
 
-def _list(data: dict[str, Any], key: str, warnings: list[str]) -> list[Any]:
+def _list(
+    data: dict[str, Any], key: str, warnings: list[str], *, allow_single_mapping: bool = False
+) -> list[Any]:
     value = data.get(key, [])
     if isinstance(value, list):
         return value
+    if allow_single_mapping and isinstance(value, dict):
+        return [value]
     warnings.append(f"{key} is not a list")
     return []
 
