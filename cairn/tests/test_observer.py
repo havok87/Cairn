@@ -5340,3 +5340,25 @@ def test_extractor_cleans_edge_punctuation_from_technique_target_ids() -> None:
     )
     assert obs.techniques[0].target_id == "https://app.test/target"
     assert obs.techniques[1].target_id == "e007"
+
+
+def test_extractor_accepts_singularish_typed_entity_group_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "routes": ["/api/routes"],
+                "hostnames": ["10.0.0.70"],
+                "fqdns": ["app.example.test"],
+                "subdomains": ["shop.app.example.test"],
+                "accounts": [{"username": "alice", "password": "pw"}],
+                "techniques": [],
+            }
+        )
+    )
+    keys = {entity.key for entity in obs.entities}
+    assert ("endpoint", "/api/routes") in keys
+    assert ("host", "10.0.0.70") in keys
+    assert ("domain", "app.example.test") in keys
+    assert ("domain", "shop.app.example.test") in keys
+    assert ("credential", "alice:pw") in keys

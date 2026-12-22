@@ -1708,13 +1708,19 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
             _add_entity(observation, item)
     for group_key, entity_type in (
         ("hosts", "host"),
+        ("hostnames", "host"),
         ("domains", "domain"),
+        ("fqdns", "domain"),
+        ("subdomains", "domain"),
         ("networks", "network"),
         ("services", "service"),
         ("endpoints", "endpoint"),
+        ("routes", "endpoint"),
         ("urls", "endpoint"),
         ("ips", "host"),
         ("credentials", "credential"),
+        ("users", "credential"),
+        ("accounts", "credential"),
         ("modules", "module"),
     ):
         if group_key not in data:
