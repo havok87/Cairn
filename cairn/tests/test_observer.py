@@ -622,6 +622,23 @@ def test_extractor_canonicalizes_network_entity_names_for_relation_matching() ->
     assert [i.kind for i in innovations] == ["new_entity", "new_entity", "new_relation"]
 
 
+def test_blank_clear_marker_for_absent_attribute_is_not_an_innovation() -> None:
+    state = _state([_entity("e001", "endpoint", "https://app.test/a")])
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/a",
+                    "attributes": {"module": "   "},
+                }
+            ],
+        )
+    )
+    assert detect_innovations(obs, state).innovations == []
+
+
 def test_low_confidence_entity_is_suppressed() -> None:
     obs = extract_observation(
         json.dumps({"description": "d", "entities": [{"type": "host", "name": "h", "confidence": 0.1}]})

@@ -13,6 +13,22 @@ from cairn.dispatcher.observer.extractor import (
 from cairn.server.state_models import SystemState
 
 MIN_ENTITY_CONFIDENCE = 0.3
+CLEARABLE_ATTRIBUTE_FIELDS = frozenset({
+    "module",
+    "role",
+    "username",
+    "content_type",
+    "content-type",
+    "mime_type",
+    "mime-type",
+    "verified",
+})
+
+
+def _is_clear_marker(attr_key: str, attr_value: object) -> bool:
+    if attr_key not in CLEARABLE_ATTRIBUTE_FIELDS:
+        return False
+    return attr_value is None or (isinstance(attr_value, str) and not attr_value.strip())
 
 
 def _merge_header_maps(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
@@ -176,7 +192,14 @@ def _detect_entities(
         if known_attributes is None:
             report.innovations.append(Innovation("new_entity", key, None, details))
             continue
-        diff = {k: v for k, v in entity.attributes.items() if known_attributes.get(k) != v}
+        diff = {
+            k: v
+            for k, v in entity.attributes.items()
+            if not (
+                k not in known_attributes and _is_clear_marker(k, v)
+            )
+            and known_attributes.get(k) != v
+        }
         if diff:
             details["attributes"] = diff
             report.innovations.append(Innovation("attribute_update", key, ids_by_key[key], details))
