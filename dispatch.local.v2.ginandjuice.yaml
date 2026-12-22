@@ -61,17 +61,18 @@ runtime:
 
 tasks:
   bootstrap:
-    timeout: 180
+    # Goal-directed exploit chains on a local model can take several minutes.
+    timeout: 900
     conclude_timeout: 60
   reason:
-    timeout: 90
+    timeout: 150
     max_intents: 2
   explore:
-    timeout: 180
+    timeout: 900
     conclude_timeout: 60
   probe:
     # Local model probes often perform several HTTP checks; allow enough time.
-    timeout: 180
+    timeout: 300
     conclude_timeout: 60
 
 local:
