@@ -2863,3 +2863,24 @@ def test_state_accepts_trailing_commas_in_stringified_payload_fields(
     )
     assert seeded.status_code == 200, seeded.text
     assert seeded.json()[0]["http_method"] == "GET"
+
+
+def test_coverage_update_accepts_status_aliases(client: TestClient, project_id: str) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/status-alias",
+    )["entity"]
+    updated = client.put(
+        f"/projects/{project_id}/state/coverage/{endpoint['id']}/web/sqli",
+        json={"status": "**safe**."},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["status"] == "not_vulnerable"
+    inconclusive = client.put(
+        f"/projects/{project_id}/state/coverage/{endpoint['id']}/web/xss",
+        json={"status": "inconclusive"},
+    )
+    assert inconclusive.status_code == 200, inconclusive.text
+    assert inconclusive.json()["status"] == "error"
