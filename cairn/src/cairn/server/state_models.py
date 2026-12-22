@@ -300,7 +300,7 @@ class UpdateCoverageRequest(BaseModel):
     @field_validator("status", mode="before")
     @classmethod
     def normalize_status(cls, value: Any) -> Any:
-        return value.strip().lower() if isinstance(value, str) else value
+        return strip_markdown_wrappers(value).lower() if isinstance(value, str) else value
 
     @field_validator("identity_id", mode="before")
     @classmethod
