@@ -1984,3 +1984,30 @@ def test_coverage_and_relation_entity_ids_accept_markdown_wrappers(
         },
     )
     assert relation.status_code == 201, relation.text
+
+
+def test_import_inventory_strips_wrappers_from_endpoint_fields(
+    client: TestClient, project_id: str
+) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                {
+                    "url": "`https://app.test/wrapped`",
+                    "methods": ["`GET`"],
+                    "params": ["**id**"],
+                    "module": "`billing`",
+                }
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    endpoint = next(
+        e for e in state["entities"] if e["entity_type"] == "endpoint"
+    )
+    assert endpoint["name"] == "https://app.test/wrapped"
+    assert endpoint["attributes"]["methods"] == ["GET"]
+    assert endpoint["attributes"]["params"] == ["id"]
+    assert endpoint["attributes"]["module"] == "billing"
