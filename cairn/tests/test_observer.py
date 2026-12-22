@@ -263,6 +263,28 @@ def test_extractor_normalizes_nested_response_content_type_alias() -> None:
     }
 
 
+def test_extractor_recovers_valid_response_map_over_invalid_alias() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/response-recovery",
+                    "attributes": {
+                        "response": "not-a-map",
+                        "Response": {"status": 200, "headers": {"X-A": "1"}},
+                    },
+                }
+            ],
+        )
+    )
+    assert obs.entities[0].attributes["response"] == {
+        "status": 200,
+        "headers": {"X-A": "1"},
+    }
+
+
 def test_extractor_normalizes_nested_response_header_aliases() -> None:
     obs = extract_observation(
         _wrapped(

@@ -748,6 +748,25 @@ def test_upsert_entity_normalizes_nested_response_content_type_alias(
     }
 
 
+def test_upsert_entity_recovers_valid_response_map_over_invalid_alias(
+    client: TestClient, project_id: str
+) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/response-recovery",
+        attributes={
+            "response": "not-a-map",
+            "Response": {"status": 200, "headers": {"X-A": "1"}},
+        },
+    )["entity"]
+    assert entity["attributes"]["response"] == {
+        "status": 200,
+        "headers": {"X-A": "1"},
+    }
+
+
 def test_upsert_entity_normalizes_nested_response_header_aliases(
     client: TestClient, project_id: str
 ) -> None:

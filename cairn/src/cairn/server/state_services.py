@@ -172,7 +172,11 @@ def _merge_surface_attribute_values(
         if existing is None or (isinstance(existing, str) and not existing.strip()):
             return incoming
         return existing
-    if canonical_key == "response" and isinstance(existing, dict) and isinstance(incoming, dict):
+    if canonical_key == "response":
+        if isinstance(incoming, dict) and not isinstance(existing, dict):
+            return incoming
+        if not (isinstance(existing, dict) and isinstance(incoming, dict)):
+            return existing
         merged_response = dict(existing)
         for subkey, subvalue in incoming.items():
             if subkey in ("headers", "response_headers"):
