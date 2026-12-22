@@ -5511,3 +5511,36 @@ def test_extractor_drops_http_methods_with_embedded_whitespace() -> None:
         )
     )
     assert obs.entities[0].attributes["methods"] == ["GET", "POST"]
+
+
+def test_extractor_discovers_paths_from_robots_txt_body() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/robots.txt",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "User-agent: *\n"
+                                    "Disallow: /secret\n"
+                                    "Allow: /public\n"
+                                    "Disallow: /*.json\n"
+                                    "Sitemap: https://app.test/sitemap.xml\n"
+                                )
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    keys = {entity.key for entity in obs.entities}
+    assert ("endpoint", "https://app.test/secret") in keys
+    assert ("endpoint", "https://app.test/public") in keys
+    assert ("endpoint", "https://app.test/sitemap.xml") in keys
+    assert not any("*.json" in name for _, name in keys)

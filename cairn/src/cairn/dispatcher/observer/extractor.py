@@ -1015,8 +1015,6 @@ def extract_html_links(
     )
     for raw_markup in _html_markup_values(attributes):
         markup = _strip_html_comments(raw_markup)
-        if "<" not in markup:
-            continue
         seen_forms: set[tuple[str, tuple[str, ...], tuple[str, ...]]] = set()
         for form_match in form_pattern.finditer(markup):
             form_attrs = _parse_html_attributes(form_match.group(1))
@@ -1043,6 +1041,16 @@ def extract_html_links(
                 seen_forms.add(entry)
                 links.append((action, list(entry[1]), list(entry[2])))
         seen_links: set[tuple[str, tuple[str, ...]]] = set()
+        for robots_match in re.finditer(
+            r"(?im)^\s*(?:allow|disallow|sitemap)\s*:\s*(\S+)", markup
+        ):
+            robots_target = robots_match.group(1).strip()
+            if not robots_target or any(char in robots_target for char in "*$"):
+                continue
+            link_key = (robots_target, ())
+            if link_key not in seen_links:
+                seen_links.add(link_key)
+                links.append((robots_target, [], []))
         for loc_match in re.finditer(r"<loc>\s*([^<]+?)\s*</loc>", markup, re.IGNORECASE):
             target = html.unescape(loc_match.group(1)).strip()
             link_key = (target, ())
