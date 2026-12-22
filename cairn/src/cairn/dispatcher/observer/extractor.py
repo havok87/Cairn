@@ -449,6 +449,7 @@ URL_WRAPPER_PAIRS = {
     '"': '"',
     "'": "'",
     "*": "*",
+    "{": "}",
     "<": ">",
     "(": ")",
     "[": "]",
@@ -556,7 +557,7 @@ def extract_url_params(url: str) -> list[str]:
         return []
     params: set[str] = set()
     for template_param in re.findall(r"\{([^{}/]+)\}", parsed.path):
-        clean_param = template_param.strip()
+        clean_param = template_param.split(":", 1)[0].strip()
         if clean_param:
             params.add(clean_param)
     query = parsed.query
