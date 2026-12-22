@@ -104,6 +104,7 @@ def detect_innovations(
         ids_by_key.setdefault(alias_key, entity.id)
         attributes_by_key.setdefault(alias_key, entity.attributes)
     entity_ids = {e.id for e in state.entities}
+    credential_ids_by_id_folded: dict[str, str] = {}
     credential_ids_by_name: dict[str, str] = {}
     credential_ids_by_name_folded: dict[str, str] = {}
     credential_ids_by_username: dict[str, str] = {}
@@ -130,6 +131,7 @@ def detect_innovations(
     for entity in state.entities:
         if entity.entity_type != "credential":
             continue
+        credential_ids_by_id_folded[entity.id.casefold()] = entity.id
         clean_name = strip_markdown_wrappers(entity.name)
         _register("name", clean_name, entity.id)
         _register("name_folded", clean_name.casefold(), entity.id)
@@ -181,7 +183,8 @@ def detect_innovations(
         elif identity_id not in entity_ids:
             folded_identity = identity_id.casefold()
             identity_id = (
-                credential_ids_by_name.get(identity_id)
+                credential_ids_by_id_folded.get(folded_identity)
+                or credential_ids_by_name.get(identity_id)
                 or credential_ids_by_username.get(identity_id)
                 or credential_ids_by_name_folded.get(folded_identity)
                 or credential_ids_by_username_folded.get(folded_identity)
@@ -368,6 +371,13 @@ def _resolve_target(
         return keys_by_id[result.target_id], result.target_id
     if result.target_id is not None:
         raw_target = result.target_id.casefold()
+        folded_id_matches = [
+            (key, entity_id)
+            for entity_id, key in keys_by_id.items()
+            if entity_id.casefold() == raw_target
+        ]
+        if len(folded_id_matches) == 1:
+            return folded_id_matches[0]
         raw_canonical = endpoint_canonical_key(result.target_id).casefold()
 
         def name_matches(key: EntityKey) -> bool:

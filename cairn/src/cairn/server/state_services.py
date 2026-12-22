@@ -893,6 +893,7 @@ def _resolve_identity_id(conn: sqlite3.Connection, project_id: str, identity_id:
     if credential is not None:
         return credential["id"]
     target_folded = identity_id.casefold()
+    folded_id_matches: list[str] = []
     exact_username_matches: list[str] = []
     folded_name_matches: list[str] = []
     folded_username_matches: list[str] = []
@@ -909,12 +910,19 @@ def _resolve_identity_id(conn: sqlite3.Connection, project_id: str, identity_id:
                 exact_username_matches.append(row["id"])
             if clean_username.casefold() == target_folded:
                 folded_username_matches.append(row["id"])
+        if isinstance(row["id"], str) and row["id"].casefold() == target_folded:
+            folded_id_matches.append(row["id"])
         if (
             isinstance(row["name"], str)
             and strip_markdown_wrappers(row["name"]).casefold() == target_folded
         ):
             folded_name_matches.append(row["id"])
-    for matches in (exact_username_matches, folded_name_matches, folded_username_matches):
+    for matches in (
+        folded_id_matches,
+        exact_username_matches,
+        folded_name_matches,
+        folded_username_matches,
+    ):
         if len(matches) == 1:
             return matches[0]
     return identity_id

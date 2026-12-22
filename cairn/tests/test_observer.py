@@ -3483,3 +3483,28 @@ def test_verified_metadata_accepts_confirmed_and_invalid_words() -> None:
     by_key = {entity.key: entity for entity in obs.entities}
     assert by_key[("credential", "frank:secret")].attributes["verified"] is True
     assert by_key[("credential", "grace:secret")].attributes["verified"] is False
+
+
+def test_innovator_resolves_case_insensitive_credential_and_target_ids() -> None:
+    endpoint = _entity("e001", "endpoint", "https://app.test/case-id")
+    credential = _entity("e005", "credential", "alice:secret")
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "target": "E001",
+                        "identity_id": "E005",
+                        "result": "vulnerable",
+                    }
+                ],
+            }
+        )
+    )
+    [innovation] = detect_innovations(
+        obs, _state(entities=[endpoint, credential])
+    ).innovations
+    assert innovation.details["identity_id"] == "e005"
+    assert innovation.entity_id == "e001"

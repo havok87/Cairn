@@ -2433,3 +2433,20 @@ def test_state_attribute_keys_trim_unmatched_wrapper_edges(
     )["entity"]
     assert endpoint["attributes"]["content_type"] == "text/css"
     assert endpoint["attributes"]["params"] == ["id"]
+
+
+def test_coverage_update_resolves_case_insensitive_credential_id(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client, project_id, entity_type="endpoint", name="https://app.test/case-id"
+    )["entity"]["id"]
+    credential = _entity(
+        client, project_id, entity_type="credential", name="alice:secret"
+    )["entity"]["id"]
+    response = client.put(
+        f"/projects/{project_id}/state/coverage/{endpoint}/web/sqli",
+        json={"status": "not_vulnerable", "identity_id": credential.upper()},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["identity_id"] == credential
