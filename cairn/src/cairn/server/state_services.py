@@ -23,6 +23,7 @@ from cairn.dispatcher.observer.extractor import (
     normalize_content_type_value,
     normalize_endpoint_url,
     normalize_parameter_name,
+    normalize_secret_value,
     normalize_technique_id,
     strip_markdown_wrappers,
 )
@@ -178,7 +179,7 @@ def _coerce_header_map(value: Any) -> dict[str, Any] | None:
 KNOWN_ATTRIBUTE_KEYS = frozenset({
     "methods", "params", "module", "headers", "response_headers", "response",
     "content_type", "content-type", "mime_type", "mime-type",
-    "role", "username", "verified",
+    "role", "username", "password", "verified",
 })
 ATTRIBUTE_KEY_ALIASES = {
     "contenttype": "content_type",
@@ -188,6 +189,10 @@ ATTRIBUTE_KEY_ALIASES = {
     "method": "methods",
     "param": "params",
     "header": "headers",
+    "password": "password",
+    "passwd": "password",
+    "pwd": "password",
+    "pass": "password",
 }
 
 
@@ -331,6 +336,12 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
                 normalized.pop(field, None)
         elif value is not None:
             normalized.pop(field, None)
+    if "password" in normalized:
+        password_value = normalized.get("password")
+        if isinstance(password_value, str):
+            normalized["password"] = normalize_secret_value(password_value)
+        elif password_value is not None:
+            normalized.pop("password", None)
     for attr_key, attr_value in list(normalized.items()):
         if str(attr_key).lower() in ("content_type", "content-type", "mime_type", "mime-type"):
             if attr_value is None:

@@ -168,7 +168,7 @@ STATIC_ASSET_EXTENSIONS = (
 KNOWN_ATTRIBUTE_KEYS = frozenset({
     "methods", "params", "module", "headers", "response_headers", "response",
     "content_type", "content-type", "mime_type", "mime-type",
-    "role", "username", "verified",
+    "role", "username", "password", "verified",
 })
 ATTRIBUTE_KEY_ALIASES = {
     "contenttype": "content_type",
@@ -178,6 +178,10 @@ ATTRIBUTE_KEY_ALIASES = {
     "method": "methods",
     "param": "params",
     "header": "headers",
+    "password": "password",
+    "passwd": "password",
+    "pwd": "password",
+    "pass": "password",
 }
 
 
@@ -613,6 +617,15 @@ def normalize_parameter_name(value: str) -> str:
     cleaned = clean_surface_token(value).lstrip("?&")
     cleaned = cleaned.split("#", 1)[0].split("=", 1)[0].strip()
     return cleaned
+
+
+def normalize_secret_value(value: str) -> str:
+    """Strip Markdown wrappers when present while preserving plain secret whitespace."""
+    core = value.strip()
+    stripped = strip_markdown_wrappers(core)
+    if stripped and stripped != core:
+        return stripped
+    return value
 
 
 def normalize_content_type_value(value: str) -> str:
@@ -1245,9 +1258,15 @@ def _entity_key(value: Any) -> EntityKey | None:
         username = value.get("username") or value.get("user") or value.get("login")
         if isinstance(username, str) and username.strip():
             clean_username = strip_markdown_wrappers(username)
-            password = value.get("password") or value.get("pass") or value.get("secret")
+            password = (
+                value.get("password")
+                or value.get("pass")
+                or value.get("passwd")
+                or value.get("pwd")
+                or value.get("secret")
+            )
             clean_password = (
-                strip_markdown_wrappers(password)
+                normalize_secret_value(password)
                 if isinstance(password, str) and password.strip()
                 else ""
             )
@@ -1580,6 +1599,12 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 attributes[field] = strip_markdown_wrappers(value)
             elif value is not None:
                 attributes.pop(field, None)
+        if "password" in attributes:
+            password_value = attributes.get("password")
+            if isinstance(password_value, str):
+                attributes["password"] = normalize_secret_value(password_value)
+            elif password_value is not None:
+                attributes.pop("password", None)
         verified = attributes.get("verified")
         if isinstance(verified, str):
             lowered = strip_markdown_wrappers(verified).lower()

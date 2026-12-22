@@ -3008,3 +3008,30 @@ def test_extractor_normalizes_wrapped_and_percentage_confidence_values() -> None
         )
     )
     assert [entity.confidence for entity in obs.entities] == [0.9, 0.5, 1.0]
+
+
+def test_extractor_preserves_password_values_while_normalizing_alias_keys() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "credential",
+                        "username": "alice",
+                        "pass": "s3cret",
+                    },
+                    {
+                        "type": "credential",
+                        "name": "bob:old",
+                        "attributes": {"pwd": " secret "},
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    alice = next(e for e in obs.entities if e.key == ("credential", "alice:s3cret"))
+    assert alice.attributes["password"] == "s3cret"
+    bob = next(e for e in obs.entities if e.key == ("credential", "bob:old"))
+    assert bob.attributes["password"] == " secret "

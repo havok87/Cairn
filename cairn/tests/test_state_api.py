@@ -2194,3 +2194,24 @@ def test_state_rejects_punctuation_only_module_and_credential_names(
             json={"entity_type": entity_type, "name": name, "attributes": {}},
         )
         assert response.status_code == 422
+
+
+def test_upsert_normalizes_password_attribute_aliases_preserving_value(
+    client: TestClient, project_id: str
+) -> None:
+    credential = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="carol:secret",
+        attributes={"pass_wd": " new pass ", "`pwd`": "**override**"},
+    )["entity"]
+    assert credential["attributes"]["password"] == " new pass "
+    stripped = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="dave:secret",
+        attributes={"passwd": "`pw`"},
+    )["entity"]
+    assert stripped["attributes"]["password"] == "pw"
