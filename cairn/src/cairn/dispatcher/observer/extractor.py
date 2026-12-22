@@ -1055,12 +1055,15 @@ def _normalize_confidence(value: object) -> float:
 def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     if isinstance(item, str):
         raw_value = item.strip()
-        if raw_value.startswith(("http://", "https://", "/")):
-            if _canonical_entity_name("endpoint", raw_value) is not None:
-                item = {"type": "endpoint", "name": raw_value, "attributes": {}}
+        stripped_url = strip_url_wrappers(raw_value)
+        if stripped_url.startswith(("http://", "https://", "/")):
+            if _canonical_entity_name("endpoint", stripped_url) is not None:
+                item = {"type": "endpoint", "name": stripped_url, "attributes": {}}
         else:
             try:
-                address = ipaddress.ip_address(raw_value.strip("[]"))
+                address = ipaddress.ip_address(
+                    raw_value.strip("[]`'\"")
+                )
             except ValueError:
                 pass
             else:
