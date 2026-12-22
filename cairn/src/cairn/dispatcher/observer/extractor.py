@@ -1500,6 +1500,8 @@ def _entity_key(value: Any) -> EntityKey | None:
                 if "/" not in port_text:
                     raw_proto = value.get("protocol") or value.get("proto") or "tcp"
                     clean_proto = clean_surface_token(str(raw_proto)).lower() or "tcp"
+                    if clean_proto in ("http", "https", "tls", "ssl", "ws", "wss"):
+                        clean_proto = "tcp"
                     port_text = f"{port_text}/{clean_proto}"
                 name = f"{clean_host}:{port_text}"
     if (
