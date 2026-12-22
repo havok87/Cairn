@@ -762,6 +762,12 @@ def _resolve_identity_id(conn: sqlite3.Connection, project_id: str, identity_id:
     if identity_id.casefold() == "anonymous":
         return "anonymous"
     credential = conn.execute(
+        "SELECT id FROM entities WHERE project_id = ? AND entity_type = 'credential' AND id = ?",
+        (project_id, identity_id),
+    ).fetchone()
+    if credential is not None:
+        return credential["id"]
+    credential = conn.execute(
         "SELECT id FROM entities WHERE project_id = ? AND entity_type = 'credential' AND name = ?",
         (project_id, identity_id),
     ).fetchone()
