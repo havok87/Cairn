@@ -360,17 +360,25 @@ def _resolve_target(
         return keys_by_id[result.target_id], result.target_id
     if result.target_id is not None:
         raw_target = result.target_id.casefold()
+        raw_canonical = endpoint_canonical_key(result.target_id).casefold()
+
+        def name_matches(key: EntityKey) -> bool:
+            if key[1].casefold() == raw_target:
+                return True
+            return (
+                key[0] == "endpoint"
+                and endpoint_canonical_key(key[1]).casefold() == raw_canonical
+            )
+
         key_matches = [
             (key, entity_id)
             for entity_id, key in keys_by_id.items()
-            if key[1].casefold() == raw_target
+            if name_matches(key)
         ]
         if len(key_matches) == 1:
             return key_matches[0]
         observed_matches = [
-            (key, ids_by_key.get(key))
-            for key in observed_keys
-            if key[1].casefold() == raw_target
+            (key, ids_by_key.get(key)) for key in observed_keys if name_matches(key)
         ]
         if len(observed_matches) == 1:
             return observed_matches[0]
