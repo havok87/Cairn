@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import ipaddress
 import json
 import math
@@ -7,7 +8,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from urllib.parse import parse_qs, urljoin, urlsplit
+from urllib.parse import parse_qs, unquote, urljoin, urlsplit
 
 from cairn.dispatcher.output_parser import (
     COMPACT_TECHNIQUE_SIGNAL_KEYS,
@@ -766,8 +767,9 @@ def clean_surface_token(value: str) -> str:
 
 def normalize_parameter_name(value: str) -> str:
     """Normalize a parameter name by removing wrappers and query-string syntax."""
-    cleaned = clean_surface_token(value).lstrip("?&")
-    cleaned = cleaned.split("#", 1)[0].split("=", 1)[0].strip()
+    decoded = unquote(html.unescape(value))
+    cleaned = clean_surface_token(decoded).lstrip("?&")
+    cleaned = cleaned.split("#", 1)[0].split("=", 1)[0].strip().rstrip("?")
     if (
         len(cleaned) >= 2
         and cleaned.startswith("[")
@@ -775,7 +777,8 @@ def normalize_parameter_name(value: str) -> str:
         and "[" not in cleaned[1:-1]
         and "]" not in cleaned[1:-1]
     ):
-        return cleaned[1:-1].strip()
+        inner = cleaned[1:-1].split(":", 1)[0].split("=", 1)[0].strip()
+        return inner.rstrip("?")
     if (
         len(cleaned) >= 2
         and cleaned.startswith("{")
@@ -783,10 +786,18 @@ def normalize_parameter_name(value: str) -> str:
         and "{" not in cleaned[1:-1]
         and "}" not in cleaned[1:-1]
     ):
-        inner = cleaned[1:-1].split(":", 1)[0].strip()
-        return inner
-    if re.fullmatch(r":[A-Za-z_][A-Za-z0-9_-]*", cleaned):
-        return cleaned[1:]
+        inner = cleaned[1:-1].split(":", 1)[0].split("=", 1)[0].strip()
+        return inner.rstrip("?")
+    if re.fullmatch(r":[A-Za-z_][A-Za-z0-9_-]*\??", cleaned):
+        return cleaned[1:].rstrip("?")
+    if ":" in cleaned:
+        prefix, _, suffix = cleaned.rpartition(":")
+        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]*", prefix) and re.fullmatch(
+            r"[A-Za-z_][A-Za-z0-9_-]*\??", suffix
+        ):
+            return suffix.rstrip("?")
+    if cleaned.startswith("$") and len(cleaned) > 1:
+        return cleaned[1:].strip()
     return cleaned
 
 
@@ -886,28 +897,29 @@ def extract_url_params(url: str) -> list[str]:
     except ValueError:
         return []
     params: set[str] = set()
-    for template_param in re.findall(r"\{([^{}/]+)\}", parsed.path):
+    decoded_path = unquote(html.unescape(parsed.path))
+    for template_param in re.findall(r"\{([^{}/]+)\}", decoded_path):
         clean_param = normalize_parameter_name(template_param.split(":", 1)[0])
         if clean_param:
             params.add(clean_param)
     for bracket_param in re.findall(
-        r"(?:^|/)\[([A-Za-z_][A-Za-z0-9_-]*)\]", parsed.path
+        r"(?:^|/)\[([A-Za-z_][A-Za-z0-9_-]*\??)\]", decoded_path
     ):
         clean_param = normalize_parameter_name(bracket_param.split(":", 1)[0])
         if clean_param:
             params.add(clean_param)
-    for angle_param in re.findall(
-        r"(?:^|/)<([A-Za-z_][A-Za-z0-9_:-]*)>", parsed.path
-    ):
+    for angle_param in re.findall(r"(?:^|/)<([^<>/]+)>", decoded_path):
         token = angle_param.rsplit(":", 1)[-1] if ":" in angle_param else angle_param
         clean_param = normalize_parameter_name(token)
         if clean_param:
             params.add(clean_param)
-    for colon_param in re.findall(r"(?:^|/):([A-Za-z_][A-Za-z0-9_-]*)", parsed.path):
+    for colon_param in re.findall(
+        r"(?:^|/):([A-Za-z_][A-Za-z0-9_-]*\??)", decoded_path
+    ):
         clean_colon_param = normalize_parameter_name(colon_param)
         if clean_colon_param:
             params.add(clean_colon_param)
-    for matrix_param in re.findall(r";([^/;=]+)=", parsed.path):
+    for matrix_param in re.findall(r";([^/;=]+)=", decoded_path):
         clean_matrix_param = normalize_parameter_name(matrix_param)
         if clean_matrix_param:
             params.add(clean_matrix_param)

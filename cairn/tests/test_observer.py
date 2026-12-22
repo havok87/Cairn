@@ -4197,3 +4197,17 @@ def test_strip_url_wrappers_removes_unmatched_leading_angle_wrapper() -> None:
     assert normalize_endpoint_url("<<https://app.test/double") == (
         "https://app.test/double"
     )
+
+
+def test_normalize_parameter_name_decodes_encoded_and_optional_template_forms() -> None:
+    from cairn.dispatcher.observer.extractor import extract_url_params, normalize_parameter_name
+
+    assert normalize_parameter_name("%7Bslug%7D") == "slug"
+    assert normalize_parameter_name("&amp;page=2") == "page"
+    assert normalize_parameter_name("<int:user_id>") == "user_id"
+    assert normalize_parameter_name("$account") == "account"
+    assert normalize_parameter_name(":order_id?") == "order_id"
+    assert normalize_parameter_name("{item_id?}") == "item_id"
+    assert extract_url_params(
+        "https://app.test/items/%7Bslug%7D/%3Cint:item_id%3E/%5Bsku%3F%5D?q=1&amp;page=2"
+    ) == ["item_id", "page", "q", "sku", "slug"]
