@@ -1912,3 +1912,29 @@ def test_extractor_accepts_quoted_string_entities_and_meta_alias() -> None:
     assert "https://app.test/quoted" in by_name
     assert "10.0.0.9" in by_name
     assert by_name["https://app.test/meta"].attributes["methods"] == ["POST"]
+
+
+def test_extractor_reads_camel_case_header_names() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/a",
+                        "attributes": {
+                            "headers": {
+                                "accessControlAllowMethods": "GET, PUT",
+                                "contentLocation": "/b",
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    by_name = {entity.name: entity for entity in obs.entities}
+    assert "https://app.test/b" in by_name
+    assert by_name["https://app.test/a"].attributes["methods"] == ["GET", "PUT"]
