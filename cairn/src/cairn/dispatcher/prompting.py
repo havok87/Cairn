@@ -134,21 +134,20 @@ def probe_prompt_replacements(
         folded_identity = identity_id.casefold()
         cred = next((e for e in state.entities if e.id == identity_id), None)
         if cred is None:
-            cred = next(
-                (
-                    e
-                    for e in state.entities
-                    if e.entity_type == "credential"
-                    and (
-                        e.name.casefold() == folded_identity
-                        or (
-                            isinstance(e.attributes.get("username"), str)
-                            and e.attributes["username"].strip().casefold() == folded_identity
-                        )
+            matches = [
+                e
+                for e in state.entities
+                if e.entity_type == "credential"
+                and (
+                    e.name.casefold() == folded_identity
+                    or (
+                        isinstance(e.attributes.get("username"), str)
+                        and e.attributes["username"].strip().casefold() == folded_identity
                     )
-                ),
-                None,
-            )
+                )
+            ]
+            if len(matches) == 1:
+                cred = matches[0]
         if cred is not None:
             active_identity = {"id": cred.id, "name": cred.name, "attributes": cred.attributes}
     target_cells = [
