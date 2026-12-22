@@ -575,6 +575,12 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
                 return None
             if any(ch.isspace() or ch in "[]/\\" for ch in host):
                 return None
+            if any(not label for label in host.split(".")):
+                return None
+            try:
+                host = host.encode("idna").decode("ascii")
+            except (UnicodeError, ValueError):
+                pass
             if not _valid_dns_labels(host):
                 return None
             value = f"{host}{slash}{proto}"

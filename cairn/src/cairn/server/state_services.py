@@ -506,6 +506,12 @@ def upsert_entity(
                 raise HTTPException(422, "service host must not be blank")
             if any(ch.isspace() or ch in "[]/\\" for ch in host):
                 raise HTTPException(422, "service host contains invalid characters")
+            if any(not label for label in host.split(".")):
+                raise HTTPException(422, "service host has invalid labels")
+            try:
+                host = host.encode("idna").decode("ascii")
+            except (UnicodeError, ValueError):
+                pass
             if not _valid_dns_labels(host):
                 raise HTTPException(422, "service host has invalid labels")
             entity_name = f"{host}{slash}{proto}"
