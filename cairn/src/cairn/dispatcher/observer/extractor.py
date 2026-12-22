@@ -329,6 +329,13 @@ def _header_field_values(
         return []
     normalized_names = {name.strip().lower().replace("_", "-") for name in names}
     values: list[str] = []
+    for raw_name, raw_value in attributes.items():
+        if str(raw_name).strip().lower().replace("_", "-") not in normalized_names:
+            continue
+        if isinstance(raw_value, str):
+            values.append(raw_value)
+        elif isinstance(raw_value, list):
+            values.extend(item for item in raw_value if isinstance(item, str))
     for field in ("headers", "response_headers"):
         headers = attributes.get(field)
         if isinstance(headers, dict):
