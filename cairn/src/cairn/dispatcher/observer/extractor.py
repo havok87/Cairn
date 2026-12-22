@@ -641,10 +641,14 @@ def _add_structured_credentials(observation: ExtractedObservation) -> None:
                         candidate = coerce_json_mapping(item)
                         if isinstance(candidate, dict):
                             found.append(candidate)
-            elif normalized_key in ("request", "response", "data") and isinstance(
-                raw_value, dict
-            ):
-                found.extend(find_auth_mappings(raw_value, depth + 1))
+            elif normalized_key in ("request", "response", "data"):
+                nested = (
+                    coerce_json_mapping(raw_value)
+                    if isinstance(raw_value, str)
+                    else raw_value
+                )
+                if isinstance(nested, dict):
+                    found.extend(find_auth_mappings(nested, depth + 1))
         return found
 
     for entity in list(observation.entities):
@@ -783,15 +787,17 @@ def _content_type_values(
         if canonical_key in content_type_keys:
             candidates.append(value)
             continue
-        if depth < 2 and canonical_key in nested_keys and isinstance(value, dict):
-            candidates.extend(_content_type_values(value, depth=depth + 1))
-        elif depth < 2 and canonical_key in nested_keys and isinstance(value, list):
-            for item in value:
-                if not isinstance(item, str) or ":" not in item:
-                    continue
-                header_name, header_value = item.split(":", 1)
-                if canonical_attribute_key(header_name.strip()) in content_type_keys:
-                    candidates.append(clean_header_value(header_value))
+        if depth < 4 and canonical_key in nested_keys:
+            nested = coerce_json_mapping(value) if isinstance(value, str) else value
+            if isinstance(nested, dict):
+                candidates.extend(_content_type_values(nested, depth=depth + 1))
+            elif isinstance(nested, list):
+                for item in nested:
+                    if not isinstance(item, str) or ":" not in item:
+                        continue
+                    header_name, header_value = item.split(":", 1)
+                    if canonical_attribute_key(header_name.strip()) in content_type_keys:
+                        candidates.append(clean_header_value(header_value))
     return candidates
 
 
@@ -883,11 +889,15 @@ def _html_markup_values(attributes: dict[str, object]) -> list[str]:
                 for char in camel_to_snake(clean_edge_wrapped_token(str(raw_name)))
                 if char.isalnum()
             )
-            if normalized_key in ("response", "request", "data") and isinstance(
-                raw_value, dict
-            ):
-                collect(raw_value, depth + 1)
-                continue
+            if normalized_key in ("response", "request", "data"):
+                nested = (
+                    coerce_json_mapping(raw_value)
+                    if isinstance(raw_value, str)
+                    else raw_value
+                )
+                if isinstance(nested, dict):
+                    collect(nested, depth + 1)
+                    continue
             if normalized_key not in HTML_MARKUP_KEYS:
                 continue
             if isinstance(raw_value, str):

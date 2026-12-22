@@ -5425,3 +5425,38 @@ def test_extractor_creates_credentials_from_structured_auth_metadata() -> None:
         and relation.relation_type == "found_on"
         for relation in obs.relations
     )
+
+
+def test_extractor_parses_json_stringified_nested_request_auth_and_response_markup() -> None:
+    from cairn.dispatcher.observer.extractor import is_static_asset
+
+    auth_json = json.dumps({"auth": {"username": "dana", "password": "pw"}})
+    nested_response = json.dumps(
+        {
+            "body": "<form method='post'><input name='token'></form>",
+            "headers": {"Content-Type": "application/javascript"},
+        }
+    )
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/nested-json-meta",
+                        "attributes": {
+                            "request": auth_json,
+                            "response": {"response": nested_response},
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = next(e for e in obs.entities if e.entity_type == "endpoint")
+    assert any(e.key == ("credential", "dana:pw") for e in obs.entities)
+    assert endpoint.attributes["methods"] == ["POST"]
+    assert endpoint.attributes["params"] == ["token"]
+    assert is_static_asset(endpoint.name, endpoint.attributes)
