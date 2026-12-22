@@ -3273,3 +3273,37 @@ def test_extractor_accepts_urls_and_ips_entity_groups() -> None:
         ("endpoint", "https://app.test/grouped-url"),
         ("host", "10.0.0.40"),
     ]
+
+
+def test_extractor_decodes_json_stringified_entity_relation_and_technique_items() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    json.dumps({"type": "endpoint", "name": "https://app.test/encoded-item"})
+                ],
+                "relations": [
+                    json.dumps(
+                        {
+                            "from": {"type": "endpoint", "name": "https://app.test/encoded-item"},
+                            "to": {"type": "endpoint", "name": "https://app.test/parent"},
+                            "relation_type": "discovered_from",
+                        }
+                    )
+                ],
+                "techniques_applied": [
+                    json.dumps(
+                        {
+                            "technique": "web/sqli",
+                            "target": "https://app.test/encoded-item",
+                            "result": "vulnerable",
+                        }
+                    )
+                ],
+            }
+        )
+    )
+    assert obs.entities[0].key == ("endpoint", "https://app.test/encoded-item")
+    assert obs.relations[0].source == ("endpoint", "https://app.test/encoded-item")
+    assert obs.techniques[0].result == "vulnerable"

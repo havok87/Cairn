@@ -1477,7 +1477,19 @@ def _normalize_confidence(value: object) -> float:
     return max(0.0, min(1.0, confidence))
 
 
+def _decode_json_object_item(item: Any) -> Any:
+    if isinstance(item, str) and item.strip().startswith("{"):
+        try:
+            parsed = json.loads(item)
+        except json.JSONDecodeError:
+            return item
+        if isinstance(parsed, dict):
+            return parsed
+    return item
+
+
 def _add_entity(observation: ExtractedObservation, item: Any) -> None:
+    item = _decode_json_object_item(item)
     if isinstance(item, str):
         raw_value = item.strip()
         stripped_url = strip_url_wrappers(raw_value)
@@ -1692,6 +1704,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
 
 
 def _add_relation(observation: ExtractedObservation, item: Any) -> None:
+    item = _decode_json_object_item(item)
     if not isinstance(item, dict):
         observation.warnings.append(f"skipped malformed relation {item!r:.120}")
         return
@@ -1738,6 +1751,7 @@ def _add_relation(observation: ExtractedObservation, item: Any) -> None:
 
 
 def _add_technique(observation: ExtractedObservation, item: Any) -> None:
+    item = _decode_json_object_item(item)
     if not isinstance(item, dict):
         observation.warnings.append(f"skipped malformed technique {item!r:.120}")
         return
