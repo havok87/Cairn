@@ -1248,6 +1248,11 @@ def _entity_key_from_string(value: str) -> EntityKey | None:
             return ("network", str(ipaddress.ip_network(clean, strict=False)))
         except ValueError:
             pass
+    if clean.startswith("[") and clean.endswith("]") and ":" in clean:
+        try:
+            return ("host", str(ipaddress.ip_address(clean[1:-1])))
+        except ValueError:
+            pass
     try:
         return ("host", str(ipaddress.ip_address(clean)))
     except ValueError:

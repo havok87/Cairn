@@ -2397,6 +2397,7 @@ def test_extractor_accepts_typed_string_entities() -> None:
                     "credential:alice:secret",
                     "host:10.0.0.5",
                     "service:10.0.0.5:443/tcp",
+                    "“ [2001:db8::5] ”",
                 ],
                 "techniques": [],
             }
@@ -2406,6 +2407,7 @@ def test_extractor_accepts_typed_string_entities() -> None:
         ("credential", "alice:secret"),
         ("host", "10.0.0.5"),
         ("service", "10.0.0.5:443/tcp"),
+        ("host", "2001:db8::5"),
     ]
 
 
