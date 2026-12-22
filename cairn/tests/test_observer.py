@@ -1892,3 +1892,23 @@ def test_output_parser_decodes_double_encoded_json_string() -> None:
     payload = {"accepted": True, "data": {"description": "wrapped"}}
     encoded = json.dumps(json.dumps(payload))
     assert extract_json_object(encoded) == payload
+
+
+def test_extractor_accepts_quoted_string_entities_and_meta_alias() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    "`https://app.test/quoted`",
+                    "\"10.0.0.9\"",
+                    {"type": "endpoint", "name": "https://app.test/meta", "meta": {"Method": "POST"}},
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    by_name = {entity.name: entity for entity in obs.entities}
+    assert "https://app.test/quoted" in by_name
+    assert "10.0.0.9" in by_name
+    assert by_name["https://app.test/meta"].attributes["methods"] == ["POST"]
