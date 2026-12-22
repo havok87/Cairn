@@ -876,7 +876,23 @@ def import_inventory(
         methods = sorted({m.strip().upper() for m in ep.methods if m.strip()})
         url_params = extract_url_params(ep.url)
         params = sorted({p.strip() for p in ep.params if p.strip()} | set(url_params))
-        attrs = dict(ep.attributes)
+        attrs = _normalize_surface_attributes(dict(ep.attributes))
+        attr_methods = attrs.get("methods")
+        if isinstance(attr_methods, list):
+            methods = sorted(
+                set(methods)
+                | {
+                    str(method).strip().upper()
+                    for method in attr_methods
+                    if str(method).strip()
+                }
+            )
+        attr_params = attrs.get("params")
+        if isinstance(attr_params, list):
+            params = sorted(
+                set(params)
+                | {str(param).strip() for param in attr_params if str(param).strip()}
+            )
         if methods:
             attrs["methods"] = methods
         if params:
@@ -891,21 +907,21 @@ def import_inventory(
                 mod = _add("module", clean_module_name)
                 module_ids[mod.name] = mod.id
         ent = _add("endpoint", url, attrs)
-        attr_methods = ent.attributes.get("methods")
-        if isinstance(attr_methods, list):
+        ent_methods = ent.attributes.get("methods")
+        if isinstance(ent_methods, list):
             methods = sorted(
                 set(methods)
                 | {
                     str(method).strip().upper()
-                    for method in attr_methods
+                    for method in ent_methods
                     if str(method).strip()
                 }
             )
-        attr_params = ent.attributes.get("params")
-        if isinstance(attr_params, list):
+        ent_params = ent.attributes.get("params")
+        if isinstance(ent_params, list):
             params = sorted(
                 set(params)
-                | {str(param).strip() for param in attr_params if str(param).strip()}
+                | {str(param).strip() for param in ent_params if str(param).strip()}
             )
         existing_record = endpoint_records.get(ent.id)
         if existing_record is None:

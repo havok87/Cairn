@@ -1420,6 +1420,40 @@ def test_import_inventory_creates_module_from_endpoint_attribute_alias(
     )
 
 
+def test_import_inventory_merges_top_level_and_attribute_surface_scopes(
+    client: TestClient, project_id: str
+) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                {
+                    "url": "https://app.test/merged-surface",
+                    "methods": ["GET"],
+                    "params": ["role"],
+                    "attributes": {"Methods": "POST", "Params": "id"},
+                }
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    ep = next(e for e in state["entities"] if e["entity_type"] == "endpoint")
+    assert ep["attributes"]["methods"] == ["GET", "POST"]
+    assert ep["attributes"]["params"] == ["id", "role"]
+    scopes = {
+        (c["http_method"], c["parameter"])
+        for c in state["coverage"]
+        if c["target_entity_id"] == ep["id"] and c["technique"] == "web/sqli"
+    }
+    assert scopes == {
+        ("GET", "id"),
+        ("GET", "role"),
+        ("POST", "id"),
+        ("POST", "role"),
+    }
+
+
 def test_import_inventory_deduplicates_duplicate_endpoint_entries(client: TestClient, project_id: str) -> None:
     response = client.post(
         f"/projects/{project_id}/state/inventory",
