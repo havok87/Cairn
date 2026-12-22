@@ -2530,6 +2530,36 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                 candidate_urls.append(
                     (raw_js, normalize_endpoint_url(resolved_js), js_methods)
                 )
+            for socket_match in re.finditer(
+                r"""(?is)\bnew\s+(?:WebSocket|EventSource)\s*\(\s*['\"`]([^'\"`\s]+)['\"`]""",
+                body_text,
+            ):
+                raw_socket = strip_url_wrappers(socket_match.group(1))
+                lowered_socket = raw_socket.lower()
+                if lowered_socket.startswith("wss://"):
+                    raw_socket = "https://" + raw_socket[6:]
+                    lowered_socket = "https://" + lowered_socket[6:]
+                elif lowered_socket.startswith("ws://"):
+                    raw_socket = "http://" + raw_socket[5:]
+                    lowered_socket = "http://" + lowered_socket[5:]
+                if (
+                    not raw_socket
+                    or "${" in raw_socket
+                    or lowered_socket.startswith(
+                        ("#", "data:", "javascript:", "mailto:", "tel:", "about:", "blob:")
+                    )
+                    or not raw_socket.startswith(("/", "./", "../", "//"))
+                    and not lowered_socket.startswith(("http://", "https://"))
+                ):
+                    continue
+                resolved_socket = urljoin(entity.name, raw_socket)
+                candidate_urls.append(
+                    (
+                        raw_socket,
+                        normalize_endpoint_url(resolved_socket),
+                        ["GET"],
+                    )
+                )
             for xml_link_match in re.finditer(
                 r"""(?is)<(?:[A-Za-z0-9_.-]+:)?(?:address|endpoint|resource|import)\b[^>]*?\b(?:location|href|url|schemaLocation)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""",
                 body_text,

@@ -1845,6 +1845,8 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "const upload = new FormData();\n"
                                     "upload.append('avatar', file);\n"
                                     "fetch('/api/upload', { method: 'POST', body: upload });\n"
+                                    "new WebSocket('wss://app.test/socket?token=1');\n"
+                                    "new EventSource('/events');\n"
                                     "fetch(`/api/users/${userId}?limit=10`);\n"
                                     "axios.post('/api/create', {});\n"
                                     "axios.get('/api/list', { params: { page: 2, sort: 'asc' } });\n"
@@ -1902,6 +1904,12 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     upload = by_key[("endpoint", "https://app.test/api/upload")]
     assert upload.attributes["methods"] == ["POST"]
     assert upload.attributes["params"] == ["avatar"]
+    socket = by_key[("endpoint", "https://app.test/socket")]
+    assert socket.attributes["methods"] == ["GET"]
+    assert socket.attributes["params"] == ["token"]
+    assert by_key[("endpoint", "https://app.test/events")].attributes[
+        "methods"
+    ] == ["GET"]
     assert by_key[("endpoint", "https://app.test/api/create")].attributes[
         "methods"
     ] == ["POST"]
