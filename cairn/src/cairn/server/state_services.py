@@ -325,7 +325,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             if attr_value is None:
                 normalized.pop(attr_key, None)
             elif isinstance(attr_value, str):
-                stripped = attr_value.strip().strip("\"'")
+                stripped = attr_value.strip().strip("\"'`")
                 if stripped:
                     normalized[attr_key] = stripped
                 else:
@@ -359,7 +359,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             if canonical_key in ("content_type", "content-type", "mime_type", "mime-type"):
                 if not isinstance(value, str):
                     continue
-                value = value.strip().strip("\"'")
+                value = value.strip().strip("\"'`")
                 if not value:
                     continue
             if canonical_key in cleaned_response:
