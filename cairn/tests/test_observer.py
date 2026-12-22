@@ -7,6 +7,7 @@ from cairn.dispatcher.observer.extractor import (
     EntityObservation,
     ExtractedObservation,
     extract_observation,
+    extract_url_params,
 )
 from cairn.dispatcher.observer.innovator import detect_innovations
 from cairn.dispatcher.observer.processor import process_worker_output
@@ -2496,3 +2497,9 @@ def test_extractor_accepts_nested_compact_technique_without_other_groups() -> No
     obs = extract_observation(json.dumps(payload))
     assert obs.techniques[0].technique == "web/sqli"
     assert obs.techniques[0].result == "vulnerable"
+
+
+def test_extract_url_params_strips_wrappers_from_param_names() -> None:
+    assert extract_url_params(
+        "https://app.test/items/{`id`:int};**sort**=asc?`q`=1&**page**=2"
+    ) == ["id", "page", "q", "sort"]

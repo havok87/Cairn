@@ -627,20 +627,26 @@ def extract_url_params(url: str) -> list[str]:
         return []
     params: set[str] = set()
     for template_param in re.findall(r"\{([^{}/]+)\}", parsed.path):
-        clean_param = template_param.split(":", 1)[0].strip()
+        clean_param = strip_markdown_wrappers(template_param.split(":", 1)[0])
         if clean_param:
             params.add(clean_param)
     for colon_param in re.findall(r"(?:^|/):([A-Za-z_][A-Za-z0-9_-]*)", parsed.path):
-        params.add(colon_param)
+        clean_colon_param = strip_markdown_wrappers(colon_param)
+        if clean_colon_param:
+            params.add(clean_colon_param)
     for matrix_param in re.findall(r";([^/;=]+)=", parsed.path):
-        clean_matrix_param = matrix_param.strip()
+        clean_matrix_param = strip_markdown_wrappers(matrix_param)
         if clean_matrix_param:
             params.add(clean_matrix_param)
     query = parsed.query
     if query:
         query = re.sub(r"(?i)&amp;|&#38;|&#x26;", "&", query)
         query = re.sub(r";(?=[^=;/&]+=)", "&", query)
-        params.update(k.strip() for k in parse_qs(query, keep_blank_values=True) if k.strip())
+        params.update(
+            clean_key
+            for key in parse_qs(query, keep_blank_values=True)
+            if (clean_key := strip_markdown_wrappers(key))
+        )
     return sorted(params)
 
 
