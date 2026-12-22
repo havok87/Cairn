@@ -23,6 +23,13 @@ RESULT_ALIASES: dict[str, str] = {
     "pass": "not_vulnerable",
     "passed": "not_vulnerable",
     "clean": "not_vulnerable",
+    "confirmed": "vulnerable",
+    "exploited": "vulnerable",
+    "no_finding": "not_vulnerable",
+    "no_vulnerability": "not_vulnerable",
+    "false_positive": "not_vulnerable",
+    "unknown": "error",
+    "unconfirmed": "error",
 }
 TEXT_FALLBACK_CONFIDENCE = 0.5
 MAX_EXTRACTED_FOLLOW_UPS = 25
