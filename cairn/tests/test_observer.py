@@ -1854,6 +1854,10 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "window.location.replace('/replaced?from=old');\n"
                                     "document.location.href = '/doc-replace';\n"
                                     "window.open('/popup?mode=1');\n"
+                                    "const injected = document.createElement('script');\n"
+                                    "injected.src = '/dynamic.js';\n"
+                                    "link.href = '/dynamic.css';\n"
+                                    "formEl.action = '/dynamic-form';\n"
                                     "fetch(`/api/users/${userId}?limit=10`);\n"
                                     "axios.post('/api/create', {});\n"
                                     "axios.get('/api/list', { params: { page: 2, sort: 'asc' } });\n"
@@ -1938,6 +1942,13 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     popup = by_key[("endpoint", "https://app.test/popup")]
     assert popup.attributes["methods"] == ["GET"]
     assert popup.attributes["params"] == ["mode"]
+    assert by_key[("endpoint", "https://app.test/dynamic.js")].attributes[
+        "methods"
+    ] == ["GET"]
+    assert by_key[("endpoint", "https://app.test/dynamic.css")].attributes[
+        "methods"
+    ] == ["GET"]
+    assert ("endpoint", "https://app.test/dynamic-form") in by_key
     assert by_key[("endpoint", "https://app.test/api/create")].attributes[
         "methods"
     ] == ["POST"]

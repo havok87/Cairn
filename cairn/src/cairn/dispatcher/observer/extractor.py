@@ -2710,6 +2710,35 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                         ["GET"],
                     )
                 )
+            for dom_prop_match in re.finditer(
+                r"""(?is)\b[A-Za-z_$][A-Za-z0-9_$]*\.(src|href|action)\s*=\s*['"`]([^'"`\s]+)['"`]""",
+                body_text,
+            ):
+                raw_dom_target = strip_url_wrappers(dom_prop_match.group(2))
+                lowered_dom_target = raw_dom_target.lower()
+                if (
+                    not raw_dom_target
+                    or "${" in raw_dom_target
+                    or lowered_dom_target.startswith(
+                        ("#", "data:", "javascript:", "mailto:", "tel:", "about:", "blob:")
+                    )
+                    or not raw_dom_target.startswith(("/", "./", "../", "//"))
+                    and not lowered_dom_target.startswith(("http://", "https://"))
+                ):
+                    continue
+                resolved_dom_target = urljoin(entity.name, raw_dom_target)
+                dom_methods = (
+                    ["GET"]
+                    if dom_prop_match.group(1).lower() in ("src", "href")
+                    else []
+                )
+                candidate_urls.append(
+                    (
+                        raw_dom_target,
+                        normalize_endpoint_url(resolved_dom_target),
+                        dom_methods,
+                    )
+                )
             for xml_link_match in re.finditer(
                 r"""(?is)<(?:[A-Za-z0-9_.-]+:)?(?:address|endpoint|resource|import)\b[^>]*?\b(?:location|href|url|schemaLocation)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""",
                 body_text,
