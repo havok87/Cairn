@@ -1777,6 +1777,10 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         raw_result_value = (
             item.get("status") or item.get("outcome") or item.get("verdict")
         )
+    if isinstance(raw_result_value, str) and raw_result_value.strip().startswith("{"):
+        decoded_result = coerce_json_mapping(raw_result_value)
+        if decoded_result is not None:
+            raw_result_value = decoded_result
     if raw_result_value is None:
         for flag_key in ("vulnerable", "is_vulnerable", "isVulnerable"):
             vulnerable_flag = _coerce_bool_flag(item.get(flag_key))
@@ -1837,6 +1841,10 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
             or item.get("target_entity")
             or item.get("targetEntity")
         )
+    if isinstance(target, str) and target.strip().startswith("{"):
+        decoded_target = coerce_json_mapping(target)
+        if decoded_target is not None:
+            target = decoded_target
     target_id = (
         strip_markdown_wrappers(target)
         if isinstance(target, str) and target.strip()

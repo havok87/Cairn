@@ -3307,3 +3307,31 @@ def test_extractor_decodes_json_stringified_entity_relation_and_technique_items(
     assert obs.entities[0].key == ("endpoint", "https://app.test/encoded-item")
     assert obs.relations[0].source == ("endpoint", "https://app.test/encoded-item")
     assert obs.techniques[0].result == "vulnerable"
+
+
+def test_extractor_decodes_json_stringified_target_and_result_objects() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {"type": "endpoint", "name": "https://app.test/decoded-fields"}
+                ],
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "target": json.dumps(
+                            {
+                                "type": "endpoint",
+                                "name": "https://app.test/decoded-fields",
+                            }
+                        ),
+                        "result": json.dumps({"is_vulnerable": "yes"}),
+                    }
+                ],
+            }
+        )
+    )
+    result = obs.techniques[0]
+    assert result.target_key == ("endpoint", "https://app.test/decoded-fields")
+    assert result.result == "vulnerable"
