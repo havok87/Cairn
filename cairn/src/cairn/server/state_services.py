@@ -296,6 +296,8 @@ def upsert_entity(
         entity_name = entity_name.lower().rstrip(".") or entity_name.lower()
         if entity_name.startswith("[") and entity_name.endswith("]") and ":" in entity_name:
             entity_name = entity_name[1:-1]
+        elif "[" in entity_name or "]" in entity_name:
+            raise HTTPException(422, "host name has malformed brackets")
         try:
             entity_name = str(ipaddress.ip_address(entity_name))
         except ValueError:

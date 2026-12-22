@@ -363,6 +363,8 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
         value = clean.lower().rstrip(".")
         if value.startswith("[") and value.endswith("]") and ":" in value:
             value = value[1:-1]
+        elif "[" in value or "]" in value:
+            return None
         if not value or not value.strip("."):
             return None
         try:

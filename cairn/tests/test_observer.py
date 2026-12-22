@@ -727,6 +727,7 @@ def test_extractor_skips_malformed_colon_host_and_domain_entities() -> None:
             entities=[
                 {"type": "host", "name": "bad:1"},
                 {"type": "domain", "name": "bad:1"},
+                {"type": "host", "name": "[bad]"},
                 {"type": "host", "name": "10.0.0.5"},
             ],
         )
