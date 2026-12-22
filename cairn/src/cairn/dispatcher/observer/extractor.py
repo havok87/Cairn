@@ -2376,6 +2376,20 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                 body_text,
             ):
                 body_methods.update(_method_tokens(method_header_match.group(2)))
+            formdata_fields: dict[str, set[str]] = {}
+            for formdata_decl in re.finditer(
+                r"\b(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*new\s+FormData\s*\(",
+                body_text,
+            ):
+                form_var = formdata_decl.group(1)
+                fields = formdata_fields.setdefault(form_var, set())
+                for append_match in re.finditer(
+                    rf"\b{re.escape(form_var)}\.append\s*\(\s*['\"]([A-Za-z_$][A-Za-z0-9_$]*)['\"]",
+                    body_text,
+                ):
+                    clean_form_param = normalize_parameter_name(append_match.group(1))
+                    if clean_form_param:
+                        fields.add(clean_form_param)
             candidate_urls: list[tuple[str, str, list[str]]] = []
             for match in URL_RE.finditer(body_text):
                 raw_url = match.group(0)
@@ -2499,6 +2513,14 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                             )
                             if clean_config_param:
                                 js_config_params.append(clean_config_param)
+                if after_call and formdata_fields:
+                    for form_body_match in re.finditer(
+                        r"(?i)\bbody\s*:\s*([A-Za-z_$][A-Za-z0-9_$]*)",
+                        after_call,
+                    ):
+                        fields = formdata_fields.get(form_body_match.group(1))
+                        if fields:
+                            js_config_params.extend(sorted(fields))
                 if js_config_params:
                     separator = "&" if "?" in raw_js else "?"
                     raw_js = raw_js + separator + "&".join(

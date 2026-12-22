@@ -1842,6 +1842,9 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "fetch('/api/search', { method: 'POST', body: JSON.stringify({ query: q, limit: 10 }) });\n"
                                     "fetch('/api/filter', { method: 'POST', body: new URLSearchParams({ filter: 'abc', page: 3 }) });\n"
                                     "fetch('/api/csv', { body: new URLSearchParams('row=1&col=2') });\n"
+                                    "const upload = new FormData();\n"
+                                    "upload.append('avatar', file);\n"
+                                    "fetch('/api/upload', { method: 'POST', body: upload });\n"
                                     "fetch(`/api/users/${userId}?limit=10`);\n"
                                     "axios.post('/api/create', {});\n"
                                     "axios.get('/api/list', { params: { page: 2, sort: 'asc' } });\n"
@@ -1896,6 +1899,9 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     assert by_key[("endpoint", "https://app.test/api/csv")].attributes[
         "params"
     ] == ["col", "row"]
+    upload = by_key[("endpoint", "https://app.test/api/upload")]
+    assert upload.attributes["methods"] == ["POST"]
+    assert upload.attributes["params"] == ["avatar"]
     assert by_key[("endpoint", "https://app.test/api/create")].attributes[
         "methods"
     ] == ["POST"]
