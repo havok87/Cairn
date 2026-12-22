@@ -906,7 +906,7 @@ def create_relation(
 
 
 def _resolve_identity_id(conn: sqlite3.Connection, project_id: str, identity_id: str) -> str:
-    identity_id = strip_markdown_wrappers(identity_id)
+    identity_id = clean_surface_token(identity_id)
     if identity_id.casefold() == "anonymous":
         return "anonymous"
     credential = conn.execute(

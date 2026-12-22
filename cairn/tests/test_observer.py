@@ -3417,6 +3417,21 @@ def test_extractor_treats_wildcard_identity_as_unspecified_scope() -> None:
     )
     assert obs.techniques[0].identity_id is None
     assert obs.techniques[1].identity_id == "alice"
+    wrapped = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "identity_id": "<cred001>",
+                        "result": "not_vulnerable",
+                    }
+                ],
+            }
+        )
+    )
+    assert wrapped.techniques[0].identity_id == "cred001"
 
 
 def test_extractor_rejects_punctuation_only_module_attribute() -> None:

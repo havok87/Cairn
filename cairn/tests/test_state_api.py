@@ -1142,6 +1142,19 @@ def test_coverage_scope_inputs_are_normalized(client: TestClient, project_id: st
     assert seeded["target_entity_id"] == eid
     assert seeded["technique"] == "web/sqli"
     assert seeded["identity_id"] == "anon"
+    wrapped_scoped = client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={
+            "cells": [
+                {
+                    "target_entity_id": eid,
+                    "technique": "web/sqli",
+                    "identity_id": "<anonymous>",
+                }
+            ]
+        },
+    ).json()[0]
+    assert wrapped_scoped["identity_id"] == "anonymous"
     assert seeded["http_method"] == "GET"
     assert seeded["parameter"] == "id"
 

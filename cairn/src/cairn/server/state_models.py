@@ -292,7 +292,7 @@ class SeedCoverageItem(BaseModel):
     def strip_required_scope_text(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        cleaned = strip_markdown_wrappers(value)
+        cleaned = clean_surface_token(value)
         return "anonymous" if cleaned.casefold() == "anonymous" else cleaned
 
     @field_validator("http_method", mode="before")
@@ -361,7 +361,7 @@ class UpdateCoverageRequest(BaseModel):
     def strip_identity_id(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        cleaned = strip_markdown_wrappers(value)
+        cleaned = clean_surface_token(value)
         return "anonymous" if cleaned.casefold() == "anonymous" else cleaned
 
     @field_validator("http_method", mode="before")
