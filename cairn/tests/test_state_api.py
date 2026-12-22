@@ -30,6 +30,35 @@ def _entity(client: TestClient, project_id: str, **body) -> dict:
     return response.json()
 
 
+def test_update_coverage_service_normalizes_target_and_technique(
+    client: TestClient, project_id: str
+) -> None:
+    from cairn.server.db import get_conn
+    from cairn.server.state_models import UpdateCoverageRequest
+    from cairn.server.state_services import update_coverage
+
+    eid = _entity(client, project_id, entity_type="host", name="10.0.0.1")["entity"]["id"]
+    with get_conn() as conn:
+        cell = update_coverage(
+            conn,
+            project_id,
+            f" {eid} ",
+            " Recon/Port_Scan ",
+            UpdateCoverageRequest(status="not_vulnerable"),
+        )
+    assert cell.target_entity_id == eid
+    assert cell.technique == "recon/port_scan"
+    with get_conn() as conn:
+        with pytest.raises(Exception):
+            update_coverage(
+                conn,
+                project_id,
+                eid,
+                "   ",
+                UpdateCoverageRequest(status="not_vulnerable"),
+            )
+
+
 def test_create_relation_service_normalizes_and_validates_type(
     client: TestClient, project_id: str
 ) -> None:

@@ -608,9 +608,12 @@ def update_coverage(
     technique: str,
     body: UpdateCoverageRequest,
 ) -> CoverageCell:
+    target_entity_id = target_entity_id.strip()
+    technique = technique.strip().lower()
+    if not technique:
+        raise HTTPException(422, "technique must not be blank")
     get_entity_or_404(conn, project_id, target_entity_id)
     now = utcnow()
-    technique = technique.strip().lower()
     identity_id = body.identity_id.strip()
     http_method = body.http_method.strip().upper()
     parameter = body.parameter.strip()
