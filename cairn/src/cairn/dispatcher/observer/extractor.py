@@ -862,9 +862,32 @@ def _entity_key(value: Any) -> EntityKey | None:
     return (entity_type, clean)
 
 
-def _parse_header_list(raw_headers: list[object]) -> dict[str, str]:
-    parsed_headers: dict[str, str] = {}
+def _parse_header_list(raw_headers: list[object]) -> dict[str, object]:
+    parsed_headers: dict[str, object] = {}
     for header_item in raw_headers:
+        if isinstance(header_item, dict):
+            raw_name = (
+                header_item.get("name")
+                or header_item.get("key")
+                or header_item.get("header")
+            )
+            raw_value = header_item.get("value", "")
+            parsed_headers_entry = (
+                (raw_name, raw_value)
+                if isinstance(raw_name, str) and raw_name.strip()
+                else None
+            )
+            if parsed_headers_entry is None:
+                continue
+            header_name, header_value = parsed_headers_entry
+            clean_name = header_name.strip()
+            clean_value = raw_value.strip() if isinstance(raw_value, str) else raw_value
+            lowered = clean_name.lower()
+            for existing_name in list(parsed_headers):
+                if str(existing_name).strip().lower() == lowered:
+                    parsed_headers.pop(existing_name)
+            parsed_headers[clean_name] = clean_value
+            continue
         if not isinstance(header_item, str) or ":" not in header_item:
             continue
         header_name, header_value = header_item.split(":", 1)
