@@ -1061,6 +1061,8 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     if not isinstance(attributes, dict):
         attributes = item.get("attrs")
     metadata = item.get("metadata")
+    if not isinstance(metadata, dict):
+        metadata = item.get("meta")
     if isinstance(metadata, dict):
         combined_attributes = dict(metadata)
         if isinstance(attributes, dict):
