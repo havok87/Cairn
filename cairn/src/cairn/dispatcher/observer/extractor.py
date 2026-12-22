@@ -2134,9 +2134,26 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
         for body_text in _html_markup_values(entity.attributes):
             if len(body_text) > 1_000_000:
                 continue
+            candidate_urls: list[tuple[str, str]] = []
             for match in URL_RE.finditer(body_text):
                 raw_url = match.group(0)
-                url = normalize_endpoint_url(strip_url_wrappers(raw_url))
+                candidate_urls.append(
+                    (raw_url, normalize_endpoint_url(strip_url_wrappers(raw_url)))
+                )
+            for directive_match in re.finditer(
+                r"(?im)^\s*(?://|/\*)[#@]\s*source(?:Mapping)?URL\s*=\s*([^\s*]+)",
+                body_text,
+            ):
+                raw_directive = strip_url_wrappers(directive_match.group(1))
+                if not raw_directive or raw_directive.lower().startswith(
+                    ("data:", "blob:", "javascript:", "about:")
+                ):
+                    continue
+                resolved_directive = urljoin(entity.name, raw_directive)
+                candidate_urls.append(
+                    (raw_directive, normalize_endpoint_url(resolved_directive))
+                )
+            for raw_url, url in candidate_urls:
                 if not url or not _valid_absolute_endpoint_url(url):
                     continue
                 try:

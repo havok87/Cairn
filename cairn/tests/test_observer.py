@@ -1774,7 +1774,19 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                 )
                             }
                         },
-                    }
+                    },
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/static/app.js",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "//# sourceMappingURL=app.js.map\n"
+                                    "//# sourceURL=https://app.test/static/app.js\n"
+                                )
+                            }
+                        },
+                    },
                 ],
             }
         )
@@ -1784,6 +1796,10 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     assert by_key[("endpoint", "https://app.test/secret")].attributes["params"] == [
         "token"
     ]
+    assert (
+        "endpoint",
+        "https://app.test/static/app.js.map",
+    ) in by_key
     assert not any("other.test" in name for _, name in by_key)
 
 
