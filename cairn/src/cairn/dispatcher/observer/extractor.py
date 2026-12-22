@@ -110,12 +110,42 @@ def is_static_asset(name: str, attributes: dict[str, object] | None = None) -> b
     return path.endswith(STATIC_ASSET_EXTENSIONS) or _has_static_content_type(attributes)
 
 
+URL_WRAPPER_PAIRS = {
+    "`": "`",
+    '"': '"',
+    "'": "'",
+    "*": "*",
+    "<": ">",
+    "(": ")",
+    "[": "]",
+    "{": "}",
+    "\u201c": "\u201d",
+    "\u2018": "\u2019",
+}
+
+
+def _strip_url_wrappers(url: str) -> str:
+    """Strip matching outer wrappers and trailing punctuation without mangling URL paths."""
+    text = url.strip()
+    while True:
+        updated = text.rstrip(".,;:*").strip()
+        while len(updated) >= 2 and updated[-1] == URL_WRAPPER_PAIRS.get(updated[0]):
+            inner = updated[1:-1].strip()
+            if not inner:
+                break
+            updated = inner
+        updated = updated.strip("`\"'<>*\u201c\u201d\u2018\u2019")
+        if updated == text:
+            return text
+        text = updated
+
+
 def normalize_endpoint_url(url: str) -> str:
     """Normalize an endpoint URL by trimming trailing punctuation, query strings, and fragments.
 
     Scheme and host are case-insensitive, so canonicalize them while preserving path casing.
     """
-    clean = url.strip().strip("`\"'<>*()[]{} \u201c\u201d\u2018\u2019").rstrip(".,;:*").split("?", 1)[0].split("#", 1)[0]
+    clean = _strip_url_wrappers(url).split("?", 1)[0].split("#", 1)[0]
     if clean.lower().startswith(("http://", "https://")):
         scheme, _, rest = clean.partition("://")
         authority, slash, path = rest.partition("/")
@@ -174,7 +204,7 @@ def endpoint_canonical_key(url: str) -> str:
 
 def extract_url_params(url: str) -> list[str]:
     """Extract sorted unique query parameter names from a URL, if any."""
-    cleaned = url.strip().strip("`\"'<>*()[]{} \u201c\u201d\u2018\u2019").rstrip(".,;:*")
+    cleaned = _strip_url_wrappers(url)
     try:
         query = urlsplit(cleaned).query
     except ValueError:

@@ -252,10 +252,6 @@ def upsert_entity(
                 clear_keys.add(field)
     incoming_attributes = _normalize_surface_attributes(body.attributes)
     entity_name = body.name.strip()
-    if body.entity_type == "endpoint":
-        potential_name = entity_name.strip("`\"'<>*()[]{} \u201c\u201d\u2018\u2019").rstrip(".,;:*")
-        if not potential_name:
-            raise HTTPException(422, "endpoint name must not be blank")
     if body.entity_type == "domain":
         entity_name = entity_name.lower().rstrip(".")
         if not entity_name:

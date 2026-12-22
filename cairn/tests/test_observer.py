@@ -158,6 +158,16 @@ def test_extracted_duplicate_entities_merge_nested_response_headers() -> None:
     }
 
 
+def test_endpoint_normalization_preserves_balanced_path_punctuation() -> None:
+    from cairn.dispatcher.observer.extractor import extract_url_params, normalize_endpoint_url
+
+    assert normalize_endpoint_url("https://app.test/wiki/Foo_(bar)") == "https://app.test/wiki/Foo_(bar)"
+    assert normalize_endpoint_url("https://app.test/items[0]") == "https://app.test/items[0]"
+    assert normalize_endpoint_url("(https://app.test/path).") == "https://app.test/path"
+    assert normalize_endpoint_url("[https://app.test/path]") == "https://app.test/path"
+    assert extract_url_params("https://app.test/items[0]?x=1") == ["x"]
+
+
 def test_extractor_normalizes_wrapped_relative_endpoint_paths() -> None:
     obs = extract_observation(
         _wrapped(
