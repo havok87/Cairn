@@ -3048,3 +3048,21 @@ def test_state_extracts_parameters_from_nested_request_metadata(
         },
     )["entity"]
     assert endpoint["attributes"]["params"] == ["filter", "page", "q"]
+
+
+def test_state_extracts_parameters_from_request_body_metadata(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/request-body-params-state",
+        attributes={
+            "request": {
+                "json": {"username": "alice", "role": "admin"},
+                "form": "remember=1&next=%2Fhome",
+            }
+        },
+    )["entity"]
+    assert endpoint["attributes"]["params"] == ["next", "remember", "role", "username"]

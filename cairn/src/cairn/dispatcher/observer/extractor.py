@@ -754,12 +754,26 @@ def params_from_request_metadata(attributes: dict[str, object]) -> list[str]:
         "urlquery",
         "requestquery",
     }
+    body_keys = {
+        "body",
+        "json",
+        "data",
+        "form",
+        "formdata",
+        "formparams",
+        "bodyparams",
+        "postdata",
+        "payload",
+        "fields",
+    }
     for raw_name, raw_value in request.items():
         normalized_key = "".join(
             char for char in camel_to_snake(clean_edge_wrapped_token(str(raw_name)))
             if char.isalnum()
         )
         if canonical_attribute_key(raw_name) == "params" or normalized_key in query_keys:
+            params.update(_params_from_request_value(raw_value))
+        elif normalized_key in body_keys:
             params.update(_params_from_request_value(raw_value))
         elif normalized_key in url_keys and isinstance(raw_value, str):
             params.update(extract_url_params(raw_value))

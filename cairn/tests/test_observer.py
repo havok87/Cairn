@@ -4834,3 +4834,28 @@ def test_extractor_extracts_parameters_from_nested_request_metadata() -> None:
     )
     endpoint = next(e for e in obs.entities if e.entity_type == "endpoint")
     assert endpoint.attributes["params"] == ["filter", "page", "q"]
+
+
+def test_extractor_extracts_parameters_from_request_body_metadata() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/request-body-params",
+                        "attributes": {
+                            "request": {
+                                "json": {"username": "alice", "role": "admin"},
+                                "form": "remember=1&next=%2Fhome",
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = next(e for e in obs.entities if e.entity_type == "endpoint")
+    assert endpoint.attributes["params"] == ["next", "remember", "role", "username"]
