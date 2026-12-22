@@ -5322,6 +5322,9 @@ def test_normalize_technique_id_accepts_expanded_web_aliases() -> None:
 
 def test_normalize_entity_type_accepts_plural_and_api_endpoint_aliases() -> None:
     assert normalize_entity_type("routes") == "endpoint"
+    assert normalize_entity_type("path") == "endpoint"
+    assert normalize_entity_type("links") == "endpoint"
+    assert normalize_entity_type("api route") == "endpoint"
     assert normalize_entity_type("API Endpoint") == "endpoint"
     assert normalize_entity_type("hostnames") == "host"
     assert normalize_entity_type("fqdns") == "domain"
