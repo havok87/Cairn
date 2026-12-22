@@ -330,11 +330,13 @@ def _hint_boost(hint_text: str, entity: Entity, technique: str) -> float:
     category = technique.split("/", 1)[0]
     short_technique = technique.rsplit("/", 1)[-1]
     spaced_technique = short_technique.replace("_", " ")
+    hyphen_technique = short_technique.replace("_", "-")
     mentioned = (
         _entity_mentioned_in_hint(hint_text, entity)
         or technique in hint_text
         or short_technique in hint_text
         or (spaced_technique != short_technique and spaced_technique in hint_text)
+        or (hyphen_technique != short_technique and hyphen_technique in hint_text)
         or re.search(rf"\b{re.escape(category)}\b", hint_text) is not None
     )
     return HINT_BOOST if mentioned else 1.0

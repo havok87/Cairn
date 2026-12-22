@@ -1455,3 +1455,16 @@ def test_probe_prompt_bounds_large_target_and_related_attributes() -> None:
     assert target_payload["attributes"]["methods"] == ["GET"]
     known = json.loads(replacements["known_state"])
     assert len(known["related_entities"][0]["attributes"]["body"]) <= 2000
+
+
+def test_hint_matches_hyphenated_technique_alias() -> None:
+    gaps = [_cell("e001", "web/authz_bypass", 0.5), _cell("e002", "recon/port_scan", 0.6)]
+    commands = plan_probes(
+        gaps,
+        ENTITIES,
+        EngagementPolicy(),
+        ["focus on authz-bypass"],
+        set(),
+        9,
+    )
+    assert commands[0].technique == "web/authz_bypass"
