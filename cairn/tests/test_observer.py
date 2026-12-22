@@ -2503,3 +2503,36 @@ def test_extract_url_params_strips_wrappers_from_param_names() -> None:
     assert extract_url_params(
         "https://app.test/items/{`id`:int};**sort**=asc?`q`=1&**page**=2"
     ) == ["id", "page", "q", "sort"]
+
+
+def test_extractor_accepts_target_entity_id_and_entity_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {"type": "endpoint", "name": "https://app.test/alias-target"}
+                ],
+                "techniques_applied": [
+                    {
+                        "technique": "web/xss",
+                        "target_entity_id": "`https://app.test/alias-target`",
+                        "result": "vulnerable",
+                    },
+                    {
+                        "technique": "web/sqli",
+                        "targetEntity": {
+                            "type": "endpoint",
+                            "name": "https://app.test/alias-target",
+                        },
+                        "result": "not_vulnerable",
+                    },
+                ],
+            }
+        )
+    )
+    assert obs.techniques[0].target_id == "https://app.test/alias-target"
+    assert obs.techniques[1].target_key == (
+        "endpoint",
+        "https://app.test/alias-target",
+    )

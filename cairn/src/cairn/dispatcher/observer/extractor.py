@@ -1563,7 +1563,14 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         return
     target = item.get("target")
     if target is None:
-        target = item.get("target_id") or item.get("targetId")
+        target = (
+            item.get("target_id")
+            or item.get("targetId")
+            or item.get("target_entity_id")
+            or item.get("targetEntityId")
+            or item.get("target_entity")
+            or item.get("targetEntity")
+        )
     target_id = (
         strip_markdown_wrappers(target)
         if isinstance(target, str) and target.strip()
