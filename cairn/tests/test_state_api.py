@@ -1106,7 +1106,7 @@ def test_policy_lists_and_weight_keys_are_normalized(client: TestClient, project
         f"/projects/{project_id}/state/policy",
         json={
             "scope": [" *ginandjuice.shop* ", " *GINANDJUICE.shop* ", " ", ""],
-            "allowed_categories": [" WEB ", "", "web"],
+            "allowed_categories": [" WEB ", "", "web", "**Recon.**"],
             "blocked_techniques": [" Web/XSS ", "web/xss"],
             "weights": {" WEB ": 2.0, " ": 3.0},
         },
@@ -1114,7 +1114,7 @@ def test_policy_lists_and_weight_keys_are_normalized(client: TestClient, project
     assert response.status_code == 200, response.text
     policy = response.json()["policy"]
     assert policy["scope"] == ["*ginandjuice.shop*"]
-    assert policy["allowed_categories"] == ["web"]
+    assert policy["allowed_categories"] == ["web", "recon"]
     assert policy["blocked_techniques"] == ["web/xss"]
     assert policy["weights"] == {"web": 2.0}
 
