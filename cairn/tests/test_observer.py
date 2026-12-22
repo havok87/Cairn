@@ -3126,3 +3126,34 @@ def test_extractor_parses_stringified_structured_lists_and_mappings() -> None:
     assert obs.entities[0].key == ("host", "10.0.0.21")
     assert obs.techniques[0].technique == "web/sqli"
     assert obs.techniques[0].result == "vulnerable"
+
+
+def test_extractor_coerces_json_stringified_mappings_headers_and_response() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/json-strings",
+                        "attributes": json.dumps(
+                            {
+                                "methods": ["get"],
+                                "headers": json.dumps({"Location": "/next"}),
+                                "response": json.dumps(
+                                    {"content_type": "`text/css`"}
+                                ),
+                            }
+                        ),
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = next(e for e in obs.entities if e.name == "https://app.test/json-strings")
+    assert endpoint.attributes["methods"] == ["GET"]
+    assert endpoint.attributes["headers"] == {"Location": "/next"}
+    assert endpoint.attributes["response"]["content_type"] == "text/css"
+    assert ("endpoint", "https://app.test/next") in [e.key for e in obs.entities]

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from fastapi.testclient import TestClient
 import pytest
 
@@ -2236,3 +2238,20 @@ def test_import_inventory_normalizes_wrapped_list_items_and_dedupes(
     assert by_type["module"] == ["billing"]
     assert by_type["host"] == ["10.0.0.5"]
     assert by_type["credential"] == ["alice:secret"]
+
+
+def test_upsert_coerces_json_stringified_headers_and_response(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/json-string-state",
+        attributes={
+            "headers": json.dumps([{"name": "Content-Type", "value": "image/png"}]),
+            "response": json.dumps({"headers": json.dumps({"X-Test": "1"})}),
+        },
+    )["entity"]
+    assert endpoint["attributes"]["headers"] == {"Content-Type": "image/png"}
+    assert endpoint["attributes"]["response"]["headers"] == {"X-Test": "1"}

@@ -17,6 +17,7 @@ from cairn.dispatcher.controller.techniques import (
 from cairn.dispatcher.observer.extractor import (
     camel_to_snake,
     clean_surface_token,
+    coerce_json_mapping,
     extract_url_params,
     is_static_asset,
     methods_from_allow_headers,
@@ -163,6 +164,16 @@ def _coerce_header_map(value: Any) -> dict[str, Any] | None:
                 parsed_headers[header_name] = header_value.strip()
         return _merge_header_map({}, parsed_headers)
     if isinstance(value, str):
+        stripped_value = value.strip()
+        if stripped_value.startswith(("{", "[")):
+            try:
+                parsed_json = json.loads(stripped_value)
+            except json.JSONDecodeError:
+                parsed_json = None
+            if isinstance(parsed_json, dict):
+                return _merge_header_map({}, parsed_json)
+            if isinstance(parsed_json, list):
+                return _coerce_header_map(parsed_json)
         parsed_headers: dict[str, Any] = {}
         for header_line in value.splitlines():
             if ":" not in header_line:
@@ -379,9 +390,11 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             normalized[header_field] = coerced
         else:
             normalized.pop(header_field, None)
-    response_map = normalized.get("response")
-    if not isinstance(response_map, dict):
+    response_map = coerce_json_mapping(normalized.get("response"))
+    if response_map is None:
         normalized.pop("response", None)
+    else:
+        normalized["response"] = response_map
     if isinstance(response_map, dict):
         cleaned_response: dict[str, object] = {}
         for response_key, raw_value in response_map.items():

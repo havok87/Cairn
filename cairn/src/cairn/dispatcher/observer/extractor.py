@@ -232,12 +232,34 @@ def _surface_list_items(value: object) -> list[str]:
     return []
 
 
+def coerce_json_mapping(value: object) -> dict[str, Any] | None:
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, str) and value.strip().startswith("{"):
+        try:
+            parsed = json.loads(value)
+        except json.JSONDecodeError:
+            return None
+        return parsed if isinstance(parsed, dict) else None
+    return None
+
+
 def _coerce_header_map(value: object) -> dict[str, object] | None:
     if isinstance(value, dict):
         return _normalize_header_mapping(value)
     if isinstance(value, list):
         return _parse_header_list(value)
     if isinstance(value, str):
+        stripped_value = value.strip()
+        if stripped_value.startswith(("{", "[")):
+            try:
+                parsed_json = json.loads(stripped_value)
+            except json.JSONDecodeError:
+                parsed_json = None
+            if isinstance(parsed_json, dict):
+                return _normalize_header_mapping(parsed_json)
+            if isinstance(parsed_json, list):
+                return _parse_header_list(parsed_json)
         parsed_headers: dict[str, object] = {}
         for header_line in value.splitlines():
             if ":" not in header_line:
@@ -1473,13 +1495,13 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             flat_attributes[canonical_key] = raw_value
     combined_attributes: dict[str, Any] = {}
     for metadata_key in ("metadata", "meta", "properties", "props"):
-        candidate_metadata = item.get(metadata_key)
-        if isinstance(candidate_metadata, dict):
+        candidate_metadata = coerce_json_mapping(item.get(metadata_key))
+        if candidate_metadata is not None:
             combined_attributes.update(candidate_metadata)
     combined_attributes.update(flat_attributes)
     for attributes_key in ("attrs", "attributes"):
-        candidate_attributes = item.get(attributes_key)
-        if isinstance(candidate_attributes, dict):
+        candidate_attributes = coerce_json_mapping(item.get(attributes_key))
+        if candidate_attributes is not None:
             combined_attributes.update(candidate_attributes)
     attributes = combined_attributes
     raw_confidence = item.get("confidence")
@@ -1504,9 +1526,11 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             attributes[header_field] = parsed_headers
         else:
             attributes.pop(header_field, None)
-    response_map = attributes.get("response")
-    if not isinstance(response_map, dict):
+    response_map = coerce_json_mapping(attributes.get("response"))
+    if response_map is None:
         attributes.pop("response", None)
+    else:
+        attributes["response"] = response_map
     if isinstance(response_map, dict):
         cleaned_response: dict[str, object] = {}
         for response_key, raw_value in response_map.items():
