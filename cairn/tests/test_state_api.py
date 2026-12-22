@@ -2624,3 +2624,25 @@ def test_coverage_seed_accepts_json_stringified_cells_list(
     )
     assert response.status_code == 200, response.text
     assert response.json()[0]["http_method"] == "GET"
+
+
+def test_processed_observation_accepts_json_stringified_structured_and_innovations(
+    client: TestClient, project_id: str
+) -> None:
+    stored = client.post(
+        f"/projects/{project_id}/state/observations",
+        json={"worker_name": "w1", "raw_text": "raw"},
+    )
+    assert stored.status_code == 201, stored.text
+    oid = stored.json()["id"]
+    response = client.post(
+        f"/projects/{project_id}/state/observations/{oid}/processed",
+        json={
+            "structured": json.dumps({"entities": []}),
+            "innovations": json.dumps([{"kind": "new_entity"}]),
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["structured"] == {"entities": []}
+    assert body["innovations"] == [{"kind": "new_entity"}]

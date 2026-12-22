@@ -438,6 +438,25 @@ class ProcessObservationRequest(BaseModel):
     structured: dict[str, Any]
     innovations: list[dict[str, Any]]
 
+    @field_validator("structured", mode="before")
+    @classmethod
+    def parse_json_structured(cls, value: Any) -> Any:
+        return coerce_json_mapping(value) if isinstance(value, str) else value
+
+    @field_validator("innovations", mode="before")
+    @classmethod
+    def parse_json_innovations(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            stripped_value = value.lstrip("\ufeff").strip()
+            if stripped_value.startswith("["):
+                try:
+                    parsed = json.loads(stripped_value)
+                except json.JSONDecodeError:
+                    return value
+                if isinstance(parsed, list):
+                    return parsed
+        return value
+
 
 class InventoryEndpoint(BaseModel):
     url: str = Field(min_length=1)
