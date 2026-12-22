@@ -28,6 +28,18 @@ def _normalize_policy_technique(value: str) -> str:
     return normalized
 
 
+def _coerce_numeric_text(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    cleaned = clean_surface_token(value)
+    try:
+        if cleaned.endswith("%"):
+            return float(cleaned[:-1].strip()) / 100.0
+        return float(cleaned)
+    except ValueError:
+        return value
+
+
 class Entity(BaseModel):
     id: str
     entity_type: EntityType
@@ -215,15 +227,7 @@ class UpsertEntityRequest(BaseModel):
     @field_validator("confidence", mode="before")
     @classmethod
     def normalize_confidence_input(cls, value: Any) -> Any:
-        if not isinstance(value, str):
-            return value
-        cleaned = clean_surface_token(value)
-        try:
-            if cleaned.endswith("%"):
-                return float(cleaned[:-1].strip()) / 100.0
-            return float(cleaned)
-        except ValueError:
-            return value
+        return _coerce_numeric_text(value)
 
     @field_validator("source_fact_id", mode="before")
     @classmethod
@@ -284,6 +288,11 @@ class SeedCoverageItem(BaseModel):
     @classmethod
     def strip_parameter(cls, value: Any) -> Any:
         return normalize_parameter_name(value) if isinstance(value, str) else value
+
+    @field_validator("priority", mode="before")
+    @classmethod
+    def normalize_priority_input(cls, value: Any) -> Any:
+        return _coerce_numeric_text(value)
 
 
 class SeedCoverageRequest(BaseModel):
@@ -347,6 +356,11 @@ class UpdateCoverageRequest(BaseModel):
     @classmethod
     def strip_parameter(cls, value: Any) -> Any:
         return normalize_parameter_name(value) if isinstance(value, str) else value
+
+    @field_validator("priority", mode="before")
+    @classmethod
+    def normalize_priority_input(cls, value: Any) -> Any:
+        return _coerce_numeric_text(value)
 
     @field_validator("result_summary", "worker_name", "source_fact_id", mode="before")
     @classmethod

@@ -2314,3 +2314,36 @@ def test_upsert_entity_normalizes_wrapped_and_percentage_confidence(
         json={"entity_type": "host", "name": "10.0.0.32", "confidence": "bad"},
     )
     assert invalid.status_code == 422
+
+
+def test_coverage_priority_accepts_wrapped_and_percentage_values(
+    client: TestClient, project_id: str
+) -> None:
+    eid = _entity(
+        client, project_id, entity_type="endpoint", name="https://app.test/priority-text"
+    )["entity"]["id"]
+    seeded = client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={
+            "cells": [
+                {
+                    "target_entity_id": eid,
+                    "technique": "web/sqli",
+                    "priority": "“**80%**”",
+                }
+            ]
+        },
+    )
+    assert seeded.status_code == 200, seeded.text
+    assert seeded.json()[0]["priority"] == 0.8
+    updated = client.put(
+        f"/projects/{project_id}/state/coverage/{eid}/web/sqli",
+        json={"status": "not_vulnerable", "priority": "`0.7`"},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["priority"] == 0.7
+    invalid = client.put(
+        f"/projects/{project_id}/state/coverage/{eid}/web/sqli",
+        json={"status": "not_vulnerable", "priority": "bad"},
+    )
+    assert invalid.status_code == 422
