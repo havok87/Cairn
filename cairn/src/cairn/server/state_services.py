@@ -221,10 +221,13 @@ def _merge_surface_attribute_values(
     if canonical_key in ("module", "role", "username", "content_type", "content-type", "mime_type", "mime-type", "verified"):
         if canonical_key == "verified":
             valid_existing = isinstance(existing, (bool, str)) and (
-                not isinstance(existing, str) or bool(existing.strip())
+                not isinstance(existing, str)
+                or bool(strip_markdown_wrappers(existing).strip())
             )
         else:
-            valid_existing = isinstance(existing, str) and bool(existing.strip())
+            valid_existing = isinstance(existing, str) and bool(
+                strip_markdown_wrappers(existing).strip()
+            )
         return existing if valid_existing else incoming
     if canonical_key == "response":
         if isinstance(incoming, dict) and not isinstance(existing, dict):
@@ -326,7 +329,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             if attr_value is None:
                 normalized.pop(attr_key, None)
             elif isinstance(attr_value, str):
-                stripped = attr_value.strip().strip("\"'`")
+                stripped = strip_markdown_wrappers(attr_value)
                 if stripped:
                     normalized[attr_key] = stripped
                 else:
@@ -360,7 +363,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             if canonical_key in ("content_type", "content-type", "mime_type", "mime-type"):
                 if not isinstance(value, str):
                     continue
-                value = value.strip().strip("\"'`")
+                value = strip_markdown_wrappers(value)
                 if not value:
                     continue
             if canonical_key in cleaned_response:

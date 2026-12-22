@@ -2019,6 +2019,22 @@ def test_extractor_strips_backticks_from_content_type() -> None:
         )
     )
     assert obs.entities[0].attributes["content_type"] == "image/png"
+    wrapped = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/asset",
+                        "attributes": {"content_type": "**image/png**"},
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert wrapped.entities[0].attributes["content_type"] == "image/png"
 
 
 def test_extractor_records_header_endpoint_discovery_relation() -> None:

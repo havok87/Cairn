@@ -2046,6 +2046,14 @@ def test_upsert_wrapper_only_metadata_values_clear_previous_state(
         attributes={"content_type": "``"},
     )["entity"]
     assert "content_type" not in cleared_endpoint["attributes"]
+    restored = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name=endpoint["name"],
+        attributes={"content_type": "**text/css**"},
+    )["entity"]
+    assert restored["attributes"]["content_type"] == "text/css"
 
 
 def test_upsert_strips_markdown_wrappers_from_attribute_keys(

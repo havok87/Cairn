@@ -234,10 +234,13 @@ def _merge_surface_attribute_values(
     if canonical_key in ("module", "role", "username", "content_type", "content-type", "mime_type", "mime-type", "verified"):
         if canonical_key == "verified":
             valid_existing = isinstance(existing, (bool, str)) and (
-                not isinstance(existing, str) or bool(existing.strip())
+                not isinstance(existing, str)
+                or bool(strip_markdown_wrappers(existing).strip())
             )
         else:
-            valid_existing = isinstance(existing, str) and bool(existing.strip())
+            valid_existing = isinstance(existing, str) and bool(
+                strip_markdown_wrappers(existing).strip()
+            )
         return existing if valid_existing else incoming
     if canonical_key == "response":
         if isinstance(incoming, dict) and not isinstance(existing, dict):
@@ -315,7 +318,7 @@ def _has_static_content_type(attributes: dict[str, object] | None) -> bool:
         for item in values:
             if not isinstance(item, str):
                 continue
-            content_type = item.split(";", 1)[0].strip().strip("\"'`").strip().lower()
+            content_type = strip_markdown_wrappers(item.split(";", 1)[0]).lower()
             if content_type.startswith(STATIC_CONTENT_TYPE_PREFIXES):
                 return True
     return False
@@ -1154,7 +1157,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             if canonical_key in ("content_type", "content-type", "mime_type", "mime-type"):
                 if not isinstance(value, str):
                     continue
-                value = value.strip().strip("\"'`")
+                value = strip_markdown_wrappers(value)
                 if not value:
                     continue
             if canonical_key in cleaned_response:
@@ -1188,7 +1191,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     for attr_key, attr_value in list(attributes.items()):
         if str(attr_key).lower() in ("content_type", "content-type", "mime_type", "mime-type"):
             if isinstance(attr_value, str):
-                attributes[attr_key] = attr_value.strip().strip("\"'`")
+                attributes[attr_key] = strip_markdown_wrappers(attr_value)
             elif attr_value is not None:
                 attributes.pop(attr_key, None)
     for first_key, second_key in (("content_type", "content-type"), ("mime_type", "mime-type")):
