@@ -5,7 +5,7 @@ import re
 from importlib import resources
 from typing import Any
 
-from cairn.dispatcher.observer.extractor import clean_edge_wrapped_token, clean_surface_token, credential_username_aliases
+from cairn.dispatcher.observer.extractor import clean_surface_token, credential_username_aliases
 from cairn.server.state_models import CoverageSummary, EngagementPolicy, Entity, SystemState
 
 MAX_PROBE_HINTS = 25

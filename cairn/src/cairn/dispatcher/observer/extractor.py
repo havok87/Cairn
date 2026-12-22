@@ -1679,7 +1679,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     except ValueError:
         return _from_text(raw_text.strip())
     data = _unwrap(payload)
-    description = _description(data) or raw_text.strip()
+    description = extract_description(data) or raw_text.strip()
     structured_keys = PROBE_STRUCTURED_KEYS
     compact_value = (
         data.get("technique")
@@ -1892,7 +1892,7 @@ def _unwrap(payload: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
-def _description(data: dict[str, Any]) -> str:
+def extract_description(data: dict[str, Any]) -> str:
     for key in ("description", "summary", "message", "details", "detail"):
         description = data.get(key)
         if isinstance(description, str):

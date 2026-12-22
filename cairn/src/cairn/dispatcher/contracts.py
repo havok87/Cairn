@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from cairn.dispatcher.observer.extractor import coerce_accepted_flag
+from cairn.dispatcher.observer.extractor import coerce_accepted_flag, extract_description
 from cairn.dispatcher.output_parser import (
     COMPACT_TECHNIQUE_SIGNAL_KEYS,
     PROBE_STRUCTURED_KEYS,
@@ -141,8 +141,8 @@ def validate_bootstrap_execute_payload(payload: dict[str, Any]) -> tuple[str, di
     fact = data.get("fact")
     if not isinstance(fact, dict):
         raise ValueError("fact is required")
-    fact_description = _probe_description(fact)
-    if fact_description is None:
+    fact_description = extract_description(fact)
+    if not fact_description:
         raise ValueError("fact.description is required")
 
     result = {"fact_description": fact_description}
@@ -151,8 +151,8 @@ def validate_bootstrap_execute_payload(payload: dict[str, Any]) -> tuple[str, di
         raise ValueError("complete is required")
     if not isinstance(complete, dict):
         raise ValueError("complete must be an object")
-    complete_description = _probe_description(complete)
-    if complete_description is None:
+    complete_description = extract_description(complete)
+    if not complete_description:
         raise ValueError("complete.description is required")
     result["complete_description"] = complete_description
     return "complete", result
@@ -174,8 +174,8 @@ def validate_bootstrap_conclude_payload(payload: dict[str, Any]) -> tuple[str, s
     fact = data.get("fact")
     if not isinstance(fact, dict):
         raise ValueError("fact is required")
-    fact_description = _probe_description(fact)
-    if fact_description is None:
+    fact_description = extract_description(fact)
+    if not fact_description:
         raise ValueError("fact.description is required")
     return "fact", fact_description
 
@@ -190,20 +190,10 @@ def validate_explore_payload(payload: dict[str, Any]) -> tuple[str, str | None]:
         data = payload
     if not isinstance(data, dict):
         raise ValueError("accepted must be true or false")
-    description = _probe_description(data)
-    if description is None:
+    description = extract_description(data)
+    if not description:
         raise ValueError("description is required")
     return "fact", description
-
-
-def _probe_description(data: dict[str, Any]) -> str | None:
-    for key in ("description", "summary", "message", "details"):
-        value = data.get(key)
-        if isinstance(value, str):
-            cleaned = value.lstrip("\ufeff").strip()
-            if cleaned:
-                return cleaned
-    return None
 
 
 def validate_probe_payload(payload: dict[str, Any]) -> tuple[str, str | None]:
@@ -224,13 +214,13 @@ def validate_probe_payload(payload: dict[str, Any]) -> tuple[str, str | None]:
                 and bool(COMPACT_TECHNIQUE_SIGNAL_KEYS & set(compact_value))
             )
         )
-        if _probe_description(payload) is None or not (
+        if not extract_description(payload) or not (
             PROBE_STRUCTURED_KEYS & set(payload) or has_compact_technique
         ):
             raise ValueError("accepted must be true or false")
         data = payload
     assert data is not None
-    description = _probe_description(data)
-    if description is None:
+    description = extract_description(data)
+    if not description:
         raise ValueError("description is required")
     return "fact", description
