@@ -1118,6 +1118,11 @@ def extract_html_links(
                     poster = tag_attrs.get("poster", "").strip()
                     if poster:
                         extra_targets.append((poster, []))
+                for srcset_key in ("srcset", "imagesrcset"):
+                    for candidate in tag_attrs.get(srcset_key, "").split(","):
+                        srcset_url = candidate.strip().split(None, 1)[0] if candidate.strip() else ""
+                        if srcset_url:
+                            extra_targets.append((srcset_url, []))
                 if tag_name in ("a", "area"):
                     for ping_target in tag_attrs.get("ping", "").split():
                         ping_target = ping_target.strip()
@@ -1132,6 +1137,27 @@ def extract_html_links(
             if target and link_key not in seen_links:
                 seen_links.add(link_key)
                 links.append((target, link_methods, []))
+        css_targets: list[str] = []
+        for css_match in re.finditer(
+            r"url\(\s*['\"]?([^'\")\s]+)['\"]?\s*\)", markup, re.IGNORECASE
+        ):
+            css_targets.append(html.unescape(css_match.group(1)).strip())
+        for import_match in re.finditer(
+            r"@import\s+['\"]([^'\"]+)['\"]", markup, re.IGNORECASE
+        ):
+            css_targets.append(html.unescape(import_match.group(1)).strip())
+        for css_target in css_targets:
+            lowered_target = css_target.lower()
+            if (
+                not css_target
+                or lowered_target.startswith(("data:", "javascript:", "about:", "#"))
+                or any(ch.isspace() for ch in css_target)
+            ):
+                continue
+            link_key = (css_target, ())
+            if link_key not in seen_links:
+                seen_links.add(link_key)
+                links.append((css_target, [], []))
     return links
 
 def params_from_template_metadata(attributes: dict[str, object]) -> list[str]:

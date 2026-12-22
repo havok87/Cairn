@@ -5169,6 +5169,39 @@ def test_extractor_discovers_endpoints_from_media_and_button_html_attributes() -
         assert ("endpoint", path) in by_key
 
 
+def test_extractor_discovers_srcset_and_css_url_endpoints() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/page",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "<img srcset='/img/small.png 1x, /img/large.png 2x'>"
+                                    "<style>@import '/theme.css'; body { background: url('/bg.png'); }</style>"
+                                )
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    keys = {entity.key for entity in obs.entities}
+    for path in (
+        "https://app.test/img/small.png",
+        "https://app.test/img/large.png",
+        "https://app.test/theme.css",
+        "https://app.test/bg.png",
+    ):
+        assert ("endpoint", path) in keys
+
+
 def test_extractor_extracts_form_methods_and_parameters_from_html_bodies() -> None:
     obs = extract_observation(
         json.dumps(
