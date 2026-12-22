@@ -4237,3 +4237,27 @@ def test_extractor_accepts_wrapped_allow_tokens_and_header_values_alias() -> Non
     endpoint = next(e for e in obs.entities if e.name == "https://app.test/allow-alias")
     assert endpoint.attributes["methods"] == ["GET", "PATCH"]
     assert ("endpoint", "https://app.test/alias-next") in [e.key for e in obs.entities]
+
+
+def test_extractor_trims_edge_punctuation_from_methods_and_parameters() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/edge-punctuation",
+                        "attributes": {
+                            "methods": ["`GET,`", "**POST.**"],
+                            "params": ["id;", "`q`."],
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = obs.entities[0]
+    assert endpoint.attributes["methods"] == ["GET", "POST"]
+    assert endpoint.attributes["params"] == ["id", "q"]

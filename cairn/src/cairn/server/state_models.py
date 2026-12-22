@@ -12,6 +12,7 @@ from cairn.dispatcher.observer.extractor import (
     clean_surface_token,
     coerce_json_mapping,
     normalize_entity_type,
+    normalize_http_method,
     normalize_parameter_name,
     normalize_technique_id,
     strip_markdown_wrappers,
@@ -301,7 +302,7 @@ class SeedCoverageItem(BaseModel):
     @field_validator("http_method", mode="before")
     @classmethod
     def normalize_http_method(cls, value: Any) -> Any:
-        return clean_surface_token(value).upper() if isinstance(value, str) else value
+        return normalize_http_method(value) if isinstance(value, str) else value
 
     @field_validator("parameter", mode="before")
     @classmethod
@@ -384,7 +385,7 @@ class UpdateCoverageRequest(BaseModel):
     @field_validator("http_method", mode="before")
     @classmethod
     def normalize_http_method(cls, value: Any) -> Any:
-        return clean_surface_token(value).upper() if isinstance(value, str) else value
+        return normalize_http_method(value) if isinstance(value, str) else value
 
     @field_validator("parameter", mode="before")
     @classmethod

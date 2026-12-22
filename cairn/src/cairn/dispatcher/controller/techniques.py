@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from cairn.dispatcher.observer.extractor import (
     clean_surface_token,
+    normalize_http_method,
     normalize_parameter_name,
 )
 
@@ -152,7 +153,7 @@ def endpoint_surface_seed(
             clean_method
             for method in (methods or [])
             if isinstance(method, str)
-            and (clean_method := clean_surface_token(method).upper())
+            and (clean_method := normalize_http_method(method))
         }
     )
     clean_params = sorted(

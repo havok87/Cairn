@@ -2663,3 +2663,34 @@ def test_upsert_accepts_header_list_values_alias_and_wrapped_allow_tokens(
         },
     )["entity"]
     assert endpoint["attributes"]["methods"] == ["GET", "PUT"]
+
+
+def test_state_coverage_and_attributes_trim_edge_punctuation_from_methods_and_params(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/edge-punctuation-state",
+        attributes={"methods": ["GET,", "<POST>."], "params": ["id;", "q."]},
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["GET", "POST"]
+    assert endpoint["attributes"]["params"] == ["id", "q"]
+    seeded = client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={
+            "cells": [
+                {
+                    "target_entity_id": endpoint["id"],
+                    "technique": "web/sqli",
+                    "http_method": "(GET).",
+                    "parameter": "`id`;",
+                }
+            ]
+        },
+    )
+    assert seeded.status_code == 200, seeded.text
+    cell = seeded.json()[0]
+    assert cell["http_method"] == "GET"
+    assert cell["parameter"] == "id"

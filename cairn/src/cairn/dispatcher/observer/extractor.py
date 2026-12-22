@@ -518,7 +518,7 @@ def _allow_header_methods(headers: object) -> set[str]:
             if not isinstance(item, str):
                 continue
             for token in re.split(r"[,\s;]+", item):
-                method = clean_surface_token(token).strip("`\"'*()[]{}.,;").upper()
+                method = normalize_http_method(token)
                 if method and re.fullmatch(r"[A-Z][A-Z0-9_-]{0,31}", method):
                     methods.add(method)
     return methods
@@ -761,11 +761,29 @@ def clean_surface_token(value: str) -> str:
     return cleaned.strip("`\"'*\u201c\u201d\u2018\u2019<>()").strip()
 
 
+def _clean_edge_wrappers_and_punctuation(value: str, extra_chars: str = "") -> str:
+    chars = "`\"'*()<>.,;:!?" + extra_chars
+    cleaned = value.strip()
+    while True:
+        updated = clean_surface_token(cleaned).strip(chars).strip()
+        if updated == cleaned:
+            return cleaned
+        cleaned = updated
+
+
+def normalize_http_method(value: str) -> str:
+    """Normalize an HTTP method token by trimming wrappers and edge punctuation."""
+    return _clean_edge_wrappers_and_punctuation(value, "[]{}").upper()
+
+
 def normalize_parameter_name(value: str) -> str:
     """Normalize a parameter name by removing wrappers and query-string syntax."""
     decoded = unquote(html.unescape(value))
-    cleaned = clean_surface_token(decoded).lstrip("?&")
+    cleaned = _clean_edge_wrappers_and_punctuation(decoded).lstrip("?&")
     cleaned = cleaned.split("#", 1)[0].split("=", 1)[0].strip().rstrip("?")
+    cleaned = cleaned.strip(".,;:!")
+    while cleaned.startswith("$") and len(cleaned) > 1:
+        cleaned = cleaned[1:].lstrip()
     if (
         len(cleaned) >= 2
         and cleaned.startswith("[")
@@ -774,7 +792,7 @@ def normalize_parameter_name(value: str) -> str:
         and "]" not in cleaned[1:-1]
     ):
         inner = cleaned[1:-1].split(":", 1)[0].split("=", 1)[0].strip()
-        return inner.rstrip("?")
+        return inner.rstrip("?").strip(".,;:!")
     if (
         len(cleaned) >= 2
         and cleaned.startswith("{")
@@ -783,17 +801,17 @@ def normalize_parameter_name(value: str) -> str:
         and "}" not in cleaned[1:-1]
     ):
         inner = cleaned[1:-1].split(":", 1)[0].split("=", 1)[0].strip()
-        return inner.rstrip("?")
+        return inner.rstrip("?").strip(".,;:!")
     if re.fullmatch(r":[A-Za-z_][A-Za-z0-9_-]*\??", cleaned):
-        return cleaned[1:].rstrip("?")
+        return cleaned[1:].rstrip("?").strip(".,;:!")
     if ":" in cleaned:
         prefix, _, suffix = cleaned.rpartition(":")
         if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]*", prefix) and re.fullmatch(
             r"[A-Za-z_][A-Za-z0-9_-]*\??", suffix
         ):
-            return suffix.rstrip("?")
+            return suffix.rstrip("?").strip(".,;:!")
     if cleaned.startswith("$") and len(cleaned) > 1:
-        return cleaned[1:].strip()
+        return cleaned[1:].strip().strip(".,;:!")
     return cleaned
 
 
@@ -1980,7 +1998,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                     clean_method
                     for item in attributes["methods"]
                     if isinstance(item, str)
-                    and (clean_method := clean_surface_token(item).upper())
+                    and (clean_method := normalize_http_method(item))
                 }
             )
             if clean_methods:
@@ -1996,7 +2014,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                     clean_method
                     for item in existing_methods
                     if isinstance(item, str)
-                    and (clean_method := clean_surface_token(item).upper())
+                    and (clean_method := normalize_http_method(item))
                 )
             attributes["methods"] = sorted(merged_methods)
         if isinstance(attributes.get("params"), list):
@@ -2241,7 +2259,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         or item.get("verb")
     )
     http_method = (
-        clean_surface_token(raw_method).upper() or None
+        normalize_http_method(raw_method) or None
         if isinstance(raw_method, str) and raw_method.strip()
         else None
     )

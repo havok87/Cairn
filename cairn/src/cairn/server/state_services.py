@@ -24,6 +24,7 @@ from cairn.dispatcher.observer.extractor import (
     methods_from_allow_headers,
     normalize_content_type_value,
     normalize_endpoint_url,
+    normalize_http_method,
     normalize_parameter_name,
     normalize_secret_value,
     normalize_technique_id,
@@ -368,7 +369,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
                 clean_method
                 for item in normalized["methods"]
                 if isinstance(item, str)
-                and (clean_method := clean_surface_token(item).upper())
+                and (clean_method := normalize_http_method(item))
             }
         )
         if clean_methods:
@@ -492,7 +493,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
         merged_methods = set(allow_methods)
         if isinstance(existing_methods, list):
             merged_methods.update(
-                strip_markdown_wrappers(item).upper()
+                normalize_http_method(item)
                 for item in existing_methods
                 if isinstance(item, str) and item.strip()
             )
@@ -1094,7 +1095,7 @@ def update_coverage(
     target_entity_id = target_entity.id
     now = utcnow()
     identity_id = body.identity_id.strip()
-    http_method = body.http_method.strip().upper()
+    http_method = normalize_http_method(body.http_method)
     parameter = body.parameter.strip()
     identity_id = _resolve_identity_id(conn, project_id, identity_id)
     existing = conn.execute(
@@ -1272,7 +1273,7 @@ def import_inventory(
             {
                 clean_method
                 for m in ep.methods
-                if (clean_method := clean_surface_token(m).upper())
+                if (clean_method := normalize_http_method(m))
             }
         )
         url_params = extract_url_params(ep.url)
@@ -1292,7 +1293,7 @@ def import_inventory(
                 | {
                     clean_method
                     for method in attr_methods
-                    if (clean_method := clean_surface_token(str(method)).upper())
+                    if (clean_method := normalize_http_method(str(method)))
                 }
             )
         attr_params = attrs.get("params")
@@ -1326,7 +1327,7 @@ def import_inventory(
                 | {
                     clean_method
                     for method in ent_methods
-                    if (clean_method := clean_surface_token(str(method)).upper())
+                    if (clean_method := normalize_http_method(str(method)))
                 }
             )
         ent_params = ent.attributes.get("params")
