@@ -190,9 +190,18 @@ def canonical_attribute_key(raw_key: object) -> str | None:
 
 def _surface_list_items(value: object) -> list[str]:
     if isinstance(value, str):
-        return [part for part in re.split(r"[,;\s]+", value.strip()) if part]
+        return [
+            clean_part
+            for part in re.split(r"[,;\s]+", strip_markdown_wrappers(value))
+            if (clean_part := strip_markdown_wrappers(part))
+        ]
     if isinstance(value, list):
-        return [item.strip() for item in value if isinstance(item, str) and item.strip()]
+        return [
+            clean_item
+            for item in value
+            if isinstance(item, str) and item.strip()
+            and (clean_item := strip_markdown_wrappers(item))
+        ]
     return []
 
 
@@ -267,14 +276,18 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
         raw_value = normalized.get(field)
         if isinstance(raw_value, str):
             normalized[field] = [
-                part for part in re.split(r"[,;\s]+", raw_value.strip()) if part
+                clean_part
+                for part in re.split(
+                    r"[,;\s]+", strip_markdown_wrappers(raw_value)
+                )
+                if (clean_part := strip_markdown_wrappers(part))
             ]
         elif not isinstance(raw_value, list):
             normalized.pop(field, None)
     if isinstance(normalized.get("methods"), list):
         clean_methods = sorted(
             {
-                item.strip().upper()
+                strip_markdown_wrappers(item).upper()
                 for item in normalized["methods"]
                 if isinstance(item, str) and item.strip()
             }
@@ -285,7 +298,11 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             normalized.pop("methods", None)
     if isinstance(normalized.get("params"), list):
         clean_params = sorted(
-            {item.strip() for item in normalized["params"] if isinstance(item, str) and item.strip()}
+            {
+                strip_markdown_wrappers(item)
+                for item in normalized["params"]
+                if isinstance(item, str) and item.strip()
+            }
         )
         if clean_params:
             normalized["params"] = clean_params
@@ -379,7 +396,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
         merged_methods = set(allow_methods)
         if isinstance(existing_methods, list):
             merged_methods.update(
-                item.strip().upper()
+                strip_markdown_wrappers(item).upper()
                 for item in existing_methods
                 if isinstance(item, str) and item.strip()
             )

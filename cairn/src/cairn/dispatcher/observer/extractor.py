@@ -167,9 +167,18 @@ def canonical_attribute_key(raw_key: object) -> str | None:
 
 def _surface_list_items(value: object) -> list[str]:
     if isinstance(value, str):
-        return [part for part in re.split(r"[,;\s]+", value.strip()) if part]
+        return [
+            clean_part
+            for part in re.split(r"[,;\s]+", strip_markdown_wrappers(value))
+            if (clean_part := strip_markdown_wrappers(part))
+        ]
     if isinstance(value, list):
-        return [item.strip() for item in value if isinstance(item, str) and item.strip()]
+        return [
+            clean_item
+            for item in value
+            if isinstance(item, str) and item.strip()
+            and (clean_item := strip_markdown_wrappers(item))
+        ]
     return []
 
 
@@ -1182,7 +1191,11 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             raw_value = attributes.get(field)
             if isinstance(raw_value, str):
                 attributes[field] = [
-                    part for part in re.split(r"[,;\s]+", raw_value.strip()) if part
+                    clean_part
+                    for part in re.split(
+                        r"[,;\s]+", strip_markdown_wrappers(raw_value)
+                    )
+                    if (clean_part := strip_markdown_wrappers(part))
                 ]
             elif not isinstance(raw_value, list):
                 attributes.pop(field, None)
@@ -1193,12 +1206,16 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 existing = attributes.get("params")
                 merged_params = set(url_params)
                 if isinstance(existing, list):
-                    merged_params.update(p.strip() for p in existing if isinstance(p, str) and p.strip())
+                    merged_params.update(
+                        strip_markdown_wrappers(p)
+                        for p in existing
+                        if isinstance(p, str) and p.strip()
+                    )
                 attributes["params"] = sorted(merged_params)
         if isinstance(attributes.get("methods"), list):
             clean_methods = sorted(
                 {
-                    item.strip().upper()
+                    strip_markdown_wrappers(item).upper()
                     for item in attributes["methods"]
                     if isinstance(item, str) and item.strip()
                 }
@@ -1213,7 +1230,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             merged_methods = set(allow_methods)
             if isinstance(existing_methods, list):
                 merged_methods.update(
-                    item.strip().upper()
+                    strip_markdown_wrappers(item).upper()
                     for item in existing_methods
                     if isinstance(item, str) and item.strip()
                 )
@@ -1221,7 +1238,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
         if isinstance(attributes.get("params"), list):
             clean_params = sorted(
                 {
-                    item.strip()
+                    strip_markdown_wrappers(item)
                     for item in attributes["params"]
                     if isinstance(item, str) and item.strip()
                 }
