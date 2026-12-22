@@ -2570,3 +2570,32 @@ def test_import_inventory_accepts_json_stringified_endpoint_and_credential_lists
     names = {entity["name"] for entity in state["entities"]}
     assert "https://app.test/json-inventory-list" in names
     assert "jack:secret" in names
+
+
+def test_coverage_seed_and_update_resolve_case_variant_target_entity_ids(
+    client: TestClient, project_id: str
+) -> None:
+    eid = _entity(
+        client, project_id, entity_type="endpoint", name="https://app.test/case-target"
+    )["entity"]["id"]
+    seeded = client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={
+            "cells": [
+                {
+                    "target_entity_id": eid.upper(),
+                    "technique": "web/sqli",
+                    "http_method": "GET",
+                    "parameter": "id",
+                }
+            ]
+        },
+    )
+    assert seeded.status_code == 200, seeded.text
+    assert seeded.json()[0]["target_entity_id"] == eid
+    updated = client.put(
+        f"/projects/{project_id}/state/coverage/{eid.upper()}/web/sqli",
+        json={"status": "not_vulnerable", "http_method": "GET", "parameter": "id"},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["target_entity_id"] == eid
