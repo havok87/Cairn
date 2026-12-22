@@ -328,6 +328,11 @@ def _valid_origin_endpoint_url(url: str) -> bool:
             ipaddress.ip_address(parsed.hostname)
         except ValueError:
             return False
+    else:
+        if any(ch.isspace() or ch in "[]/\\" for ch in parsed.hostname):
+            return False
+        if any(not label for label in parsed.hostname.split(".")):
+            return False
     return port is None or 1 <= port <= 65535
 
 
