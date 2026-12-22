@@ -579,6 +579,7 @@ def extract_url_params(url: str) -> list[str]:
     query = parsed.query
     if query:
         query = re.sub(r"(?i)&amp;|&#38;|&#x26;", "&", query)
+        query = re.sub(r";(?=[^=;/&]+=)", "&", query)
         params.update(k.strip() for k in parse_qs(query, keep_blank_values=True) if k.strip())
     return sorted(params)
 
