@@ -296,7 +296,11 @@ class UpdateProjectStatusRequest(BaseModel):
 
 
 class UpdateProjectTitleRequest(BaseModel):
-    title: str = Field(validation_alias=AliasChoices("title", "name", "value", "text"))
+    title: str = Field(
+        validation_alias=AliasChoices(
+            "title", "name", "value", "text", "project", "projectName", "project_name"
+        )
+    )
 
     @field_validator("title")
     @classmethod

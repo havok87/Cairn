@@ -320,6 +320,7 @@ def test_models_accept_common_field_aliases() -> None:
         CreateProjectRequest,
         ReopenRequest,
         UpdateProjectStatusRequest,
+        UpdateProjectTitleRequest,
     )
 
     hint = CreateHintRequest.model_validate({"text": "check admin", "author": "alice"})
@@ -354,6 +355,9 @@ def test_models_accept_common_field_aliases() -> None:
     assert UpdateProjectStatusRequest.model_validate(
         {"value": "running"}
     ).status == "active"
+    assert UpdateProjectTitleRequest.model_validate(
+        {"projectName": "Renamed"}
+    ).title == "Renamed"
     intent = CreateIntentRequest.model_validate(
         {"sources": ["f001"], "text": "probe", "author": "alice"}
     )
