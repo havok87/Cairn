@@ -9,8 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from cairn.dispatcher.output_parser import load_json_tolerant
 from cairn.dispatcher.observer.extractor import (
-    CONFIDENCE_WORDS,
     RESULT_ALIASES,
+    confidence_word_score,
     clean_edge_wrapped_token,
     clean_surface_token,
     coerce_json_mapping,
@@ -252,7 +252,7 @@ class UpsertEntityRequest(BaseModel):
     @classmethod
     def normalize_confidence_input(cls, value: Any) -> Any:
         if isinstance(value, str):
-            word_value = CONFIDENCE_WORDS.get(normalize_numeric_text(value).lower())
+            word_value = confidence_word_score(value)
             if word_value is not None:
                 return word_value
         return _coerce_numeric_text(value)

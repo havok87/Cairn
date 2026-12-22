@@ -81,14 +81,18 @@ RESULT_ALIASES: dict[str, str] = {
 TEXT_FALLBACK_CONFIDENCE = 0.5
 CONFIDENCE_WORDS = {
     "very_high": 1.0,
-    "very high": 1.0,
+    "certain": 1.0,
+    "definite": 1.0,
     "critical": 1.0,
     "high": 1.0,
+    "likely": 0.9,
+    "probable": 0.9,
     "medium": 0.7,
     "moderate": 0.7,
+    "possible": 0.7,
     "low": 0.4,
+    "unlikely": 0.4,
     "very_low": 0.2,
-    "very low": 0.2,
 }
 MAX_EXTRACTED_FOLLOW_UPS = 25
 MAX_EXTRACTED_FOLLOW_UP_CHARS = 1000
@@ -2142,12 +2146,19 @@ def normalize_numeric_text(value: str) -> str:
         cleaned = updated
 
 
+def confidence_word_score(value: str) -> float | None:
+    """Return a calibrated confidence score for common confidence words."""
+    cleaned = normalize_numeric_text(value).lower()
+    key = re.sub(r"[\s-]+", "_", cleaned).strip("_")
+    return CONFIDENCE_WORDS.get(key)
+
+
 def _normalize_confidence(value: object) -> float:
     if isinstance(value, str):
-        cleaned = normalize_numeric_text(value)
-        word_value = CONFIDENCE_WORDS.get(cleaned.lower())
+        word_value = confidence_word_score(value)
         if word_value is not None:
             return word_value
+        cleaned = normalize_numeric_text(value)
         try:
             if cleaned.endswith("%"):
                 confidence = float(cleaned[:-1].strip()) / 100.0

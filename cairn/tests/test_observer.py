@@ -4980,3 +4980,21 @@ def test_normalize_endpoint_url_trims_trailing_dot_host_with_empty_port() -> Non
         normalize_endpoint_url("https://Example.Test.:/path")
         == "https://example.test/path"
     )
+
+
+def test_confidence_word_variants_and_synonyms_map_consistently() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {"type": "host", "name": "10.0.0.31", "confidence": "very-high"},
+                    {"type": "host", "name": "10.0.0.32", "confidence": "likely"},
+                    {"type": "host", "name": "10.0.0.33", "confidence": "possible"},
+                    {"type": "host", "name": "10.0.0.34", "confidence": "unlikely"},
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert [entity.confidence for entity in obs.entities] == [1.0, 0.9, 0.7, 0.4]

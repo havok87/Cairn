@@ -3131,3 +3131,24 @@ def test_state_extracts_parameters_from_route_template_metadata(
         },
     )["entity"]
     assert endpoint["attributes"]["params"] == ["item_id", "post_id", "user_id"]
+
+
+def test_state_confidence_word_variants_and_synonyms_map_consistently(
+    client: TestClient, project_id: str
+) -> None:
+    likely = _entity(
+        client,
+        project_id,
+        entity_type="host",
+        name="10.0.0.41",
+        confidence="very-high",
+    )["entity"]
+    possible = _entity(
+        client,
+        project_id,
+        entity_type="host",
+        name="10.0.0.42",
+        confidence="**possible**.",
+    )["entity"]
+    assert likely["confidence"] == pytest.approx(1.0)
+    assert possible["confidence"] == pytest.approx(0.7)
