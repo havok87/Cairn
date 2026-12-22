@@ -192,6 +192,25 @@ def test_extractor_drops_invalid_known_attribute_types() -> None:
     assert obs.entities[1].attributes == {}
 
 
+def test_extractor_recovers_valid_duplicate_headers_over_invalid_alias() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/header-recovery",
+                    "attributes": {
+                        "headers": "not-a-map",
+                        "Headers": {"X-A": "1"},
+                    },
+                }
+            ],
+        )
+    )
+    assert obs.entities[0].attributes["headers"] == {"X-A": "1"}
+
+
 def test_extractor_merges_case_variant_attribute_keys() -> None:
     obs = extract_observation(
         _wrapped(

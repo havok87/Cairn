@@ -165,6 +165,8 @@ def _merge_surface_attribute_values(
         incoming_map = _coerce_header_map(incoming)
         if existing_map is not None and incoming_map is not None:
             return _merge_header_map(existing_map, incoming_map)
+        if incoming_map is not None:
+            return incoming_map
         return existing
     if canonical_key in ("module", "role", "username", "content_type", "content-type", "mime_type", "mime-type", "verified"):
         if existing is None or (isinstance(existing, str) and not existing.strip()):

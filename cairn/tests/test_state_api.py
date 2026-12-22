@@ -817,6 +817,22 @@ def test_upsert_entity_merges_nested_response_headers(client: TestClient, projec
     assert response["headers"] == {"X-A": "1", "content-type": "application/json"}
 
 
+def test_upsert_entity_recovers_valid_duplicate_headers_over_invalid_alias(
+    client: TestClient, project_id: str
+) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/header-recovery",
+        attributes={
+            "headers": "not-a-map",
+            "Headers": {"X-A": "1"},
+        },
+    )["entity"]
+    assert entity["attributes"]["headers"] == {"X-A": "1"}
+
+
 def test_upsert_entity_merges_case_variant_surface_attribute_keys(
     client: TestClient, project_id: str
 ) -> None:

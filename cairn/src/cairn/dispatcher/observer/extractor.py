@@ -117,6 +117,8 @@ def _merge_surface_attribute_values(
                         merged.pop(existing_name)
                 merged[clean_name] = clean_value
             return merged
+        if incoming_map is not None:
+            return incoming_map
         return existing
     if canonical_key in ("module", "role", "username", "content_type", "content-type", "mime_type", "mime-type", "verified"):
         if existing is None or (isinstance(existing, str) and not existing.strip()):
