@@ -259,7 +259,7 @@ def upsert_entity(
     }
     if isinstance(body.attributes, dict):
         for raw_key, raw_value in body.attributes.items():
-            field = str(raw_key).strip().lower()
+            field = canonical_attribute_key(raw_key)
             if field not in clearable_fields:
                 continue
             if raw_value is None or (isinstance(raw_value, str) and not raw_value.strip()):

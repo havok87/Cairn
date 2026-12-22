@@ -211,6 +211,15 @@ def test_upsert_entity_normalizes_camel_case_attribute_key_aliases(
     assert entity["attributes"]["content_type"] == "image/png"
     assert entity["attributes"]["mime_type"] == "image/png"
     assert entity["attributes"]["response_headers"] == {"X-A": "1"}
+    cleared = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/aliases",
+        attributes={"ContentType": "  ", "MimeType": None},
+    )["entity"]
+    assert "content_type" not in cleared["attributes"]
+    assert "mime_type" not in cleared["attributes"]
 
 
 def test_upsert_entity_normalizes_case_variant_known_attribute_keys(client: TestClient, project_id: str) -> None:
