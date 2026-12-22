@@ -1772,7 +1772,9 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     attributes = combined_attributes
     raw_confidence = item.get("confidence")
     if raw_confidence is None:
-        raw_confidence = item.get("score", 1.0)
+        raw_confidence = item.get("score")
+    if raw_confidence is None:
+        raw_confidence = item.get("certainty", 1.0)
     confidence = _normalize_confidence(raw_confidence)
     for attr_key in list(attributes):
         canonical_key = canonical_attribute_key(attr_key)

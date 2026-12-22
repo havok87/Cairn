@@ -4144,3 +4144,22 @@ def test_extractor_falls_back_to_valid_identifier_alias_when_name_is_descriptive
         ("endpoint", "https://app.test/login"),
         ("host", "10.0.0.170"),
     ]
+
+
+def test_extractor_accepts_certainty_alias_for_confidence() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "host",
+                        "name": "10.0.0.180",
+                        "certainty": "<75%>",
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.entities[0].confidence == 0.75
