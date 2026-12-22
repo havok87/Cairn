@@ -3257,3 +3257,19 @@ def test_innovator_resolves_identity_against_wrapped_legacy_credential_metadata(
         obs, _state(entities=[endpoint, credential])
     ).innovations
     assert innovation.details["identity_id"] == "e005"
+
+
+def test_extractor_accepts_urls_and_ips_entity_groups() -> None:
+    from cairn.dispatcher.contracts import validate_probe_payload
+
+    payload = {
+        "description": "grouped urls and ips",
+        "urls": ["`https://app.test/grouped-url`"],
+        "ips": ["**10.0.0.40**"],
+    }
+    assert validate_probe_payload(payload)[0] == "fact"
+    obs = extract_observation(json.dumps(payload))
+    assert [entity.key for entity in obs.entities] == [
+        ("endpoint", "https://app.test/grouped-url"),
+        ("host", "10.0.0.40"),
+    ]

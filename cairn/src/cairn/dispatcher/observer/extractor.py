@@ -860,6 +860,8 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         "networks",
         "services",
         "endpoints",
+        "urls",
+        "ips",
         "credentials",
         "modules",
         "relations",
@@ -904,6 +906,8 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         ("networks", "network"),
         ("services", "service"),
         ("endpoints", "endpoint"),
+        ("urls", "endpoint"),
+        ("ips", "host"),
         ("credentials", "credential"),
         ("modules", "module"),
     ):

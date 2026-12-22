@@ -202,6 +202,8 @@ PROBE_STRUCTURED_KEYS = frozenset(
         "networks",
         "services",
         "endpoints",
+        "urls",
+        "ips",
         "credentials",
         "modules",
         "relations",
