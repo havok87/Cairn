@@ -435,7 +435,7 @@ def strip_url_wrappers(url: str) -> str:
     text = url.strip()
     unmatched_closers = {")": "(", "]": "[", "}": "{"}
     while True:
-        updated = text.rstrip(".,;:*").strip()
+        updated = text.rstrip(".,;:*!\u2026").strip()
         while updated and updated[-1] in unmatched_closers:
             closer = updated[-1]
             if updated.count(closer) > updated.count(unmatched_closers[closer]):
@@ -447,7 +447,7 @@ def strip_url_wrappers(url: str) -> str:
             updated = inner
             if not updated:
                 break
-        updated = updated.strip("`\"'<>*\u201c\u201d\u2018\u2019")
+        updated = updated.strip("`\"'<>*!\u201c\u201d\u2018\u2019\u2026")
         if updated == text:
             return text
         text = updated
