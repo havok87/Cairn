@@ -3750,3 +3750,28 @@ def test_stringified_lists_and_items_strip_leading_bom() -> None:
     )
     assert obs.entities[0].key == ("host", "10.0.0.90")
     assert obs.techniques[0].result == "vulnerable"
+
+
+def test_canonical_attribute_keys_accept_query_parameter_and_request_header_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/query-params-alias",
+                        "attributes": {
+                            "queryParams": ["`id`"],
+                            "pathParams": ["q"],
+                            "requestHeaders": {"X-Test": "1"},
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attributes = obs.entities[0].attributes
+    assert attributes["params"] == ["id", "q"]
+    assert attributes["headers"] == {"X-Test": "1"}
