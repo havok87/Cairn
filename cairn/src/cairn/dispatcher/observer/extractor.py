@@ -547,16 +547,22 @@ def endpoint_canonical_key(url: str) -> str:
 
 
 def extract_url_params(url: str) -> list[str]:
-    """Extract sorted unique query parameter names from a URL, if any."""
+    """Extract sorted unique query and path-template parameter names from a URL."""
     cleaned = strip_url_wrappers(url)
     try:
-        query = urlsplit(cleaned).query
+        parsed = urlsplit(cleaned)
     except ValueError:
         return []
-    if not query:
-        return []
-    query = re.sub(r"(?i)&amp;|&#38;|&#x26;", "&", query)
-    return sorted({k.strip() for k in parse_qs(query, keep_blank_values=True) if k.strip()})
+    params: set[str] = set()
+    for template_param in re.findall(r"\{([^{}/]+)\}", parsed.path):
+        clean_param = template_param.strip()
+        if clean_param:
+            params.add(clean_param)
+    query = parsed.query
+    if query:
+        query = re.sub(r"(?i)&amp;|&#38;|&#x26;", "&", query)
+        params.update(k.strip() for k in parse_qs(query, keep_blank_values=True) if k.strip())
+    return sorted(params)
 
 
 @dataclass(slots=True)
