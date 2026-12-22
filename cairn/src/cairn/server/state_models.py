@@ -283,7 +283,7 @@ class CreateRelationRequest(BaseModel):
             return value
         normalized = re.sub(
             r"[\s_-]+", "_", camel_to_snake(strip_markdown_wrappers(value))
-        ).strip("_")
+        ).strip("_.,;:!?")
         if normalized and not any(char.isalnum() for char in normalized):
             raise ValueError("relation_type must contain an alphanumeric character")
         return normalized

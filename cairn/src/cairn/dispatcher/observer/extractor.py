@@ -1601,7 +1601,7 @@ def _add_relation(observation: ExtractedObservation, item: Any) -> None:
             r"[\s_-]+",
             "_",
             camel_to_snake(strip_markdown_wrappers(raw_relation_type)),
-        ).strip("_")
+        ).strip("_.,;:!?")
         if isinstance(raw_relation_type, str)
         else ""
     )

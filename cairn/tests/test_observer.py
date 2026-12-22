@@ -1992,7 +1992,7 @@ def test_extractor_strips_wrappers_from_types_techniques_and_relations() -> None
                     {
                         "source": {"type": "`host`", "name": "`10.0.0.3`"},
                         "target": {"type": "domain", "name": "app.test"},
-                        "relationType": "`discoveredFrom`",
+                        "relationType": "`discoveredFrom.`",
                     }
                 ],
                 "techniques_applied": [

@@ -1986,10 +1986,11 @@ def test_coverage_and_relation_entity_ids_accept_markdown_wrappers(
         json={
             "from_entity_id": f"`{first}`",
             "to_entity_id": f"**{second}**",
-            "relation_type": "adjacent_to",
+            "relation_type": "**Adjacent to.**",
         },
     )
     assert relation.status_code == 201, relation.text
+    assert relation.json()["relation_type"] == "adjacent_to"
 
 
 def test_import_inventory_strips_wrappers_from_endpoint_fields(
