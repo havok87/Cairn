@@ -2530,6 +2530,63 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                 candidate_urls.append(
                     (raw_js, normalize_endpoint_url(resolved_js), js_methods)
                 )
+            for worker_match in re.finditer(
+                r"""(?is)\bnavigator\.serviceWorker\.register\s*\(\s*['\"]([^'\"\s]+)['\"]""",
+                body_text,
+            ):
+                raw_worker = strip_url_wrappers(worker_match.group(1))
+                lowered_worker = raw_worker.lower()
+                if (
+                    not raw_worker
+                    or lowered_worker.startswith(
+                        ("#", "data:", "javascript:", "mailto:", "tel:", "about:", "blob:")
+                    )
+                    or not raw_worker.startswith(("/", "./", "../", "//"))
+                    and not lowered_worker.startswith(("http://", "https://"))
+                ):
+                    continue
+                resolved_worker = urljoin(entity.name, raw_worker)
+                candidate_urls.append(
+                    (
+                        raw_worker,
+                        normalize_endpoint_url(resolved_worker),
+                        ["GET"],
+                    )
+                )
+            for import_scripts_match in re.finditer(
+                r"""(?is)\bimportScripts\s*\(([^)]*)\)""",
+                body_text,
+            ):
+                for raw_script in re.findall(
+                    r"['\"]([^'\"\s]+)['\"]", import_scripts_match.group(1)
+                ):
+                    raw_worker = strip_url_wrappers(raw_script)
+                    lowered_worker = raw_worker.lower()
+                    if (
+                        not raw_worker
+                        or lowered_worker.startswith(
+                            (
+                                "#",
+                                "data:",
+                                "javascript:",
+                                "mailto:",
+                                "tel:",
+                                "about:",
+                                "blob:",
+                            )
+                        )
+                        or not raw_worker.startswith(("/", "./", "../", "//"))
+                        and not lowered_worker.startswith(("http://", "https://"))
+                    ):
+                        continue
+                    resolved_worker = urljoin(entity.name, raw_worker)
+                    candidate_urls.append(
+                        (
+                            raw_worker,
+                            normalize_endpoint_url(resolved_worker),
+                            ["GET"],
+                        )
+                    )
             for socket_match in re.finditer(
                 r"""(?is)\bnew\s+(?:WebSocket|EventSource)\s*\(\s*['\"`]([^'\"`\s]+)['\"`]""",
                 body_text,

@@ -1847,6 +1847,8 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "fetch('/api/upload', { method: 'POST', body: upload });\n"
                                     "new WebSocket('wss://app.test/socket?token=1');\n"
                                     "new EventSource('/events');\n"
+                                    "navigator.serviceWorker.register('/sw.js');\n"
+                                    "importScripts('/worker-helper.js');\n"
                                     "fetch(`/api/users/${userId}?limit=10`);\n"
                                     "axios.post('/api/create', {});\n"
                                     "axios.get('/api/list', { params: { page: 2, sort: 'asc' } });\n"
@@ -1908,6 +1910,12 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     assert socket.attributes["methods"] == ["GET"]
     assert socket.attributes["params"] == ["token"]
     assert by_key[("endpoint", "https://app.test/events")].attributes[
+        "methods"
+    ] == ["GET"]
+    assert by_key[("endpoint", "https://app.test/sw.js")].attributes[
+        "methods"
+    ] == ["GET"]
+    assert by_key[("endpoint", "https://app.test/worker-helper.js")].attributes[
         "methods"
     ] == ["GET"]
     assert by_key[("endpoint", "https://app.test/api/create")].attributes[
