@@ -1824,6 +1824,7 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     assert by_key[("endpoint", "https://app.test/api/fetch")].attributes[
         "params"
     ] == ["limit"]
+    assert "methods" not in by_key[("endpoint", "https://app.test/api/fetch")].attributes
     assert by_key[("endpoint", "https://app.test/api/update")].attributes[
         "methods"
     ] == ["PATCH"]

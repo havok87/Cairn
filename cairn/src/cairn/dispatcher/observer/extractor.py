@@ -2308,9 +2308,16 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                 if "location" in call_text:
                     js_methods = ["GET"]
                 else:
-                    after_call = body_text[
-                        js_url_match.end() : js_url_match.end() + 500
-                    ]
+                    remaining = body_text[js_url_match.end() :]
+                    boundary = min(
+                        (
+                            position
+                            for separator in (";", "\n", "\r")
+                            if (position := remaining.find(separator)) != -1
+                        ),
+                        default=500,
+                    )
+                    after_call = remaining[: min(boundary, 500)]
                     method_match = re.search(
                         r"(?i)method\s*:\s*['\"]([A-Za-z]+)['\"]", after_call
                     )
