@@ -2700,7 +2700,7 @@ def _iter_embedded_script_json_mappings(
         ):
             script_attrs = _parse_html_attributes(script_match.group(1))
             script_type = script_attrs.get("type", "").strip().lower()
-            if "json" not in script_type:
+            if "json" not in script_type and script_type not in ("importmap", "speculationrules"):
                 continue
             payload = script_match.group(2).strip()
             if not payload.startswith(("{", "[")):
@@ -2737,6 +2737,24 @@ def _add_json_hyperlink_endpoints(observation: ExtractedObservation) -> None:
         if not parent_host:
             continue
         raw_targets: list[str] = []
+
+        def collect_mapping_strings(value: object, depth: int = 3) -> list[str]:
+            if depth < 0:
+                return []
+            if isinstance(value, str):
+                return [value]
+            if isinstance(value, dict):
+                found: list[str] = []
+                for item in value.values():
+                    found.extend(collect_mapping_strings(item, depth - 1))
+                return found
+            if isinstance(value, list):
+                found = []
+                for item in value[:50]:
+                    found.extend(collect_mapping_strings(item, depth - 1))
+                return found
+            return []
+
         mappings = _iter_api_spec_mappings(entity.attributes)
         mappings.extend(_iter_embedded_script_json_mappings(entity.attributes))
         for mapping in mappings:
@@ -2744,7 +2762,9 @@ def _add_json_hyperlink_endpoints(observation: ExtractedObservation) -> None:
                 normalized_key = camel_to_snake(
                     clean_edge_wrapped_token(str(raw_key))
                 ).lower()
-                if isinstance(raw_value, dict):
+                if normalized_key in ("imports", "scopes"):
+                    raw_targets.extend(collect_mapping_strings(raw_value))
+                elif isinstance(raw_value, dict):
                     for nested_key in ("href", "url", "uri"):
                         nested_value = raw_value.get(nested_key)
                         if isinstance(nested_value, str):

@@ -1869,6 +1869,10 @@ def test_extractor_discovers_endpoints_from_embedded_json_script_blocks() -> Non
                                     "<script type='application/json'>"
                                     '{"links":["/api/x?page=2"]}'
                                     "</script>"
+                                    "<script type='importmap'>"
+                                    '{"imports":{"./app":"./static/app.js",'
+                                    '"react":"https://cdn.test/react.js"}}'
+                                    "</script>"
                                 )
                             }
                         },
@@ -1882,6 +1886,8 @@ def test_extractor_discovers_endpoints_from_embedded_json_script_blocks() -> Non
     assert by_key[("endpoint", "https://app.test/api/x")].attributes[
         "params"
     ] == ["page"]
+    assert ("endpoint", "https://app.test/static/app.js") in by_key
+    assert not any("cdn.test" in name for _, name in by_key)
 
 
 def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
