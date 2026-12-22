@@ -983,7 +983,8 @@ def extract_html_surface(attributes: dict[str, object]) -> tuple[list[str], list
     methods: set[str] = set()
     params: set[str] = set()
     tag_pattern = re.compile(
-        rf"<\s*(form|input|select|textarea)\b({HTML_TAG_BODY})>", re.IGNORECASE
+        rf"<\s*(form|button|input|select|textarea)\b({HTML_TAG_BODY})>",
+        re.IGNORECASE,
     )
     for raw_markup in _iter_html_markup(_html_markup_values(attributes)):
         markup = _strip_html_comments(raw_markup)
@@ -999,6 +1000,10 @@ def extract_html_surface(attributes: dict[str, object]) -> tuple[list[str], list
                 else:
                     methods.add("GET")
             else:
+                if tag_name in ("button", "input"):
+                    raw_form_method = tag_attributes.get("formmethod", "")
+                    if raw_form_method.strip():
+                        methods.update(_method_tokens(raw_form_method))
                 raw_name = tag_attributes.get("name", "")
                 lowered_name = raw_name.strip().lower()
                 if lowered_name in ("_method", "x-http-method-override"):

@@ -5829,6 +5829,39 @@ def test_extractor_discovers_action_from_unclosed_form_markup() -> None:
     ] == ["POST"]
 
 
+def test_extractor_reads_button_formmethod_and_name_from_html() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/page",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "<form action='/submit' method='get'>"
+                                    "<button name='commit' formmethod='patch'>Save</button>"
+                                    "<input type='submit' name='preview' formmethod='post'>"
+                                    "</form>"
+                                )
+                            }
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    page = next(e for e in obs.entities if e.key == ("endpoint", "https://app.test/page"))
+    assert set(page.attributes["methods"]) >= {"GET", "PATCH", "POST"}
+    assert set(page.attributes["params"]) >= {"commit", "preview"}
+    submit = next(
+        e for e in obs.entities if e.key == ("endpoint", "https://app.test/submit")
+    )
+    assert "GET" in submit.attributes["methods"]
+
+
 def test_extractor_discovers_endpoints_and_form_details_from_html_bodies() -> None:
     obs = extract_observation(
         json.dumps(
