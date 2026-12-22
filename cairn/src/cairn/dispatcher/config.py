@@ -7,7 +7,9 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from cairn.server.state_models import EngagementPolicy
 
 
 TaskType = Literal["reason", "explore", "bootstrap", "probe"]
@@ -260,6 +262,10 @@ class DispatchConfig(BaseModel):
     container: ContainerConfig | None = None
     local: LocalConfig | None = None
     common_env: dict[str, str] = Field(default_factory=dict)
+    policy: EngagementPolicy | None = Field(
+        default=None,
+        validation_alias=AliasChoices("policy", "initial_policy", "initialPolicy"),
+    )
     workers: list[WorkerConfig]
 
     @model_validator(mode="before")

@@ -20,6 +20,7 @@ from cairn.server.state_models import (
     PolicyVersionRecord,
     ProcessObservationRequest,
     ProjectPolicy,
+    RecordUsageRequest,
     SeedCoverageRequest,
     StoreEvidenceRequest,
     SupervisorReport,
@@ -45,6 +46,7 @@ from cairn.server.state_services import (
     mark_observation_processed,
     put_policy,
     recent_observations,
+    record_usage,
     seed_coverage,
     store_evidence,
     store_observation,
@@ -235,3 +237,10 @@ def read_evidence(
             target_entity_id=target_entity_id,
             technique=technique,
         )
+
+
+@router.post("/usage", response_model=BudgetSummary)
+def write_usage(project_id: str, body: RecordUsageRequest):
+    with get_conn() as conn:
+        get_project_or_404(conn, project_id)
+        return record_usage(conn, project_id, body)

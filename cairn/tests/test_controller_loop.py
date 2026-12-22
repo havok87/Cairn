@@ -22,7 +22,16 @@ def _probe(outcome: str) -> str:
     return _phase("probe", outcome)
 
 
-def _loop(tmp_path: Path, live_server, monkeypatch, *, mode: str, probe: str, **runtime: Any) -> DispatcherLoop:
+def _loop(
+    tmp_path: Path,
+    live_server,
+    monkeypatch,
+    *,
+    mode: str,
+    probe: str,
+    policy: dict[str, Any] | None = None,
+    **runtime: Any,
+) -> DispatcherLoop:
     config = {
         "server": "http://testserver",
         "runtime": {
@@ -58,6 +67,8 @@ def _loop(tmp_path: Path, live_server, monkeypatch, *, mode: str, probe: str, **
             }
         ],
     }
+    if policy is not None:
+        config["policy"] = policy
     path = tmp_path / "dispatch.yaml"
     path.write_text(yaml.safe_dump(config))
     loop = DispatcherLoop(path)
@@ -638,3 +649,36 @@ def test_v2_goal_mode_routes_concluded_bootstrap_fact_to_reason_not_coverage(
     assert not any(
         intent.creator == PROBE_INTENT_CREATOR for intent in detail.intents
     )
+
+
+def test_dispatch_config_seeds_initial_project_policy_once(
+    tmp_path, live_server, monkeypatch, close_loops
+) -> None:
+    loop = _loop(
+        tmp_path,
+        live_server,
+        monkeypatch,
+        mode="v2",
+        probe=_probe("not_vulnerable"),
+        policy={
+            "mode": "coverage",
+            "scheduler": "voi",
+            "require_verification": True,
+            "max_probes": 10,
+        },
+    )
+    close_loops.append(loop)
+    project_id = _origin(live_server, "https://app.test/")
+    assert _tick(loop) >= 1
+    dashboard = live_server.http.get(
+        f"/projects/{project_id}/state/dashboard"
+    ).json()
+    assert dashboard["policy"]["version"] == 1
+    assert dashboard["policy"]["updated_at"]
+    assert dashboard["policy"]["policy"]["scheduler"] == "voi"
+    assert dashboard["policy"]["policy"]["require_verification"] is True
+    history = live_server.http.get(
+        f"/projects/{project_id}/state/policy/history"
+    ).json()
+    assert history[0]["author"] == "config"
+    assert history[0]["note"] == "initial policy from dispatch configuration"

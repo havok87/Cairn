@@ -19,6 +19,16 @@
 #     GET  /projects/<id>/state/policy
 #     PUT  /projects/<id>/state/policy
 
+# Optional initial project policy seeded automatically on first controller tick
+# when the project has no explicit policy yet:
+# policy:
+#   mode: "hybrid"              # coverage | goal | hybrid
+#   scheduler: "voi"            # legacy | voi
+#   require_verification: true
+#   coverage_threshold: 0.8
+#   risk_threshold: 0.05
+#   scope: ["*example.test*"]
+
 server: "http://127.0.0.1:8000"
 
 runtime:

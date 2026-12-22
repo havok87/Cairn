@@ -11,6 +11,7 @@ from requests.adapters import HTTPAdapter
 
 from cairn.server.models import ProjectDetail, ProjectSummary, Settings
 from cairn.server.state_models import (
+    BudgetSummary,
     CoverageCell,
     CoverageFrontier,
     CoverageSummary,
@@ -180,6 +181,27 @@ class CairnClient:
         response.raise_for_status()
         return ProjectPolicy.model_validate(response.json())
 
+    def put_policy(
+        self,
+        project_id: str,
+        policy: dict[str, Any] | Any,
+        *,
+        author: str = "human",
+        note: str = "",
+    ) -> ProjectPolicy:
+        policy_body = (
+            policy.model_dump(mode="json")
+            if hasattr(policy, "model_dump")
+            else policy
+        )
+        data = self._state_write(
+            "PUT",
+            f"/projects/{project_id}/state/policy",
+            policy_body,
+            params={"author": author, "note": note},
+        )
+        return ProjectPolicy.model_validate(data)
+
     def upsert_entity(
         self,
         project_id: str,
@@ -294,6 +316,43 @@ class CairnClient:
         response.raise_for_status()
         return TypeAdapter(list[EvidenceArtifact]).validate_python(response.json())
 
+    def record_usage(
+        self,
+        project_id: str,
+        *,
+        prompt_tokens: int | None = None,
+        completion_tokens: int | None = None,
+        tokens_used: int | None = None,
+        tool_calls: int | None = None,
+        worker_runs: int | None = None,
+        wall_ms: int | None = None,
+    ) -> BudgetSummary:
+        body: dict[str, Any] = {}
+        for key, value in (
+            ("prompt_tokens", prompt_tokens),
+            ("completion_tokens", completion_tokens),
+            ("tokens_used", tokens_used),
+            ("tool_calls", tool_calls),
+            ("worker_runs", worker_runs),
+            ("wall_ms", wall_ms),
+        ):
+            if value is not None:
+                body[key] = value
+        data = self._state_write(
+            "POST",
+            f"/projects/{project_id}/state/usage",
+            body,
+        )
+        return BudgetSummary.model_validate(data)
+
+    def get_budget(self, project_id: str) -> BudgetSummary:
+        response = self._session().get(
+            self._url(f"/projects/{project_id}/state/budget"),
+            timeout=self._timeout,
+        )
+        response.raise_for_status()
+        return BudgetSummary.model_validate(response.json())
+
     def get_frontier(self, project_id: str) -> CoverageFrontier:
         response = self._session().get(
             self._url(f"/projects/{project_id}/state/frontier"),
@@ -333,8 +392,10 @@ class CairnClient:
             {"structured": structured, "innovations": innovations},
         )
 
-    def _state_write(self, method: str, path: str, body: dict[str, Any]) -> Any:
-        result = self._request_json(method, path, json=body)
+    def _state_write(
+        self, method: str, path: str, body: dict[str, Any], *, params: dict[str, Any] | None = None
+    ) -> Any:
+        result = self._request_json(method, path, json=body, params=params)
         if not result.ok:
             raise ProtocolError(
                 f"{method} {path} failed with status {result.status_code}",
@@ -343,12 +404,20 @@ class CairnClient:
             )
         return result.data
 
-    def _request_json(self, method: str, path: str, json: dict[str, Any]) -> ApiResult:
+    def _request_json(
+        self,
+        method: str,
+        path: str,
+        json: dict[str, Any],
+        *,
+        params: dict[str, Any] | None = None,
+    ) -> ApiResult:
         try:
             response = self._session().request(
                 method,
                 self._url(path),
                 json=json,
+                params=params,
                 timeout=self._timeout,
             )
         except requests.RequestException as exc:

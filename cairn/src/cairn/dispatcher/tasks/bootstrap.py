@@ -23,6 +23,7 @@ from cairn.dispatcher.tasks.common import (
     did_timeout,
     project_allows_conclude_fallback,
     preview,
+    record_process_usage,
     run_worker_process,
     task_healthcheck_enabled,
     observer_text,
@@ -112,6 +113,7 @@ def run_bootstrap_task(
             lease=lease,
             cancellation=cancellation,
         )
+        record_process_usage(client, project.project.id, first, worker_name=worker.name)
         execute_ms = int((time.perf_counter() - execute_started) * 1000)
         session = driver.extract_session(session, first.stdout, first.stderr)
         cancelled = cancel_reason(first, cancellation)
@@ -347,6 +349,7 @@ def _try_conclude_fallback(
         lease=lease,
         cancellation=cancellation,
     )
+    record_process_usage(client, project.project.id, result, worker_name=worker.name)
     conclude_ms = int((time.perf_counter() - conclude_started) * 1000)
     cancelled = cancel_reason(result, cancellation)
     if cancelled is not None:

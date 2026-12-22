@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from dataclasses import dataclass
 
@@ -68,6 +69,94 @@ def write_graph_snapshot_reference(
         "Before using the graph, read the entire file and treat its contents as the YAML snapshot "
         "for this Graph section."
     )
+
+
+def parse_worker_usage(stdout: str, stderr: str) -> dict[str, int]:
+    """Extract token and tool-call usage from worker stdout/stderr output."""
+    text = "\n".join(part for part in (stdout or "", stderr or "") if part)
+    if not text:
+        return {}
+    usage: dict[str, int] = {}
+
+    def _int_value(raw: str) -> int | None:
+        cleaned = raw.replace(",", "").replace("_", "").strip()
+        try:
+            value = int(cleaned)
+        except ValueError:
+            return None
+        return value if value >= 0 else None
+
+    for pattern in (
+        r"(?i)\btokens?\s+used\b\s*:?\s*\n?\s*([\d,]+)",
+        r"(?i)\btotal[_-]?tokens\b['\"]?\s*[:=]\s*['\"]?([\d,]+)",
+        r"(?i)\btokens\b['\"]?\s*[:=]\s*['\"]?([\d,]+)",
+    ):
+        match = re.search(pattern, text)
+        if match:
+            value = _int_value(match.group(1))
+            if value is not None:
+                usage["tokens_used"] = value
+                break
+    prompt_match = re.search(
+        r"(?i)(?:prompt|input)[_-]?tokens\b['\"]?\s*[:=]\s*['\"]?([\d,]+)", text
+    )
+    if prompt_match:
+        value = _int_value(prompt_match.group(1))
+        if value is not None:
+            usage["prompt_tokens"] = value
+    completion_match = re.search(
+        r"(?i)(?:completion|output)[_-]?tokens\b['\"]?\s*[:=]\s*['\"]?([\d,]+)", text
+    )
+    if completion_match:
+        value = _int_value(completion_match.group(1))
+        if value is not None:
+            usage["completion_tokens"] = value
+    if "tokens_used" not in usage and (
+        "prompt_tokens" in usage or "completion_tokens" in usage
+    ):
+        usage["tokens_used"] = usage.get("prompt_tokens", 0) + usage.get(
+            "completion_tokens", 0
+        )
+    for pattern in (
+        r"(?i)\btool\s+calls?\s+(?:used\s*)?[:=]?\s*([\d,]+)",
+        r"(?i)\btool[_-]?calls\b['\"]?\s*[:=]\s*['\"]?([\d,]+)",
+    ):
+        match = re.search(pattern, text)
+        if match:
+            value = _int_value(match.group(1))
+            if value is not None:
+                usage["tool_calls"] = value
+                break
+    return usage
+
+
+def record_process_usage(
+    client: CairnClient,
+    project_id: str,
+    result: ProcessResult,
+    *,
+    worker_name: str | None = None,
+) -> dict[str, int]:
+    """Record parsed token/tool usage on the project budget, best effort."""
+    usage = parse_worker_usage(result.stdout, result.stderr)
+    if not usage:
+        return {}
+    if worker_name:
+        usage.setdefault("worker_runs", 1)
+    recorder = getattr(client, "record_usage", None)
+    if not callable(recorder):
+        return usage
+    try:
+        recorder(project_id, **usage)
+    except Exception:
+        LOG.debug(
+            "failed to record worker usage project=%s worker=%s usage=%s",
+            project_id,
+            worker_name,
+            usage,
+            exc_info=True,
+        )
+    return usage
 
 
 def run_worker_process(

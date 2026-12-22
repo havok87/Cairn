@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 import html
 import ipaddress
 import json
@@ -4166,10 +4167,33 @@ def _append_evidence_item(
     raw_identity = item.get("identity_id") or item.get("identity") or identity_id
     raw_method = item.get("http_method") or item.get("httpMethod") or item.get("method") or http_method
     raw_param = item.get("parameter") or item.get("param") or parameter
+    request_payload = _evidence_payload(request)
+    response_payload = _evidence_payload(response)
+    if not raw_method and isinstance(request_payload, dict):
+        raw_method = request_payload.get("method") or request_payload.get("http_method")
+    if not raw_param and isinstance(request_payload, dict):
+        request_url = request_payload.get("url")
+        if isinstance(request_url, str) and "?" in request_url:
+            request_params = extract_url_params(request_url)
+            if len(request_params) == 1:
+                raw_param = request_params[0]
+    if not raw_target_name and isinstance(request_payload, dict):
+        request_url = request_payload.get("url") or request_payload.get("path")
+        if isinstance(request_url, str) and request_url.strip().startswith(
+            ("http://", "https://", "/")
+        ):
+            raw_target_name = normalize_endpoint_url(request_url)
+    if not raw_hash:
+        hash_payload = json.dumps(
+            {"request": request_payload, "response": response_payload},
+            sort_keys=True,
+            default=str,
+        )
+        raw_hash = "sha256:" + hashlib.sha256(hash_payload.encode("utf-8")).hexdigest()
     evidence = EvidenceObservation(
         kind=kind or "http",
-        request=_evidence_payload(request),
-        response=_evidence_payload(response),
+        request=request_payload,
+        response=response_payload,
         summary=str(raw_summary) if raw_summary is not None else "",
         tool=str(raw_tool or ""),
         verdict=str(raw_verdict) if raw_verdict is not None else None,

@@ -4014,3 +4014,43 @@ def test_verified_contradiction_can_downgrade_false_positive_claim(
     assert frontier["contradicted_or_false_positive_cells"] == 1
     supervisor = client.get(f"/projects/{project_id}/state/supervisor").json()
     assert supervisor["false_positive_claims"] == 1
+
+
+def test_usage_endpoint_accumulates_tokens_tools_and_exhausts_token_budget(
+    client: TestClient, project_id: str
+) -> None:
+    policy = client.put(
+        f"/projects/{project_id}/state/policy", json={"max_tokens": 100}
+    )
+    assert policy.status_code == 200
+    first = client.post(
+        f"/projects/{project_id}/state/usage",
+        json={
+            "prompt_tokens": 40,
+            "completion_tokens": 40,
+            "tool_calls": 3,
+            "worker_runs": 1,
+            "wall_ms": 250,
+        },
+    )
+    assert first.status_code == 200, first.text
+    first_body = first.json()
+    assert first_body["tokens_used"] == 80
+    assert first_body["max_tokens"] == 100
+    assert first_body["remaining_tokens"] == 20
+    assert first_body["tool_calls"] == 3
+    assert first_body["exhausted"] is False
+    second = client.post(
+        f"/projects/{project_id}/state/usage",
+        json={"total_tokens": 20, "tool_calls": 2, "worker_runs": 1},
+    )
+    assert second.status_code == 200, second.text
+    second_body = second.json()
+    assert second_body["tokens_used"] == 100
+    assert second_body["remaining_tokens"] == 0
+    assert second_body["tool_calls"] == 5
+    assert second_body["exhausted"] is True
+    assert second_body["exhaustion_reason"] == "token budget exhausted"
+    budget = client.get(f"/projects/{project_id}/state/budget").json()
+    assert budget["tokens_used"] == 100
+    assert budget["exhausted"] is True

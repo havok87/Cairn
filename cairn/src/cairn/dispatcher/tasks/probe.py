@@ -26,6 +26,7 @@ from cairn.dispatcher.tasks.common import (
     observe_best_effort,
     preview,
     project_allows_conclude_fallback,
+    record_process_usage,
     run_worker_process,
     task_healthcheck_enabled,
     write_conclude_result_with_fact_id,
@@ -453,7 +454,7 @@ def _set_cell(probe: _Probe, status: str, summary: str | None) -> None:
 
 
 def _run(probe: _Probe, argv: list[str], *, phase: str, timeout: int) -> ProcessResult:
-    return run_worker_process(
+    result = run_worker_process(
         probe.containers,
         probe.container_name,
         probe.worker,
@@ -463,3 +464,5 @@ def _run(probe: _Probe, argv: list[str], *, phase: str, timeout: int) -> Process
         lease=probe.lease,
         cancellation=probe.cancellation,
     )
+    record_process_usage(probe.client, probe.project_id, result, worker_name=probe.worker.name)
+    return result

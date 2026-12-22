@@ -329,3 +329,18 @@ def test_bootstrap_canonical_observer_payload_adds_fallback_evidence() -> None:
             "verdict": "complete",
         }
     ]
+
+
+def test_parse_worker_usage_extracts_codex_and_json_usage() -> None:
+    from cairn.dispatcher.tasks.common import parse_worker_usage
+
+    codex_usage = parse_worker_usage("", "codex\n{}\ntokens used\n8,061\n")
+    assert codex_usage == {"tokens_used": 8061}
+    json_usage = parse_worker_usage(
+        '{"usage":{"input_tokens":120,"output_tokens":80,"tool_calls":4}}',
+        "",
+    )
+    assert json_usage["prompt_tokens"] == 120
+    assert json_usage["completion_tokens"] == 80
+    assert json_usage["tokens_used"] == 200
+    assert json_usage["tool_calls"] == 4

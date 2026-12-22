@@ -59,6 +59,7 @@ from cairn.server.state_models import (
     Observation,
     PolicyVersionRecord,
     ProjectPolicy,
+    RecordUsageRequest,
     SeedCoverageItem,
     StoreEvidenceRequest,
     SupervisorReport,
@@ -1787,12 +1788,28 @@ def get_budget_summary(
         policy = get_policy(conn, project_id).policy
     probes_used = 0
     tool_calls = 0
-    evidence_rows = conn.execute(
-        "SELECT COUNT(*) AS n FROM evidence_artifacts WHERE project_id = ?",
-        (project_id,),
+    tokens_used = 0
+    prompt_tokens = 0
+    completion_tokens = 0
+    worker_runs = 0
+    recorded_wall_ms = 0
+    usage_row = conn.execute(
+        "SELECT * FROM project_usage WHERE project_id = ?", (project_id,)
     ).fetchone()
-    if evidence_rows is not None:
-        tool_calls = int(evidence_rows["n"] or 0)
+    if usage_row is not None:
+        prompt_tokens = int(usage_row["prompt_tokens"] or 0)
+        completion_tokens = int(usage_row["completion_tokens"] or 0)
+        tokens_used = int(usage_row["tokens_used"] or 0)
+        tool_calls = int(usage_row["tool_calls"] or 0)
+        worker_runs = int(usage_row["worker_runs"] or 0)
+        recorded_wall_ms = int(usage_row["wall_ms"] or 0)
+    if not tool_calls:
+        evidence_rows = conn.execute(
+            "SELECT COUNT(*) AS n FROM evidence_artifacts WHERE project_id = ?",
+            (project_id,),
+        ).fetchone()
+        if evidence_rows is not None:
+            tool_calls = int(evidence_rows["n"] or 0)
     coverage_rows = conn.execute(
         "SELECT attempts FROM coverage_cells WHERE project_id = ?", (project_id,)
     ).fetchall()
@@ -1813,7 +1830,8 @@ def get_budget_summary(
         if policy.max_wall_seconds is not None
         else None
     )
-    tokens_used = 0
+    if tokens_used == 0 and (prompt_tokens or completion_tokens):
+        tokens_used = prompt_tokens + completion_tokens
     remaining_tokens = (
         max(0, policy.max_tokens - tokens_used) if policy.max_tokens is not None else None
     )
@@ -1843,6 +1861,46 @@ def get_budget_summary(
         exhausted=exhausted,
         exhaustion_reason=exhaustion_reason,
     )
+
+
+def record_usage(
+    conn: sqlite3.Connection, project_id: str, body: RecordUsageRequest
+) -> BudgetSummary:
+    prompt_tokens = int(body.prompt_tokens or 0)
+    completion_tokens = int(body.completion_tokens or 0)
+    total_tokens = body.tokens_used
+    if total_tokens is None:
+        total_tokens = prompt_tokens + completion_tokens
+    total_tokens = int(total_tokens or 0)
+    tool_calls = int(body.tool_calls or 0)
+    worker_runs = int(body.worker_runs or 0)
+    wall_ms = int(body.wall_ms or 0)
+    now = utcnow()
+    conn.execute(
+        "INSERT INTO project_usage"
+        " (project_id, prompt_tokens, completion_tokens, tokens_used, tool_calls,"
+        " worker_runs, wall_ms, updated_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+        " ON CONFLICT (project_id) DO UPDATE SET"
+        " prompt_tokens = project_usage.prompt_tokens + excluded.prompt_tokens,"
+        " completion_tokens = project_usage.completion_tokens + excluded.completion_tokens,"
+        " tokens_used = project_usage.tokens_used + excluded.tokens_used,"
+        " tool_calls = project_usage.tool_calls + excluded.tool_calls,"
+        " worker_runs = project_usage.worker_runs + excluded.worker_runs,"
+        " wall_ms = project_usage.wall_ms + excluded.wall_ms,"
+        " updated_at = excluded.updated_at",
+        (
+            project_id,
+            prompt_tokens,
+            completion_tokens,
+            total_tokens,
+            tool_calls,
+            worker_runs,
+            wall_ms,
+            now,
+        ),
+    )
+    return get_budget_summary(conn, project_id)
 
 
 def get_evaluation_report(

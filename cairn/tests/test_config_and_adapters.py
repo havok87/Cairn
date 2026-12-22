@@ -133,3 +133,17 @@ def test_codex_driver_execute_argv_passes_model_endpoint_and_prompt() -> None:
     assert "gpt-test" in argv
     assert 'model_providers.cairn.base_url="http://api/v1"' in argv
     assert argv[-2:] == ["--", "prompt"]
+
+
+def test_shipped_ganandjuice_config_seeds_hybrid_voi_policy() -> None:
+    from pathlib import Path
+
+    from cairn.dispatcher.config import DispatchConfig
+
+    repo_root = Path(__file__).resolve().parents[2]
+    config = DispatchConfig.load(repo_root / "dispatch.local.v2.ginandjuice.yaml")
+    assert config.policy is not None
+    assert config.policy.mode == "hybrid"
+    assert config.policy.scheduler == "voi"
+    assert config.policy.require_verification is True
+    assert config.policy.scope == ["*ginandjuice.shop*"]

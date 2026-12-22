@@ -16,16 +16,29 @@
 #    "goal": "Perform an authorized security assessment of the Gin & Juice Shop at
 #             https://ginandjuice.shop/: enumerate its attack surface, identify and
 #             confirm its vulnerabilities, and demonstrate administrator access.",
-#    "bootstrap_enabled": false}
+#    "bootstrap_enabled": true}
 #
-# Then lock scope and convergence policy:
-#   PUT /projects/<id>/state/policy
-#   {"scope": ["*ginandjuice.shop*"], "coverage_threshold": 0.8}
+# The dispatcher automatically seeds the project policy below on first tick. You can
+# still override it later with PUT /projects/<id>/state/policy (author/note query
+# parameters are recorded in version history).
 #
 # Run:
 #   uv run --project cairn cairn dispatch --config dispatch.local.v2.ginandjuice.yaml
 
 server: "http://127.0.0.1:8000"
+
+# Seeded automatically when a project has no explicit policy yet. Hybrid mode runs
+# the goal-directed bootstrap chain first, then hands remaining work to the
+# goal/reason path or coverage controller; VoI scheduling prioritizes frontier gaps.
+policy:
+  mode: "hybrid"
+  scheduler: "voi"
+  require_verification: true
+  scope: ["*ginandjuice.shop*"]
+  coverage_threshold: 0.8
+  risk_threshold: 0.05
+  max_probes: 50
+  max_wall_seconds: 3600
 
 runtime:
   execution: local

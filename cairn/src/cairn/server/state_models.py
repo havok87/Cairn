@@ -574,6 +574,43 @@ class UpsertEntityResponse(BaseModel):
     created: bool
 
 
+class RecordUsageRequest(BaseModel):
+    prompt_tokens: int | None = Field(
+        default=None,
+        ge=0,
+        validation_alias=AliasChoices("prompt_tokens", "promptTokens", "input_tokens", "inputTokens"),
+    )
+    completion_tokens: int | None = Field(
+        default=None,
+        ge=0,
+        validation_alias=AliasChoices(
+            "completion_tokens", "completionTokens", "output_tokens", "outputTokens"
+        ),
+    )
+    tokens_used: int | None = Field(
+        default=None,
+        ge=0,
+        validation_alias=AliasChoices(
+            "tokens_used", "tokensUsed", "total_tokens", "totalTokens", "tokens"
+        ),
+    )
+    tool_calls: int | None = Field(
+        default=None,
+        ge=0,
+        validation_alias=AliasChoices("tool_calls", "toolCalls", "tools_used", "toolsUsed"),
+    )
+    worker_runs: int | None = Field(
+        default=None,
+        ge=0,
+        validation_alias=AliasChoices("worker_runs", "workerRuns", "runs"),
+    )
+    wall_ms: int | None = Field(
+        default=None,
+        ge=0,
+        validation_alias=AliasChoices("wall_ms", "wallMs", "elapsed_ms", "elapsedMs"),
+    )
+
+
 class StoreEvidenceRequest(BaseModel):
     kind: str = "http"
     observation_id: str | None = None

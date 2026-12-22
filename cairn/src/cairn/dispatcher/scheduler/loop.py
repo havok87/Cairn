@@ -81,6 +81,7 @@ class DispatcherLoop:
         self._startup_healthchecks_checked = False
         self.controller_states: dict[str, ControllerProjectState] = {}
         self._probe_cells_reconciled: set[str] = set()
+        self._initial_policy_applied: set[str] = set()
 
     def close(self) -> None:
         if self.futures:
@@ -578,6 +579,28 @@ class DispatcherLoop:
         dashboard = self.client.get_dashboard(project_id, observations=20)
         state = dashboard.state
         policy = dashboard.policy
+        if (
+            self.config.policy is not None
+            and policy.updated_at is None
+            and project_id not in self._initial_policy_applied
+        ):
+            try:
+                self.client.put_policy(
+                    project_id,
+                    self.config.policy,
+                    author="config",
+                    note="initial policy from dispatch configuration",
+                )
+                self._initial_policy_applied.add(project_id)
+                dashboard = self.client.get_dashboard(project_id, observations=20)
+                state = dashboard.state
+                policy = dashboard.policy
+            except Exception:
+                LOG.warning(
+                    "failed to seed initial dispatch policy project=%s",
+                    project_id,
+                    exc_info=True,
+                )
         # In goal/hybrid policy modes, allow the v1-style bootstrap/goal-solving
         # worker to pursue the objective before the coverage loop takes over.
         if policy.policy.mode in ("goal", "hybrid"):

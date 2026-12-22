@@ -15,6 +15,7 @@ from cairn.dispatcher.observer.extractor import (
     endpoint_canonical_key,
     extract_observation,
     is_static_asset,
+    normalize_endpoint_url,
 )
 from cairn.dispatcher.observer.innovator import Innovation, detect_innovations
 from cairn.dispatcher.protocol.client import CairnClient
@@ -95,6 +96,19 @@ def process_worker_output(
                 observation.id,
                 exc_info=True,
             )
+    if stored_evidence:
+        usage_recorder = getattr(client, "record_usage", None)
+        if callable(usage_recorder):
+            try:
+                usage_recorder(project_id, tool_calls=len(stored_evidence))
+            except Exception:
+                LOG.debug(
+                    "observer usage tool_calls record failed project=%s observation=%s",
+                    project_id,
+                    observation.id,
+                    exc_info=True,
+                )
+    names_by_id = {entity.id: entity.name for entity in state.entities}
     from_exploit = any(technique.technique.startswith("exploit/") for technique in extracted.techniques)
     from_finding = from_exploit or any(technique.result == "vulnerable" for technique in extracted.techniques)
     for innovation in report.innovations:
@@ -104,21 +118,34 @@ def process_worker_output(
             identity_id = innovation.details.get("identity_id")
             http_method = innovation.details.get("http_method")
             parameter = innovation.details.get("parameter")
+            target_ids: set[str] = set()
+            if innovation.entity_id:
+                target_ids.add(str(innovation.entity_id))
+            target_name = ""
+            if innovation.entity_key is not None:
+                target_name = str(innovation.entity_key[1])
+            if innovation.entity_id and innovation.entity_id in names_by_id:
+                target_name = names_by_id[innovation.entity_id]
+            scored_evidence: list[tuple[int, str]] = []
             for evidence, evidence_id in stored_evidence:
-                if evidence.technique and evidence.technique != technique:
-                    continue
-                if (
-                    evidence.identity_id
-                    and identity_id
-                    and evidence.identity_id.casefold()
-                    not in ("anonymous", str(identity_id).casefold())
-                ):
-                    continue
-                if evidence.http_method and http_method and evidence.http_method != http_method:
-                    continue
-                if evidence.parameter and parameter and evidence.parameter != parameter:
-                    continue
-                evidence_ids.append(evidence_id)
+                score = _evidence_match_score(
+                    evidence,
+                    technique=technique,
+                    identity_id=identity_id,
+                    http_method=http_method,
+                    parameter=parameter,
+                    target_name=target_name,
+                    target_ids=target_ids,
+                )
+                if score > 0:
+                    scored_evidence.append((score, evidence_id))
+            if scored_evidence:
+                best_score = max(score for score, _ in scored_evidence)
+                evidence_ids = [
+                    evidence_id
+                    for score, evidence_id in scored_evidence
+                    if score == best_score
+                ]
         _apply(
             client,
             project_id,
@@ -146,6 +173,68 @@ def process_worker_output(
         len(result.new_entity_ids),
     )
     return result
+
+
+def _canonical_scope_url(value: object) -> str:
+    if not isinstance(value, str):
+        return ""
+    cleaned = value.strip()
+    if not cleaned.startswith(("http://", "https://", "/")):
+        return ""
+    return endpoint_canonical_key(normalize_endpoint_url(cleaned))
+
+
+def _evidence_match_score(
+    evidence: object,
+    *,
+    technique: object,
+    identity_id: object,
+    http_method: object,
+    parameter: object,
+    target_name: str,
+    target_ids: set[str],
+) -> int:
+    evidence_technique = getattr(evidence, "technique", None)
+    if evidence_technique and evidence_technique != technique:
+        return 0
+    evidence_identity = getattr(evidence, "identity_id", None)
+    if evidence_identity and identity_id:
+        if str(evidence_identity).casefold() == "anonymous" and str(identity_id).casefold() != "anonymous":
+            return 0
+        if str(evidence_identity).casefold() != str(identity_id).casefold():
+            return 0
+    evidence_method = getattr(evidence, "http_method", "")
+    if evidence_method and http_method and evidence_method != http_method:
+        return 0
+    evidence_parameter = getattr(evidence, "parameter", "")
+    if evidence_parameter and parameter and evidence_parameter != parameter:
+        return 0
+    base_score = 0
+    if evidence_technique and evidence_technique == technique:
+        base_score += 4
+    target_entity_id = getattr(evidence, "target_entity_id", None)
+    if target_entity_id and str(target_entity_id) in target_ids:
+        base_score += 3
+    evidence_target_name = getattr(evidence, "target_name", None)
+    canonical_target = _canonical_scope_url(target_name)
+    if evidence_target_name and canonical_target:
+        if _canonical_scope_url(evidence_target_name) == canonical_target:
+            base_score += 3
+    request_payload = getattr(evidence, "request", None)
+    if isinstance(request_payload, dict):
+        request_url = request_payload.get("url") or request_payload.get("path")
+        if request_url and canonical_target and _canonical_scope_url(request_url) == canonical_target:
+            base_score += 2
+    if base_score == 0:
+        return 0
+    score = base_score
+    if evidence_method and evidence_method == http_method:
+        score += 1
+    if evidence_parameter and evidence_parameter == parameter:
+        score += 1
+    if evidence_identity and identity_id and str(evidence_identity).casefold() == str(identity_id).casefold():
+        score += 1
+    return score
 
 
 def _lookup_entity_id(

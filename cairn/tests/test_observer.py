@@ -7235,3 +7235,62 @@ def test_bootstrap_claim_with_url_target_materializes_endpoint_and_verified_cove
     assert cell.status == "vulnerable"
     assert cell.verification == "verified"
     assert cell.evidence_ids
+
+
+def test_evidence_linkage_matches_request_url_only_to_matching_target(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    ep_one, _ = client.upsert_entity(
+        pid, "endpoint", "https://app.test/one", {"methods": ["GET"], "params": ["id"]}
+    )
+    ep_two, _ = client.upsert_entity(
+        pid, "endpoint", "https://app.test/two", {"methods": ["GET"], "params": ["id"]}
+    )
+    raw = _wrapped(
+        description="Two claims with one shared evidence record",
+        techniques_applied=[
+            {
+                "target": ep_one.id,
+                "technique": "web/sqli",
+                "identity_id": "anonymous",
+                "http_method": "GET",
+                "parameter": "id",
+                "result": "vulnerable",
+                "details": "first target confirmed",
+                "verified": True,
+            },
+            {
+                "target": ep_two.id,
+                "technique": "web/sqli",
+                "identity_id": "anonymous",
+                "http_method": "GET",
+                "parameter": "id",
+                "result": "vulnerable",
+                "details": "second target claimed",
+                "verified": True,
+            },
+        ],
+        evidence=[
+            {
+                "request": {"method": "GET", "url": "https://app.test/one?id=1"},
+                "response": {"status": 200, "body": "first proof"},
+                "summary": "proof for first endpoint",
+            }
+        ],
+        entities=[],
+        relations=[],
+    )
+    process_worker_output(client, pid, "w1", raw, intent_id="i001", fact_id="f001")
+    state = client.get_system_state(pid)
+    by_target = {
+        cell.target_entity_id: cell
+        for cell in state.coverage
+        if cell.technique == "web/sqli"
+    }
+    assert by_target[ep_one.id].status == "vulnerable"
+    assert by_target[ep_two.id].status == "vulnerable"
+    assert by_target[ep_one.id].evidence_ids
+    assert by_target[ep_two.id].evidence_ids == []
+    assert by_target[ep_one.id].verification == "verified"
+    evidence = client.list_evidence(pid, target_entity_id=ep_one.id)
+    assert evidence and evidence[0].content_hash.startswith("sha256:")
+    assert evidence[0].http_method == "GET"
