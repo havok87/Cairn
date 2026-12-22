@@ -175,6 +175,10 @@ def plan_probes(
             discovery_entity = by_id.get(cell.target_entity_id)
             if discovery_entity is None:
                 continue
+            if cell.technique == "web/content_discovery" and is_static_asset(
+                discovery_entity.name, discovery_entity.attributes
+            ):
+                continue
             if (
                 in_scope(policy, discovery_entity.name)
                 and technique_allowed(policy, cell.technique)
