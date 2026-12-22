@@ -2285,10 +2285,16 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                 raw_js = strip_url_wrappers(
                     next((group for group in js_url_match.groups() if group), "")
                 )
+                if "${" in raw_js:
+                    def _template_param(match: re.Match[str]) -> str:
+                        expression = match.group(1).strip()
+                        identifiers = re.findall(r"[A-Za-z_][A-Za-z0-9_]*", expression)
+                        return "{" + (identifiers[-1] if identifiers else "param") + "}"
+
+                    raw_js = re.sub(r"\$\{([^{}]*)\}", _template_param, raw_js)
                 lowered_js = raw_js.lower()
                 if (
                     not raw_js
-                    or "${" in raw_js
                     or lowered_js.startswith(
                         ("#", "data:", "javascript:", "mailto:", "tel:", "about:", "blob:")
                     )

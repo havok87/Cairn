@@ -1794,6 +1794,7 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "const legacy = require('/static/legacy.js');\n"
                                     "import('./lazy.js');\n"
                                     "fetch('/api/fetch?limit=10');\n"
+                                    "fetch(`/api/users/${userId}?limit=10`);\n"
                                     "axios.post('/api/create', {});\n"
                                     "location.href = '/logout';\n"
                                 )
@@ -1823,6 +1824,8 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
         "params"
     ] == ["limit"]
     assert ("endpoint", "https://app.test/api/create") in by_key
+    template = by_key[("endpoint", "https://app.test/api/users/{userId}")]
+    assert template.attributes["params"] == ["limit", "userId"]
     assert ("endpoint", "https://app.test/logout") in by_key
     assert not any("other.test" in name for _, name in by_key)
 
