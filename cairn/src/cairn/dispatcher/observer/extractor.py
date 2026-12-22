@@ -1042,7 +1042,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             if canonical_key in ("content_type", "content-type", "mime_type", "mime-type"):
                 if not isinstance(value, str):
                     continue
-                value = value.strip()
+                value = value.strip().strip("\"'")
                 if not value:
                     continue
             if canonical_key in cleaned_response:
@@ -1066,7 +1066,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     for attr_key, attr_value in list(attributes.items()):
         if str(attr_key).lower() in ("content_type", "content-type", "mime_type", "mime-type"):
             if isinstance(attr_value, str):
-                attributes[attr_key] = attr_value.strip()
+                attributes[attr_key] = attr_value.strip().strip("\"'")
             elif attr_value is not None:
                 attributes.pop(attr_key, None)
     if key[0] == "endpoint":
