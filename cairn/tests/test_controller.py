@@ -563,6 +563,11 @@ def test_origin_entities_idna_service_names_for_unicode_url_hosts() -> None:
     ]
 
 
+def test_origin_entities_preserve_balanced_parentheses_in_url_paths() -> None:
+    origin = "See [docs](https://app.test/wiki/Foo_(bar))."
+    assert origin_entities(origin) == [("endpoint", "https://app.test/wiki/Foo_(bar)")]
+
+
 def test_origin_entities_strip_trailing_dot_from_url_service_hosts() -> None:
     origin = "Check https://App.Example.Test.:8443/login"
     assert origin_entities(origin) == [

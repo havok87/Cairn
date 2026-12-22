@@ -29,10 +29,7 @@ MAX_EXTRACTED_FOLLOW_UPS = 25
 MAX_EXTRACTED_FOLLOW_UP_CHARS = 1000
 MAX_EXTRACTED_WARNINGS = 50
 IPV4_RE = re.compile(r"\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b")
-URL_RE = re.compile(
-    r"\bhttps?://(?:\[[0-9A-Fa-f:.]+\]|[^\s\"'<>)\]`]+)[^\s\"'<>)\]`]*",
-    re.IGNORECASE,
-)
+URL_RE = re.compile(r"\bhttps?://[^\s\"'<>`]+", re.IGNORECASE)
 
 EntityKey = tuple[str, str]
 
@@ -127,8 +124,15 @@ URL_WRAPPER_PAIRS = {
 def _strip_url_wrappers(url: str) -> str:
     """Strip matching outer wrappers and trailing punctuation without mangling URL paths."""
     text = url.strip()
+    unmatched_closers = {")": "(", "]": "[", "}": "{"}
     while True:
         updated = text.rstrip(".,;:*").strip()
+        while updated and updated[-1] in unmatched_closers:
+            closer = updated[-1]
+            if updated.count(closer) > updated.count(unmatched_closers[closer]):
+                updated = updated[:-1]
+                continue
+            break
         while len(updated) >= 2 and updated[-1] == URL_WRAPPER_PAIRS.get(updated[0]):
             inner = updated[1:-1].strip()
             if not inner:
