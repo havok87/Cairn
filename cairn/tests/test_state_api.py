@@ -1363,6 +1363,16 @@ def test_empty_coverage_summary(client: TestClient, project_id: str) -> None:
     assert summary["total"] == 0
 
 
+def test_process_observation_request_accepts_structured_and_delta_aliases() -> None:
+    from cairn.server.state_models import ProcessObservationRequest
+
+    body = ProcessObservationRequest.model_validate(
+        {"structured_data": {"entities": []}, "deltas": []}
+    )
+    assert body.structured == {"entities": []}
+    assert body.innovations == []
+
+
 def test_create_observation_request_accepts_intent_and_raw_content_aliases() -> None:
     from cairn.server.state_models import CreateObservationRequest
 

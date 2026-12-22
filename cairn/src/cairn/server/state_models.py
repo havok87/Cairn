@@ -609,12 +609,22 @@ class CreateObservationRequest(BaseModel):
 class ProcessObservationRequest(BaseModel):
     structured: dict[str, Any] = Field(
         validation_alias=AliasChoices(
-            "structured", "data", "observation", "extraction"
+            "structured",
+            "structured_data",
+            "data",
+            "observation",
+            "extraction",
+            "analysis",
         )
     )
     innovations: list[dict[str, Any]] = Field(
         validation_alias=AliasChoices(
-            "innovations", "updates", "changes", "changeset"
+            "innovations",
+            "updates",
+            "changes",
+            "changeset",
+            "deltas",
+            "modifications",
         )
     )
 
