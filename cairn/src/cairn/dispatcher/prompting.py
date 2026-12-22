@@ -14,6 +14,8 @@ MAX_TARGET_RESULTS = 25
 MAX_RESULT_SUMMARY_CHARS = 400
 MAX_RELATED_ENTITIES = 50
 MAX_PROMPT_CREDENTIALS = 50
+MAX_PROMPT_ATTRIBUTE_CHARS = 2000
+MAX_PROMPT_ATTRIBUTE_ITEMS = 50
 
 
 def load_prompt(group: str, name: str) -> str:
@@ -69,6 +71,25 @@ def normalize_hints(hints: list[str], *, limit: int = MAX_PROBE_HINTS) -> list[s
     return clean_hints
 
 
+def _bound_prompt_attributes(value: Any, *, depth: int = 0) -> Any:
+    """Bound large nested attribute values so prompts stay compact."""
+    if isinstance(value, str):
+        return _truncate_text(value, MAX_PROMPT_ATTRIBUTE_CHARS)
+    if depth >= 3:
+        return value
+    if isinstance(value, dict):
+        bounded: dict[str, Any] = {}
+        for key, item in list(value.items())[:MAX_PROMPT_ATTRIBUTE_ITEMS]:
+            bounded[str(key)] = _bound_prompt_attributes(item, depth=depth + 1)
+        return bounded
+    if isinstance(value, list):
+        return [
+            _bound_prompt_attributes(item, depth=depth + 1)
+            for item in value[:MAX_PROMPT_ATTRIBUTE_ITEMS]
+        ]
+    return value
+
+
 def probe_prompt_replacements(
     target: Entity,
     technique: str,
@@ -107,7 +128,7 @@ def probe_prompt_replacements(
             "type": e.entity_type,
             "name": e.name,
             "relation": neighbour_ids[e.id],
-            "attributes": e.attributes,
+            "attributes": _bound_prompt_attributes(e.attributes),
         }
         for e in state.entities
         if e.id in neighbour_ids
@@ -127,7 +148,11 @@ def probe_prompt_replacements(
         ]
         credential_entities = (verified + unverified)[:MAX_PROMPT_CREDENTIALS]
     credentials = [
-        {"id": e.id, "name": e.name, "attributes": e.attributes}
+        {
+            "id": e.id,
+            "name": e.name,
+            "attributes": _bound_prompt_attributes(e.attributes),
+        }
         for e in credential_entities
     ]
     active_identity: dict[str, Any] = {"id": identity_id}
@@ -152,7 +177,11 @@ def probe_prompt_replacements(
             if len(matches) == 1:
                 cred = matches[0]
         if cred is not None:
-            active_identity = {"id": cred.id, "name": cred.name, "attributes": cred.attributes}
+            active_identity = {
+                "id": cred.id,
+                "name": cred.name,
+                "attributes": _bound_prompt_attributes(cred.attributes),
+            }
     target_cells = [
         c
         for c in state.coverage
@@ -209,7 +238,9 @@ def probe_prompt_replacements(
         for c in target_cells
     ]
     target_view = {"id": target.id, "type": target.entity_type, "name": target.name}
-    target_text = format_json_block({**target_view, "attributes": target.attributes})
+    target_text = format_json_block(
+        {**target_view, "attributes": _bound_prompt_attributes(target.attributes)}
+    )
     clean_hints = normalize_hints(hints or [])
     known = format_json_block(
         {

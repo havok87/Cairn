@@ -1418,3 +1418,40 @@ def test_observe_treats_duplicate_recorded_result_as_inconclusive(live_server) -
 
 def test_normalize_hints_strips_bom_and_whitespace() -> None:
     assert normalize_hints(["\ufefffocus login", " focus login "]) == ["focus login"]
+
+
+def test_probe_prompt_bounds_large_target_and_related_attributes() -> None:
+    target = Entity(
+        id="e001",
+        entity_type="endpoint",
+        name="https://app.test/huge",
+        attributes={"body": "x" * 5000, "methods": ["GET"]},
+        created_at=NOW,
+        updated_at=NOW,
+    )
+    neighbour = Entity(
+        id="e002",
+        entity_type="endpoint",
+        name="https://app.test/next",
+        attributes={"body": "y" * 5000},
+        created_at=NOW,
+        updated_at=NOW,
+    )
+    relation = EntityRelation(
+        from_entity_id="e001",
+        to_entity_id="e002",
+        relation_type="discovered_from",
+        created_at=NOW,
+    )
+    replacements = probe_prompt_replacements(
+        target,
+        "web/sqli",
+        "test",
+        SystemState(entities=[target, neighbour], relations=[relation], coverage=[]),
+    )
+    target_payload = json.loads(replacements["target"])
+    assert len(target_payload["attributes"]["body"]) <= 2000
+    assert target_payload["attributes"]["body"].endswith("\u2026")
+    assert target_payload["attributes"]["methods"] == ["GET"]
+    known = json.loads(replacements["known_state"])
+    assert len(known["related_entities"][0]["attributes"]["body"]) <= 2000
