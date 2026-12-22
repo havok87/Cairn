@@ -282,7 +282,7 @@ class UpsertEntityRequest(BaseModel):
     def clean_entity_source_fact(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        cleaned = value.strip()
+        cleaned = value.lstrip("\ufeff").strip()
         return cleaned or None
 
     @field_validator("entity_type", mode="before")
@@ -430,7 +430,7 @@ class UpdateCoverageRequest(BaseModel):
     def clean_optional_coverage_text(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        cleaned = value.strip()
+        cleaned = value.lstrip("\ufeff").strip()
         return cleaned or None
 
 
@@ -443,7 +443,7 @@ class CreateObservationRequest(BaseModel):
     @classmethod
     def clean_worker_name(cls, value: Any) -> Any:
         if isinstance(value, str):
-            cleaned = value.strip()
+            cleaned = value.lstrip("\ufeff").strip()
             if not cleaned:
                 raise ValueError("worker_name must not be blank")
             return cleaned
@@ -453,13 +453,13 @@ class CreateObservationRequest(BaseModel):
     @classmethod
     def clean_intent_id(cls, value: Any) -> Any:
         if isinstance(value, str):
-            return value.strip() or None
+            return value.lstrip("\ufeff").strip() or None
         return value
 
     @field_validator("raw_text", mode="before")
     @classmethod
     def require_raw_text(cls, value: Any) -> Any:
-        if isinstance(value, str) and not value.strip():
+        if isinstance(value, str) and not value.lstrip("\ufeff").strip():
             raise ValueError("raw_text must not be blank")
         return value
 

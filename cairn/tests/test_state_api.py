@@ -3351,3 +3351,19 @@ def test_state_confidence_percent_with_wrappers_around_number_only(
         confidence="(**75**)%;",
     )["entity"]
     assert endpoint["confidence"] == pytest.approx(0.75)
+
+
+def test_observation_request_strips_bom_from_names_and_rejects_bom_only_raw_text(
+    client: TestClient, project_id: str
+) -> None:
+    stored = client.post(
+        f"/projects/{project_id}/state/observations",
+        json={"worker_name": "\ufeffw1 ", "raw_text": "raw"},
+    )
+    assert stored.status_code == 201, stored.text
+    assert stored.json()["worker_name"] == "w1"
+    blank = client.post(
+        f"/projects/{project_id}/state/observations",
+        json={"worker_name": "w1", "raw_text": "\ufeff   "},
+    )
+    assert blank.status_code == 422
