@@ -145,17 +145,25 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             parts = raw_value.replace(";", ",").split(",") if ("," in raw_value or ";" in raw_value) else raw_value.split()
             normalized[field] = [part.strip() for part in parts if part.strip()]
     if isinstance(normalized.get("methods"), list):
-        normalized["methods"] = sorted(
+        clean_methods = sorted(
             {
                 item.strip().upper()
                 for item in normalized["methods"]
                 if isinstance(item, str) and item.strip()
             }
         )
+        if clean_methods:
+            normalized["methods"] = clean_methods
+        else:
+            normalized.pop("methods", None)
     if isinstance(normalized.get("params"), list):
-        normalized["params"] = sorted(
+        clean_params = sorted(
             {item.strip() for item in normalized["params"] if isinstance(item, str) and item.strip()}
         )
+        if clean_params:
+            normalized["params"] = clean_params
+        else:
+            normalized.pop("params", None)
     for field in ("module", "role", "username"):
         if isinstance(normalized.get(field), str):
             value = normalized[field].strip()

@@ -529,21 +529,29 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                     merged_params.update(p.strip() for p in existing if isinstance(p, str) and p.strip())
                 attributes["params"] = sorted(merged_params)
         if isinstance(attributes.get("methods"), list):
-            attributes["methods"] = sorted(
+            clean_methods = sorted(
                 {
                     item.strip().upper()
                     for item in attributes["methods"]
                     if isinstance(item, str) and item.strip()
                 }
             )
+            if clean_methods:
+                attributes["methods"] = clean_methods
+            else:
+                attributes.pop("methods", None)
         if isinstance(attributes.get("params"), list):
-            attributes["params"] = sorted(
+            clean_params = sorted(
                 {
                     item.strip()
                     for item in attributes["params"]
                     if isinstance(item, str) and item.strip()
                 }
             )
+            if clean_params:
+                attributes["params"] = clean_params
+            else:
+                attributes.pop("params", None)
         if isinstance(attributes.get("module"), str):
             attributes["module"] = attributes["module"].strip()
     elif key[0] == "credential":

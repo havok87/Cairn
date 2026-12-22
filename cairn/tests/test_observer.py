@@ -142,6 +142,22 @@ def test_extractor_omits_empty_normalized_header_maps() -> None:
     assert obs.entities[0].attributes == {}
 
 
+def test_extractor_omits_empty_normalized_methods_and_params() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/no-methods",
+                    "attributes": {"methods": [], "params": ["  "], "module": "api"},
+                }
+            ],
+        )
+    )
+    assert obs.entities[0].attributes == {"module": "api"}
+
+
 def test_extracted_duplicate_entities_merge_response_headers() -> None:
     obs = extract_observation(
         _wrapped(

@@ -229,6 +229,19 @@ def test_upsert_endpoint_canonicalizes_numeric_port_spellings(client: TestClient
         assert entity["name"] == expected
 
 
+def test_upsert_entity_omits_empty_normalized_methods_and_params(
+    client: TestClient, project_id: str
+) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/no-methods",
+        attributes={"methods": [], "params": [], "module": "api"},
+    )["entity"]
+    assert entity["attributes"] == {"module": "api"}
+
+
 def test_upsert_entity_ignores_non_string_methods_and_params(client: TestClient, project_id: str) -> None:
     entity = _entity(
         client,
