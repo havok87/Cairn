@@ -2064,6 +2064,11 @@ def _add_api_spec_endpoints(observation: ExtractedObservation) -> None:
                     elif cleaned_server.startswith("/"):
                         base_url = urljoin(root_url + "/", cleaned_server).rstrip("/")
                         break
+                    elif not cleaned_server.lower().startswith(
+                        ("http://", "https://")
+                    ) and "{" not in cleaned_server:
+                        base_url = urljoin(root_url + "/", cleaned_server).rstrip("/")
+                        break
             elif isinstance(mapping.get("host"), str) and mapping.get("host", "").strip():
                 schemes = mapping.get("schemes")
                 scheme = parent_split.scheme

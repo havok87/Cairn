@@ -2089,6 +2089,31 @@ def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
     assert not any("other.test" in name for _, name in by_key)
 
 
+def test_extractor_discovers_endpoints_from_relative_openapi_server_url() -> None:
+    spec = {
+        "openapi": "3.0.0",
+        "servers": [{"url": "api/v2"}],
+        "paths": {"/pets": {"get": {"responses": {}}}},
+    }
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/docs/swagger.json",
+                        "attributes": {"response": {"body": json.dumps(spec)}},
+                    }
+                ],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    pets = by_key[("endpoint", "https://app.test/api/v2/pets")]
+    assert pets.attributes["methods"] == ["GET"]
+
+
 def test_extractor_discovers_endpoints_from_embedded_yaml_openapi_spec() -> None:
     spec = (
         "openapi: 3.0.0\n"
