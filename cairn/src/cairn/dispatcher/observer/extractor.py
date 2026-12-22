@@ -201,6 +201,14 @@ FLAT_ENTITY_HEADER_NAMES = frozenset({
     "redirect-location",
     "access-control-allow-methods",
 })
+TYPE_SPECIFIC_NAME_KEYS = {
+    "host": ("host",),
+    "domain": ("domain",),
+    "service": ("service",),
+    "module": ("module",),
+    "network": ("network",),
+    "credential": ("credential",),
+}
 RESERVED_ENTITY_KEYS = frozenset({
     "type",
     "entity_type",
@@ -1460,15 +1468,7 @@ def _entity_key(value: Any) -> EntityKey | None:
     entity_type = normalize_entity_type(raw_type) if isinstance(raw_type, str) else None
     name = _raw_entity_name(value)
     if not isinstance(name, str) or not name.strip():
-        type_name_keys = {
-            "host": ("host", "hostname"),
-            "domain": ("domain", "hostname"),
-            "service": ("service",),
-            "module": ("module",),
-            "network": ("network",),
-            "credential": ("credential",),
-        }.get(entity_type, ())
-        for name_key in type_name_keys:
+        for name_key in TYPE_SPECIFIC_NAME_KEYS.get(entity_type, ()):
             candidate_name = value.get(name_key)
             if isinstance(candidate_name, str) and candidate_name.strip():
                 name = candidate_name
@@ -1570,15 +1570,7 @@ def _entity_key(value: Any) -> EntityKey | None:
                     clean = clean_candidate
                     break
     if clean is None and isinstance(value, dict):
-        type_name_keys = {
-            "host": ("host",),
-            "domain": ("domain",),
-            "service": ("service",),
-            "module": ("module",),
-            "network": ("network",),
-            "credential": ("credential",),
-        }.get(entity_type, ())
-        for name_key in type_name_keys:
+        for name_key in TYPE_SPECIFIC_NAME_KEYS.get(entity_type, ()):
             candidate = value.get(name_key)
             if isinstance(candidate, str) and candidate.strip():
                 clean_candidate = _canonical_entity_name(entity_type, candidate.strip())
