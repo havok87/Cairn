@@ -1484,7 +1484,7 @@ def _entity_key(value: Any) -> EntityKey | None:
             if port_number.isdigit() and (
                 not isinstance(name, str)
                 or not name.strip()
-                or strip_markdown_wrappers(name).strip() == clean_host
+                or clean_surface_token(name).strip() == clean_host
             ):
                 if "/" not in port_text:
                     raw_proto = value.get("protocol") or value.get("proto") or "tcp"
