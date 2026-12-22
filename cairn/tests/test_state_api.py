@@ -1888,3 +1888,17 @@ def test_upsert_normalizes_verified_words_and_direct_allow_methods(
         attributes={"verified": "verified"},
     )["entity"]
     assert credential["attributes"]["verified"] is True
+
+
+def test_upsert_collapses_duplicate_content_type_aliases(
+    client: TestClient, project_id: str
+) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/aliases",
+        attributes={"content_type": "text/css", "content-type": "image/png"},
+    )["entity"]
+    assert entity["attributes"].get("content_type") == "text/css"
+    assert "content-type" not in entity["attributes"]

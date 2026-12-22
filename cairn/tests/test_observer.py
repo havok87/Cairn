@@ -1674,3 +1674,25 @@ def test_extractor_metadata_alias_and_direct_allow_methods() -> None:
     credential = next(e for e in obs.entities if e.entity_type == "credential")
     assert endpoint.attributes["methods"] == ["GET", "PATCH"]
     assert credential.attributes["verified"] is False
+
+
+def test_extractor_accepts_url_and_ip_entity_strings_and_matrix_params() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    "https://app.test/items;v=1?x=2",
+                    "10.0.0.7",
+                    "not-an-entity",
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    keys = [entity.key for entity in obs.entities]
+    assert ("endpoint", "https://app.test/items;v=1") in keys
+    assert ("host", "10.0.0.7") in keys
+    endpoint = next(e for e in obs.entities if e.entity_type == "endpoint")
+    assert endpoint.attributes["params"] == ["v", "x"]
+    assert len(obs.warnings) == 1
