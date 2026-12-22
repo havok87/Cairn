@@ -808,9 +808,21 @@ def _add_text_entity(
     name: str,
     attributes: dict[str, Any] | None = None,
 ) -> None:
-    if (entity_type, name) in seen:
+    canonical_name = endpoint_canonical_key(name) if entity_type == "endpoint" else name
+    key = (entity_type, canonical_name)
+    if key in seen:
+        if entity_type == "endpoint" and attributes and attributes.get("params"):
+            for existing in observation.entities:
+                if (
+                    existing.entity_type == "endpoint"
+                    and endpoint_canonical_key(existing.name) == canonical_name
+                ):
+                    merged = set(existing.attributes.get("params", []))
+                    merged.update(str(param) for param in attributes["params"] if str(param).strip())
+                    existing.attributes["params"] = sorted(merged)
+                    break
         return
-    seen.add((entity_type, name))
+    seen.add(key)
     observation.entities.append(
         EntityObservation(entity_type, name, attributes or {}, TEXT_FALLBACK_CONFIDENCE)
     )
