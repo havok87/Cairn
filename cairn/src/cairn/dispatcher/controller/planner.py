@@ -9,6 +9,7 @@ from cairn.dispatcher.controller.policy import in_scope, technique_allowed, tech
 from cairn.dispatcher.controller.techniques import DISCOVERY_TECHNIQUES, TECHNIQUE_REGISTRY
 from cairn.dispatcher.observer.extractor import (
     IPV4_RE,
+    STATIC_ASSET_EXTENSIONS,
     URL_RE,
     endpoint_canonical_key,
     extract_url_params,
@@ -53,7 +54,7 @@ NON_DOMAIN_EXTENSIONS = frozenset({
     "bak", "cfg", "conf", "cpp", "css", "csv", "dll", "env", "exe", "gif", "gz", "htm", "html",
     "ini", "java", "jpeg", "jpg", "js", "json", "log", "md", "pdf", "php", "png", "py", "rb",
     "rs", "sh", "so", "sql", "svg", "tar", "toml", "ts", "txt", "xml", "yaml", "yml", "zip",
-})
+}) | frozenset(extension.lstrip(".") for extension in STATIC_ASSET_EXTENSIONS)
 
 ProbeKey = tuple[str, str, str, str, str]
 
