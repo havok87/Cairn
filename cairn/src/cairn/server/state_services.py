@@ -17,6 +17,7 @@ from cairn.dispatcher.controller.techniques import (
 from cairn.dispatcher.observer.extractor import (
     URL_WRAPPER_PAIRS,
     camel_to_snake,
+    clean_edge_wrapped_token,
     clean_surface_token,
     coerce_json_mapping,
     extract_url_params,
@@ -500,7 +501,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
         normalized["methods"] = sorted(merged_methods)
     verified = normalized.get("verified")
     if isinstance(verified, str):
-        lowered = clean_surface_token(verified).lower()
+        lowered = clean_edge_wrapped_token(verified).lower()
         if lowered in ("true", "yes", "1", "verified", "confirmed", "valid"):
             normalized["verified"] = True
         elif lowered in (

@@ -152,13 +152,13 @@ def camel_to_snake(value: str) -> str:
 
 def normalize_relation_type(value: str) -> str:
     """Normalize a relation type by cleaning wrappers, punctuation, and separators."""
-    cleaned = camel_to_snake(_clean_edge_wrappers_and_punctuation(value, "/"))
+    cleaned = camel_to_snake(clean_edge_wrapped_token(value, "/"))
     return re.sub(r"[\s_-]+", "_", cleaned).strip("_/")
 
 
 def normalize_entity_type(value: str) -> str:
     """Normalize an entity type alias or phrase to its canonical entity type."""
-    cleaned = camel_to_snake(_clean_edge_wrappers_and_punctuation(value))
+    cleaned = camel_to_snake(clean_edge_wrapped_token(value))
     cleaned = re.sub(r"[\s-]+", "_", cleaned).strip("_")
     return ENTITY_TYPE_ALIASES.get(cleaned, cleaned)
 
@@ -171,7 +171,7 @@ def normalize_technique_id(value: str) -> str:
         re.sub(
             r"\s*/\s*",
             "/",
-            camel_to_snake(_clean_edge_wrappers_and_punctuation(value)),
+            camel_to_snake(clean_edge_wrapped_token(value)),
         ),
     )
     cleaned = cleaned.strip("/").strip(".,;:!?")
@@ -771,7 +771,8 @@ def clean_surface_token(value: str) -> str:
     return cleaned.strip("`\"'*\u201c\u201d\u2018\u2019<>()").strip()
 
 
-def _clean_edge_wrappers_and_punctuation(value: str, extra_chars: str = "") -> str:
+def clean_edge_wrapped_token(value: str, extra_chars: str = "") -> str:
+    """Iteratively trim wrappers and edge punctuation from a wrapped scalar token."""
     chars = "`\"'*()<>.,;:!?" + extra_chars
     cleaned = value.strip()
     while True:
@@ -783,13 +784,13 @@ def _clean_edge_wrappers_and_punctuation(value: str, extra_chars: str = "") -> s
 
 def normalize_http_method(value: str) -> str:
     """Normalize an HTTP method token by trimming wrappers and edge punctuation."""
-    return _clean_edge_wrappers_and_punctuation(value, "[]{}").upper()
+    return clean_edge_wrapped_token(value, "[]{}").upper()
 
 
 def normalize_parameter_name(value: str) -> str:
     """Normalize a parameter name by removing wrappers and query-string syntax."""
     decoded = unquote(html.unescape(value))
-    cleaned = _clean_edge_wrappers_and_punctuation(decoded).lstrip("?&")
+    cleaned = clean_edge_wrapped_token(decoded).lstrip("?&")
     cleaned = cleaned.split("#", 1)[0].split("=", 1)[0].strip().rstrip("?")
     cleaned = cleaned.strip(".,;:!")
     while cleaned.startswith("$") and len(cleaned) > 1:
@@ -1759,7 +1760,7 @@ def _coerce_bool_flag(value: object) -> bool | None:
     if isinstance(value, (int, float)) and value in (0, 1):
         return bool(value)
     if isinstance(value, str):
-        cleaned = clean_surface_token(value).lower()
+        cleaned = clean_edge_wrapped_token(value).lower()
         if cleaned in ("true", "yes", "1", "confirmed", "found"):
             return True
         if cleaned in ("false", "no", "0", "unconfirmed", "none"):
@@ -1985,7 +1986,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             attributes.pop("password", None)
     verified = attributes.get("verified")
     if isinstance(verified, str):
-        lowered = clean_surface_token(verified).lower()
+        lowered = clean_edge_wrapped_token(verified).lower()
         if lowered in ("true", "yes", "1", "verified", "confirmed", "valid"):
             attributes["verified"] = True
         elif lowered in (
@@ -2186,11 +2187,9 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
             raw_result_value = "vulnerable"
         elif raw_result_value == 0:
             raw_result_value = "not_vulnerable"
-    raw_result = (
-        clean_surface_token(str(raw_result_value))
-        .strip(".,;:!?`'\"*()[]{}")
-        .lower()
-    )
+    raw_result = clean_edge_wrapped_token(
+        str(raw_result_value), "[]{}"
+    ).lower()
     result_key = re.sub(r"[\s-]+", "_", raw_result)
     result = (
         RESULT_ALIASES.get(result_key)

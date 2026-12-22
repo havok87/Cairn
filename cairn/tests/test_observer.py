@@ -4335,3 +4335,29 @@ def test_extractor_trims_nested_wrappers_and_punctuation_from_confidence() -> No
     by_type = {entity.entity_type: entity for entity in obs.entities}
     assert abs(by_type["endpoint"].confidence - 0.85) < 1e-6
     assert abs(by_type["host"].confidence - 0.5) < 1e-6
+
+
+def test_extractor_cleans_nested_wrappers_from_results_and_verified_flags() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "credential",
+                        "name": "user:pass",
+                        "attributes": {"verified": "**`confirmed`**."},
+                    }
+                ],
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "target": "https://app.test/result-wrappers",
+                        "result": "(Vulnerable).",
+                    }
+                ],
+            }
+        )
+    )
+    assert obs.entities[0].attributes["verified"] is True
+    assert obs.techniques[0].result == "vulnerable"

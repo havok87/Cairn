@@ -2736,3 +2736,28 @@ def test_state_normalizes_wrapped_numeric_text_and_preserves_leading_decimal(
         confidence="`.5`.",
     )["entity"]
     assert second["confidence"] == pytest.approx(0.5)
+
+
+def test_state_status_and_verification_words_clean_nested_wrappers(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="wrapped:words",
+        attributes={"verified": "**`confirmed`**."},
+    )["entity"]
+    assert endpoint["attributes"]["verified"] is True
+    target = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/wrapped-status",
+    )["entity"]
+    updated = client.put(
+        f"/projects/{project_id}/state/coverage/{target['id']}/web/sqli",
+        json={"status": "**not vulnerable**."},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["status"] == "not_vulnerable"

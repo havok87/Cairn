@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from cairn.dispatcher.observer.extractor import (
     camel_to_snake,
+    clean_edge_wrapped_token,
     clean_surface_token,
     coerce_json_mapping,
     normalize_entity_type,
@@ -370,8 +371,10 @@ class UpdateCoverageRequest(BaseModel):
     def normalize_status(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        normalized = re.sub(r"[\s-]+", "_", clean_surface_token(value).lower())
-        return normalized.strip(".,;:!?")
+        normalized = re.sub(
+            r"[\s-]+", "_", clean_edge_wrapped_token(value).lower()
+        )
+        return normalized.strip("_")
 
     @field_validator("identity_id", mode="before")
     @classmethod
