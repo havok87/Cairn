@@ -1745,3 +1745,24 @@ def test_observer_resolves_coverage_for_observed_endpoint_alias_without_diff(liv
         and cell.status == "not_vulnerable"
         for cell in state.coverage
     )
+
+
+def test_extractor_splits_mixed_method_separators_and_semicolon_query_params() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/x?a=1;b=2",
+                        "attributes": {"methods": "GET, POST;PATCH"},
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = obs.entities[0]
+    assert endpoint.attributes["methods"] == ["GET", "PATCH", "POST"]
+    assert endpoint.attributes["params"] == ["a", "b"]
