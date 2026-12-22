@@ -335,6 +335,18 @@ def test_models_accept_common_field_aliases() -> None:
     assert project.origin == "https://app.test/"
     assert project.goal == "Find issues"
     assert project.bootstrap_enabled is False
+    alias_project = CreateProjectRequest.model_validate(
+        {
+            "projectName": "Alias Assessment",
+            "scope": "https://alias.test/",
+            "task": "Assess API",
+            "bootstrap": False,
+        }
+    )
+    assert alias_project.title == "Alias Assessment"
+    assert alias_project.origin == "https://alias.test/"
+    assert alias_project.goal == "Assess API"
+    assert alias_project.bootstrap_enabled is False
     intent = CreateIntentRequest.model_validate(
         {"sources": ["f001"], "text": "probe", "author": "alice"}
     )

@@ -104,12 +104,26 @@ class CreateHintInline(BaseModel):
 
 
 class CreateProjectRequest(BaseModel):
-    title: str = Field(validation_alias=AliasChoices("title", "name", "value"))
-    origin: str = Field(validation_alias=AliasChoices("origin", "target"))
-    goal: str = Field(validation_alias=AliasChoices("goal", "objective"))
+    title: str = Field(
+        validation_alias=AliasChoices(
+            "title", "name", "value", "project", "projectName", "project_name"
+        )
+    )
+    origin: str = Field(
+        validation_alias=AliasChoices(
+            "origin", "target", "url", "scope", "originUrl", "origin_url"
+        )
+    )
+    goal: str = Field(
+        validation_alias=AliasChoices(
+            "goal", "objective", "description", "task", "purpose"
+        )
+    )
     bootstrap_enabled: bool = Field(
         default=True,
-        validation_alias=AliasChoices("bootstrap_enabled", "bootstrapEnabled"),
+        validation_alias=AliasChoices(
+            "bootstrap_enabled", "bootstrapEnabled", "bootstrap"
+        ),
     )
     hints: list[CreateHintInline] | None = None
 
