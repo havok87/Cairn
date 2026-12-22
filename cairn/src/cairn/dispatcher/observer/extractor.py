@@ -118,7 +118,7 @@ STATIC_ASSET_EXTENSIONS = (
     ".avi", ".mov", ".mpeg", ".mpg", ".ogv", ".3gp", ".avif", ".pdf",
     ".wasm", ".webmanifest", ".zip", ".gz", ".tgz", ".tar", ".rar", ".7z",
     ".m2ts", ".mts", ".flv", ".mkv", ".wmv", ".mid", ".midi", ".aif",
-    ".aiff", ".caf",
+    ".aiff", ".caf", ".m3u8", ".mpd", ".swf",
 )
 
 
@@ -249,6 +249,7 @@ STATIC_CONTENT_TYPE_PREFIXES = (
     "application/x-gzip", "application/x-7z-compressed",
     "application/vnd.rar", "application/x-rar",
     "application/vnd.apple.mpegurl", "application/x-mpegurl",
+    "application/dash+xml", "application/x-shockwave-flash",
 )
 
 
