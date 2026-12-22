@@ -586,13 +586,13 @@ def normalize_content_type_value(value: str) -> str:
     """Normalize a content-type value, including wrappers around the media type before parameters."""
     cleaned = strip_markdown_wrappers(value)
     if ";" in cleaned:
-        media_type, separator, parameters = cleaned.partition(";")
+        media_type, _, parameters = cleaned.partition(";")
         clean_params = parameters.strip()
-        clean_media = strip_markdown_wrappers(media_type.split(";", 1)[0])
-        if separator and clean_media:
+        clean_media = clean_surface_token(media_type)
+        if clean_media:
             return f"{clean_media}; {clean_params}" if clean_params else clean_media
         return clean_media
-    return cleaned
+    return clean_surface_token(cleaned)
 
 
 def normalize_endpoint_url(url: str) -> str:

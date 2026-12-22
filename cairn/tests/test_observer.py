@@ -2787,3 +2787,22 @@ def test_extractor_normalizes_smart_quoted_and_punctuated_results() -> None:
     )
     assert obs.techniques[0].result == "vulnerable"
     assert obs.techniques[1].result == "not_vulnerable"
+
+
+def test_content_type_normalization_trims_unmatched_wrapper_edges() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/ctype-edge",
+                        "attributes": {"content_type": "`image/png; charset=binary"},
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.entities[0].attributes["content_type"] == "image/png; charset=binary"
