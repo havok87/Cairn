@@ -509,11 +509,14 @@ class UpdateCoverageRequest(BaseModel):
         validation_alias=AliasChoices("priority", "score"),
     )
     worker_name: str | None = Field(
-        default=None, validation_alias=AliasChoices("worker_name", "workerName")
+        default=None,
+        validation_alias=AliasChoices("worker_name", "workerName", "worker"),
     )
     result_summary: str | None = Field(
         default=None,
-        validation_alias=AliasChoices("result_summary", "resultSummary", "details"),
+        validation_alias=AliasChoices(
+            "result_summary", "resultSummary", "details", "summary", "note"
+        ),
     )
     source_fact_id: str | None = Field(
         default=None,

@@ -1363,6 +1363,17 @@ def test_empty_coverage_summary(client: TestClient, project_id: str) -> None:
     assert summary["total"] == 0
 
 
+def test_update_coverage_request_accepts_worker_and_summary_aliases() -> None:
+    from cairn.server.state_models import UpdateCoverageRequest
+
+    body = UpdateCoverageRequest.model_validate(
+        {"verdict": "safe", "worker": "w1", "summary": "no findings"}
+    )
+    assert body.status == "not_vulnerable"
+    assert body.worker_name == "w1"
+    assert body.result_summary == "no findings"
+
+
 def test_create_relation_trims_entity_ids(client: TestClient, project_id: str) -> None:
     source = _entity(client, project_id, entity_type="endpoint", name="https://app.test/src")["entity"]
     target = _entity(client, project_id, entity_type="service", name="app.test:8080/tcp")["entity"]
