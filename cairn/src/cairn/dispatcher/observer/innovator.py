@@ -133,12 +133,12 @@ def detect_innovations(
         if entity.entity_type != "credential":
             continue
         credential_ids_by_id_folded[entity.id.casefold()] = entity.id
-        clean_name = strip_markdown_wrappers(entity.name)
+        clean_name = clean_surface_token(entity.name)
         _register("name", clean_name, entity.id)
         _register("name_folded", clean_name.casefold(), entity.id)
         username = entity.attributes.get("username")
         if isinstance(username, str):
-            clean_username = strip_markdown_wrappers(username).strip()
+            clean_username = clean_surface_token(username).strip()
             if clean_username:
                 _register("username", clean_username, entity.id)
                 _register("username_folded", clean_username.casefold(), entity.id)

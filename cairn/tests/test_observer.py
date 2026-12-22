@@ -3237,8 +3237,8 @@ def test_innovator_resolves_identity_against_wrapped_legacy_credential_metadata(
     credential = _entity(
         "e005",
         "credential",
-        "“`alice:secret`”",
-        username="**alice**",
+        "“<alice:secret>”",
+        username="**<alice>**",
     )
     obs = extract_observation(
         json.dumps(
