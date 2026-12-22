@@ -115,7 +115,11 @@ def _endpoint_hosts(
 
 
 def _service_is_covered(service_name: str, endpoint_hosts: set[tuple[str, int | None]]) -> bool:
-    target = service_name.split("/", 1)[0].strip().lower()
+    hostport, _, proto = service_name.lower().partition("/")
+    proto = proto.strip()
+    if proto and proto != "tcp":
+        return False
+    target = hostport.strip()
     if ":" not in target:
         return False
     host, _, raw_port = target.rpartition(":")
