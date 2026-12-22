@@ -530,6 +530,31 @@ def test_extractor_normalizes_entity_and_relation_types() -> None:
     assert obs.relations[0].relation_type == "served_by"
 
 
+def test_extractor_canonicalizes_network_entity_names_for_relation_matching() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {"type": "domain", "name": " App.Example.Test. "},
+                {"type": "service", "name": " App.Example.Test : 08443 / TCP "},
+            ],
+            relations=[
+                {
+                    "from": {"type": "service", "name": "app.example.test:8443/tcp"},
+                    "to": {"type": "domain", "name": "app.example.test"},
+                    "relation_type": "runs_on",
+                }
+            ],
+        )
+    )
+    assert [(e.entity_type, e.name) for e in obs.entities] == [
+        ("domain", "app.example.test"),
+        ("service", "app.example.test:8443/tcp"),
+    ]
+    innovations = detect_innovations(obs, _state()).innovations
+    assert [i.kind for i in innovations] == ["new_entity", "new_entity", "new_relation"]
+
+
 def test_low_confidence_entity_is_suppressed() -> None:
     obs = extract_observation(
         json.dumps({"description": "d", "entities": [{"type": "host", "name": "h", "confidence": 0.1}]})

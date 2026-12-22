@@ -293,6 +293,68 @@ def _list(data: dict[str, Any], key: str, warnings: list[str]) -> list[Any]:
     return []
 
 
+def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
+    if entity_type == "endpoint":
+        normalized_candidate = normalize_endpoint_url(clean)
+        return normalized_candidate or None
+    if entity_type == "domain":
+        value = clean.lower().rstrip(".")
+        if not value:
+            return None
+        try:
+            return value.encode("idna").decode("ascii")
+        except (UnicodeError, ValueError):
+            return value
+    if entity_type == "host":
+        value = clean.lower().rstrip(".")
+        if value.startswith("[") and value.endswith("]") and ":" in value:
+            value = value[1:-1]
+        if not value or not value.strip("."):
+            return None
+        try:
+            return str(ipaddress.ip_address(value))
+        except ValueError:
+            try:
+                return value.encode("idna").decode("ascii")
+            except (UnicodeError, ValueError):
+                return value
+    if entity_type == "network":
+        try:
+            return str(ipaddress.ip_network(clean, strict=False))
+        except ValueError:
+            return clean
+    if entity_type == "service":
+        value = re.sub(r"\s*/\s*", "/", re.sub(r"\s*:\s*", ":", clean.lower()))
+        hostport, slash, proto = value.partition("/")
+        if ":" in hostport:
+            host, _, port = hostport.rpartition(":")
+            bracketed_v6 = host.startswith("[") and host.endswith("]")
+            if bracketed_v6 or ":" not in host:
+                raw_host = host.strip("[]") if bracketed_v6 else host
+                try:
+                    parsed = ipaddress.ip_address(raw_host)
+                except ValueError:
+                    parsed = None
+                if parsed is not None:
+                    host = f"[{parsed}]" if parsed.version == 6 else str(parsed)
+                else:
+                    host = host.rstrip(".").lower()
+                    if not host:
+                        return None
+                    try:
+                        host = host.encode("idna").decode("ascii")
+                    except (UnicodeError, ValueError):
+                        pass
+                if port.isdigit():
+                    port_number = int(port)
+                    if not 1 <= port_number <= 65535:
+                        return None
+                    port = str(port_number)
+                value = f"{host}:{port}{slash}{proto}"
+        return value
+    return clean
+
+
 def _entity_key(value: Any) -> EntityKey | None:
     if not isinstance(value, dict):
         return None
@@ -301,12 +363,9 @@ def _entity_key(value: Any) -> EntityKey | None:
     name = value.get("name")
     if entity_type not in ENTITY_TYPES or not isinstance(name, str) or not name.strip():
         return None
-    clean = name.strip()
-    if entity_type == "endpoint":
-        normalized_candidate = normalize_endpoint_url(clean)
-        if not normalized_candidate:
-            return None
-        clean = normalized_candidate
+    clean = _canonical_entity_name(entity_type, name.strip())
+    if clean is None:
+        return None
     return (entity_type, clean)
 
 
