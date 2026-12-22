@@ -825,6 +825,8 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
     details = item.get("details", "")
     raw_identity = item.get("identity_id") or item.get("identity")
     identity_id = raw_identity.strip() if isinstance(raw_identity, str) and raw_identity.strip() else None
+    if identity_id is not None and identity_id.casefold() == "anonymous":
+        identity_id = "anonymous"
     raw_method = item.get("http_method") or item.get("method")
     http_method = raw_method.strip().upper() if isinstance(raw_method, str) and raw_method.strip() else None
     raw_param = item.get("parameter") or item.get("param")

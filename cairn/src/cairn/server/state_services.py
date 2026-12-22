@@ -693,8 +693,9 @@ def create_relation(
 
 
 def _resolve_identity_id(conn: sqlite3.Connection, project_id: str, identity_id: str) -> str:
-    if identity_id == "anonymous":
-        return identity_id
+    identity_id = identity_id.strip()
+    if identity_id.casefold() == "anonymous":
+        return "anonymous"
     credential = conn.execute(
         "SELECT id FROM entities WHERE project_id = ? AND entity_type = 'credential' AND name = ?",
         (project_id, identity_id),

@@ -168,7 +168,9 @@ def detect_innovations(
             report.suppressed.append(f"technique {result.technique}: unresolved target")
             continue
         identity_id = result.identity_id or default_identity_id
-        if identity_id != "anonymous" and identity_id not in entity_ids:
+        if identity_id.casefold() == "anonymous":
+            identity_id = "anonymous"
+        elif identity_id not in entity_ids:
             folded_identity = identity_id.casefold()
             identity_id = (
                 credential_ids_by_name.get(identity_id)
