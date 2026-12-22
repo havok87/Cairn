@@ -1142,6 +1142,11 @@ def extract_html_links(
                         link_methods = sorted(
                             _method_tokens(tag_attrs["formmethod"])
                         )
+                    elif (
+                        tag_name == "input"
+                        and tag_attrs.get("type", "").strip().lower() == "image"
+                    ):
+                        target = tag_attrs.get("src", "").strip()
                 elif tag_name in ("blockquote", "q", "ins", "del"):
                     target = tag_attrs.get("cite", "").strip()
                 elif tag_name in ("use", "image"):
@@ -1149,7 +1154,9 @@ def extract_html_links(
                         tag_attrs.get("href") or tag_attrs.get("xlink:href") or ""
                     ).strip()
                 else:
-                    target = tag_attrs.get("href", "").strip()
+                    target = (
+                        tag_attrs.get("href") or tag_attrs.get("xlink:href") or ""
+                    ).strip()
                 if tag_name in ("a", "area") and tag_attrs.get("data-method"):
                     link_methods = sorted(_method_tokens(tag_attrs["data-method"]))
                 if tag_name == "video":
@@ -1184,6 +1191,11 @@ def extract_html_links(
             r"@import\s+['\"]([^'\"]+)['\"]", markup, re.IGNORECASE
         ):
             css_targets.append(html.unescape(import_match.group(1)).strip())
+        for image_set_match in re.finditer(
+            r"image-set\(([^()]*)\)", markup, re.IGNORECASE
+        ):
+            for candidate in re.findall(r"['\"]([^'\"]+)['\"]", image_set_match.group(1)):
+                css_targets.append(html.unescape(candidate).strip())
         for css_target in css_targets:
             lowered_target = css_target.lower()
             if (

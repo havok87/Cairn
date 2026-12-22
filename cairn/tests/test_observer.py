@@ -5286,7 +5286,10 @@ def test_extractor_discovers_srcset_and_css_url_endpoints() -> None:
                             "response": {
                                 "body": (
                                     "<img srcset='/img/small.png 1x, /img/large.png 2x'>"
-                                    "<style>@import '/theme.css'; body { background: url('/bg.png'); }</style>"
+                                    "<input type='image' src='/img/button.png'>"
+                                    "<svg><a xlink:href='/svg-link'><text>x</text></a></svg>"
+                                    "<style>@import '/theme.css'; body { background: url('/bg.png'); "
+                                    "background-image: image-set('/img/set.png' 1x); }</style>"
                                 )
                             }
                         },
@@ -5300,8 +5303,11 @@ def test_extractor_discovers_srcset_and_css_url_endpoints() -> None:
     for path in (
         "https://app.test/img/small.png",
         "https://app.test/img/large.png",
+        "https://app.test/img/button.png",
+        "https://app.test/svg-link",
         "https://app.test/theme.css",
         "https://app.test/bg.png",
+        "https://app.test/img/set.png",
     ):
         assert ("endpoint", path) in keys
 
