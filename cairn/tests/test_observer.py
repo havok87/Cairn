@@ -5126,6 +5126,49 @@ def test_extractor_strips_bom_from_follow_up_suggestions() -> None:
     assert obs.follow_ups == ["Next check admin", "second"]
 
 
+def test_extractor_discovers_endpoints_from_media_and_button_html_attributes() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/page",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "<button formaction='/submit' formmethod='post'>Go</button>"
+                                    "<img src='/asset/pixel.png'>"
+                                    "<video src='/media/clip.mp4' poster='/media/poster.jpg'></video>"
+                                    "<blockquote cite='/quote'></blockquote>"
+                                    "<a href='/go' ping='/track1 /track2'>Go</a>"
+                                    "<svg><use href='/icons.svg#a'></use></svg>"
+                                )
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert by_key[("endpoint", "https://app.test/submit")].attributes["methods"] == [
+        "POST"
+    ]
+    for path in (
+        "https://app.test/asset/pixel.png",
+        "https://app.test/media/clip.mp4",
+        "https://app.test/media/poster.jpg",
+        "https://app.test/quote",
+        "https://app.test/track1",
+        "https://app.test/track2",
+        "https://app.test/icons.svg",
+    ):
+        assert ("endpoint", path) in by_key
+
+
 def test_extractor_extracts_form_methods_and_parameters_from_html_bodies() -> None:
     obs = extract_observation(
         json.dumps(

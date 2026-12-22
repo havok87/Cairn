@@ -1020,7 +1020,7 @@ def extract_html_links(
         rf"<\s*(input|select|textarea)\b({HTML_TAG_BODY})>", re.IGNORECASE
     )
     link_tag_pattern = re.compile(
-        rf"<\s*(a|area|link|script|iframe|meta|embed|source|object)\b({HTML_TAG_BODY})>",
+        rf"<\s*(a|area|link|script|iframe|meta|embed|source|object|img|video|audio|track|button|input|blockquote|q|ins|del|use|image)\b({HTML_TAG_BODY})>",
         re.IGNORECASE,
     )
     for raw_markup in _html_markup_values(attributes):
@@ -1084,15 +1084,50 @@ def extract_html_links(
                 )
                 target = refresh_match.group(1).strip("'\"").strip() if refresh_match else ""
             else:
+                extra_targets: list[tuple[str, list[str]]] = []
                 if tag_name == "object":
-                    key = "data"
-                elif tag_name in ("script", "iframe", "embed", "source"):
-                    key = "src"
+                    target = tag_attrs.get("data", "").strip()
+                elif tag_name in (
+                    "script",
+                    "iframe",
+                    "embed",
+                    "source",
+                    "img",
+                    "video",
+                    "audio",
+                    "track",
+                ):
+                    target = tag_attrs.get("src", "").strip()
+                elif tag_name in ("button", "input"):
+                    target = tag_attrs.get("formaction", "").strip()
+                    if target and tag_attrs.get("formmethod"):
+                        link_methods = sorted(
+                            _method_tokens(tag_attrs["formmethod"])
+                        )
+                elif tag_name in ("blockquote", "q", "ins", "del"):
+                    target = tag_attrs.get("cite", "").strip()
+                elif tag_name in ("use", "image"):
+                    target = (
+                        tag_attrs.get("href") or tag_attrs.get("xlink:href") or ""
+                    ).strip()
                 else:
-                    key = "href"
-                target = tag_attrs.get(key, "").strip()
+                    target = tag_attrs.get("href", "").strip()
                 if tag_name in ("a", "area") and tag_attrs.get("data-method"):
                     link_methods = sorted(_method_tokens(tag_attrs["data-method"]))
+                if tag_name == "video":
+                    poster = tag_attrs.get("poster", "").strip()
+                    if poster:
+                        extra_targets.append((poster, []))
+                if tag_name in ("a", "area"):
+                    for ping_target in tag_attrs.get("ping", "").split():
+                        ping_target = ping_target.strip()
+                        if ping_target:
+                            extra_targets.append((ping_target, []))
+                for extra_target, extra_methods in extra_targets:
+                    extra_key = (extra_target, tuple(extra_methods))
+                    if extra_key not in seen_links:
+                        seen_links.add(extra_key)
+                        links.append((extra_target, extra_methods, []))
             link_key = (target, tuple(link_methods))
             if target and link_key not in seen_links:
                 seen_links.add(link_key)
