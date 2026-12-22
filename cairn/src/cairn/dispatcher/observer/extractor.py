@@ -253,6 +253,72 @@ def methods_from_allow_headers(attributes: dict[str, object]) -> list[str]:
     return sorted(methods)
 
 
+def _header_field_values(
+    attributes: dict[str, object], names: set[str], *, depth: int = 0
+) -> list[str]:
+    if depth > 2:
+        return []
+    normalized_names = {name.strip().lower().replace("_", "-") for name in names}
+    values: list[str] = []
+    for field in ("headers", "response_headers"):
+        headers = attributes.get(field)
+        if isinstance(headers, dict):
+            for raw_name, raw_value in headers.items():
+                if str(raw_name).strip().lower().replace("_", "-") not in normalized_names:
+                    continue
+                if isinstance(raw_value, str):
+                    values.append(raw_value)
+                elif isinstance(raw_value, list):
+                    values.extend(item for item in raw_value if isinstance(item, str))
+        elif isinstance(headers, list):
+            for item in headers:
+                if not isinstance(item, str) or ":" not in item:
+                    continue
+                raw_name, raw_value = item.split(":", 1)
+                if raw_name.strip().lower().replace("_", "-") in normalized_names:
+                    values.append(raw_value.strip())
+    response = attributes.get("response")
+    if isinstance(response, dict):
+        values.extend(_header_field_values(response, names, depth=depth + 1))
+    return values
+
+
+def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
+    existing = {
+        (entity.entity_type, endpoint_canonical_key(entity.name))
+        for entity in observation.entities
+        if entity.entity_type == "endpoint"
+    }
+    extra: list[EntityObservation] = []
+    for entity in list(observation.entities):
+        if entity.entity_type != "endpoint":
+            continue
+        candidates = [
+            value.strip()
+            for value in _header_field_values(
+                entity.attributes, {"location", "content-location"}
+            )
+        ]
+        for link_value in _header_field_values(entity.attributes, {"link"}):
+            candidates.extend(value.strip() for value in re.findall(r"<([^>]+)>", link_value))
+        for raw_url in candidates:
+            if not raw_url or not (
+                raw_url.lower().startswith(("http://", "https://")) or raw_url.startswith("/")
+            ):
+                continue
+            name = _canonical_entity_name("endpoint", raw_url)
+            if name is None:
+                continue
+            key = ("endpoint", endpoint_canonical_key(name))
+            if key in existing:
+                continue
+            existing.add(key)
+            params = extract_url_params(raw_url)
+            attrs = {"params": params} if params else {}
+            extra.append(EntityObservation("endpoint", name, attrs, entity.confidence))
+    observation.entities.extend(extra)
+
+
 def is_static_asset(name: str, attributes: dict[str, object] | None = None) -> bool:
     """Whether an entity name or declared content type points at a static asset."""
     raw = name.split("?", 1)[0].split("#", 1)[0]
@@ -446,6 +512,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     observation = ExtractedObservation(description=description, structured=True)
     for item in _list(data, "entities", observation.warnings, allow_single_mapping=True):
         _add_entity(observation, item)
+    _add_header_discovered_endpoints(observation)
     for item in _list(data, "relations", observation.warnings, allow_single_mapping=True):
         _add_relation(observation, item)
     for item in _list(data, "techniques_applied", observation.warnings, allow_single_mapping=True):
