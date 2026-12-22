@@ -1145,7 +1145,11 @@ def extract_html_links(
             if link_key not in seen_links:
                 seen_links.add(link_key)
                 links.append((robots_target, [], []))
-        for loc_match in re.finditer(r"<loc>\s*([^<]+?)\s*</loc>", markup, re.IGNORECASE):
+        for loc_match in re.finditer(
+            r"<(?:[A-Za-z0-9_]+:)?loc>\s*([^<]+?)\s*</(?:[A-Za-z0-9_]+:)?loc>",
+            markup,
+            re.IGNORECASE,
+        ):
             target = html.unescape(loc_match.group(1)).strip()
             link_key = (target, ())
             if target and link_key not in seen_links:

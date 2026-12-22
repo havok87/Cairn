@@ -5482,6 +5482,35 @@ def test_extractor_strips_bom_from_follow_up_suggestions() -> None:
     assert obs.follow_ups == ["Next check admin", "second"]
 
 
+def test_extractor_discovers_namespaced_sitemap_loc_endpoints() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/sitemap.xml",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "<urlset xmlns:image='http://www.google.com/schemas/sitemap-image/1.1'>"
+                                    "<url><loc>https://app.test/page</loc>"
+                                    "<image:loc>https://app.test/image.png</image:loc>"
+                                    "</url></urlset>"
+                                )
+                            }
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    keys = {entity.key for entity in obs.entities}
+    assert ("endpoint", "https://app.test/page") in keys
+    assert ("endpoint", "https://app.test/image.png") in keys
+
+
 def test_extractor_discovers_endpoints_from_media_and_button_html_attributes() -> None:
     obs = extract_observation(
         json.dumps(
