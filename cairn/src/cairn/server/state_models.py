@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from cairn.dispatcher.observer.extractor import normalize_technique_id
+from cairn.dispatcher.observer.extractor import normalize_entity_type, normalize_technique_id
 
 EntityType = Literal["host", "service", "endpoint", "credential", "domain", "network", "module"]
 CoverageStatus = Literal["untested", "queued", "testing", "vulnerable", "not_vulnerable", "error"]
@@ -194,7 +194,7 @@ class UpsertEntityRequest(BaseModel):
     @field_validator("entity_type", mode="before")
     @classmethod
     def normalize_entity_type(cls, value: Any) -> Any:
-        return value.strip().lower() if isinstance(value, str) else value
+        return normalize_entity_type(value) if isinstance(value, str) else value
 
 
 class UpsertEntityResponse(BaseModel):

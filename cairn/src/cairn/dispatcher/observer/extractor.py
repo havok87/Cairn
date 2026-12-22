@@ -71,6 +71,29 @@ TECHNIQUE_ALIASES: dict[str, str] = {
 }
 
 
+ENTITY_TYPE_ALIASES: dict[str, str] = {
+    "url": "endpoint",
+    "uri": "endpoint",
+    "http_endpoint": "endpoint",
+    "ip": "host",
+    "ip_address": "host",
+    "ipv4": "host",
+    "ipv6": "host",
+    "cidr": "network",
+    "subnet": "network",
+    "netblock": "network",
+    "cred": "credential",
+    "creds": "credential",
+    "domain_name": "domain",
+    "svc": "service",
+}
+
+
+def normalize_entity_type(value: str) -> str:
+    cleaned = value.strip().lower()
+    return ENTITY_TYPE_ALIASES.get(cleaned, cleaned)
+
+
 def normalize_technique_id(value: str) -> str:
     cleaned = re.sub(r"\s*/\s*", "/", value.strip().lower())
     cleaned = re.sub(r"[\s-]+", "_", cleaned)
@@ -781,7 +804,7 @@ def _entity_key(value: Any) -> EntityKey | None:
     if not isinstance(value, dict):
         return None
     raw_type = value.get("type") or value.get("entity_type")
-    entity_type = raw_type.strip().lower() if isinstance(raw_type, str) else None
+    entity_type = normalize_entity_type(raw_type) if isinstance(raw_type, str) else None
     name = value.get("name")
     if entity_type not in ENTITY_TYPES or not isinstance(name, str) or not name.strip():
         return None
