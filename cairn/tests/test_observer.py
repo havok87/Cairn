@@ -1938,3 +1938,12 @@ def test_extractor_reads_camel_case_header_names() -> None:
     by_name = {entity.name: entity for entity in obs.entities}
     assert "https://app.test/b" in by_name
     assert by_name["https://app.test/a"].attributes["methods"] == ["GET", "PUT"]
+
+
+def test_extract_url_params_supports_colon_path_templates() -> None:
+    from cairn.dispatcher.observer.extractor import extract_url_params
+
+    assert extract_url_params("https://app.test/users/:user_id/items/:item_id") == [
+        "item_id",
+        "user_id",
+    ]
