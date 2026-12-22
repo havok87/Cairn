@@ -3163,3 +3163,16 @@ def test_state_infers_methods_from_request_line_metadata(client: TestClient, pro
         attributes={"requestLine": "DELETE /api/users/1 HTTP/1.1"},
     )["entity"]
     assert endpoint["attributes"]["methods"] == ["DELETE"]
+
+
+def test_state_infers_methods_from_method_override_headers(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/method-override-state",
+        attributes={"headers": {"X-HTTP-Method-Override": "PATCH"}},
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["PATCH"]

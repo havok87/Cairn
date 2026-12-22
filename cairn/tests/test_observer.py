@@ -5019,3 +5019,25 @@ def test_extractor_infers_methods_from_request_line_metadata() -> None:
         )
     )
     assert obs.entities[0].attributes["methods"] == ["POST"]
+
+
+def test_extractor_infers_methods_from_method_override_headers() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/method-override",
+                        "attributes": {
+                            "headers": {"X-HTTP-Method-Override": "PATCH"},
+                            "response": {"headers": {"X-Method-Override": "PUT"}},
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.entities[0].attributes["methods"] == ["PATCH", "PUT"]

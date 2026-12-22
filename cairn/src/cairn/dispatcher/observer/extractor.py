@@ -851,6 +851,8 @@ def _allow_header_methods(headers: object) -> set[str]:
         if _header_lookup_name(name) not in (
             "allow",
             "access-control-allow-methods",
+            "x-http-method-override",
+            "x-method-override",
         ):
             continue
         methods.update(_method_tokens(value))
@@ -865,7 +867,12 @@ def methods_from_allow_headers(attributes: dict[str, object]) -> list[str]:
             return
         for raw_name, raw_value in mapping.items():
             normalized_name = _header_lookup_name(raw_name)
-            if normalized_name in ("allow", "access-control-allow-methods"):
+            if normalized_name in (
+                "allow",
+                "access-control-allow-methods",
+                "x-http-method-override",
+                "x-method-override",
+            ):
                 methods.update(_method_tokens(raw_value))
             elif canonical_attribute_key(raw_name) == "methods":
                 methods.update(_method_tokens(raw_value))
