@@ -31,6 +31,14 @@ def _is_clear_marker(attr_key: str, attr_value: object) -> bool:
     return attr_value is None or (isinstance(attr_value, str) and not attr_value.strip())
 
 
+def _has_valid_clearable_value(attr_key: str, attr_value: object) -> bool:
+    if attr_key == "verified":
+        return isinstance(attr_value, (bool, str)) and (
+            not isinstance(attr_value, str) or bool(attr_value.strip())
+        )
+    return isinstance(attr_value, str) and bool(attr_value.strip())
+
+
 def _merge_header_maps(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
     merged = dict(existing)
     for header_name, header_value in incoming.items():
@@ -207,9 +215,17 @@ def _detect_entities(
                             merged_response[subkey] = _merge_header_maps(
                                 merged_response[subkey], subvalue
                             )
+                        elif subkey in CLEARABLE_ATTRIBUTE_FIELDS:
+                            if not _has_valid_clearable_value(subkey, merged_response.get(subkey)):
+                                merged_response[subkey] = subvalue
                         else:
                             merged_response[subkey] = subvalue
                     existing.attributes[attr_key] = merged_response
+                elif attr_key in CLEARABLE_ATTRIBUTE_FIELDS:
+                    if not _has_valid_clearable_value(
+                        attr_key, existing.attributes.get(attr_key)
+                    ):
+                        existing.attributes[attr_key] = attr_value
                 else:
                     existing.attributes[attr_key] = attr_value
             existing.confidence = max(existing.confidence, entity.confidence)
