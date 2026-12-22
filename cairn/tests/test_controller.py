@@ -1313,3 +1313,20 @@ def test_endpoint_surface_seed_strips_wrappers_and_skips_blank_scopes() -> None:
     assert "`" not in methods
     assert "GET" in methods and "POST" in methods
     assert params == {"id"}
+
+
+def test_hint_matches_trailing_slash_equivalent_endpoint_url() -> None:
+    entities = [
+        _entity("e001", "endpoint", "https://app.test/login/"),
+        _entity("e002", "host", "10.0.0.5"),
+    ]
+    gaps = [_cell("e001", "web/sqli", 0.5), _cell("e002", "recon/port_scan", 0.6)]
+    commands = plan_probes(
+        gaps,
+        entities,
+        EngagementPolicy(),
+        ["focus carefully on https://app.test/login"],
+        set(),
+        9,
+    )
+    assert commands[0].target.id == "e001"

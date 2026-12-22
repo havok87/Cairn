@@ -302,6 +302,9 @@ def _entity_mentioned_in_hint(hint_text: str, entity: Entity) -> bool:
     name = entity.name.lower()
     if name in hint_text:
         return True
+    canonical_name = name.rstrip("/")
+    if canonical_name and canonical_name in hint_text:
+        return True
     if entity.entity_type != "endpoint":
         return False
     try:
