@@ -15,6 +15,7 @@ from cairn.dispatcher.controller.techniques import (
     endpoint_surface_seed,
 )
 from cairn.dispatcher.observer.extractor import (
+    URL_WRAPPER_PAIRS,
     camel_to_snake,
     clean_surface_token,
     coerce_json_mapping,
@@ -595,6 +596,14 @@ def upsert_entity(
     for clear_key in clear_keys:
         incoming_attributes.pop(clear_key, None)
     entity_name = strip_markdown_wrappers(body.name)
+    if (
+        len(entity_name) >= 2
+        and entity_name[0] in "<("
+        and entity_name[-1] == URL_WRAPPER_PAIRS[entity_name[0]]
+    ):
+        inner_name = entity_name[1:-1].strip()
+        if inner_name:
+            entity_name = inner_name
     if not entity_name:
         raise HTTPException(422, "entity name must not be blank")
     if body.entity_type in ("module", "credential") and not any(

@@ -2486,3 +2486,23 @@ def test_state_unknown_attribute_keys_strip_markdown_wrappers(
     )["entity"]
     assert endpoint["attributes"]["product"] == "existing"
     assert "`product`" not in endpoint["attributes"]
+
+
+def test_upsert_entity_unwraps_angle_and_parenthesis_entity_names(
+    client: TestClient, project_id: str
+) -> None:
+    host = _entity(
+        client, project_id, entity_type="host", name="<10.0.0.130>"
+    )["entity"]
+    assert host["name"] == "10.0.0.130"
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="(https://app.test/wrapped-angle)",
+    )["entity"]
+    assert endpoint["name"] == "https://app.test/wrapped-angle"
+    credential = _entity(
+        client, project_id, entity_type="credential", name="<alice:secret>"
+    )["entity"]
+    assert credential["name"] == "alice:secret"
