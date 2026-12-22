@@ -166,6 +166,10 @@ def _merge_surface_attribute_values(
         if existing_map is not None and incoming_map is not None:
             return _merge_header_map(existing_map, incoming_map)
         return existing
+    if canonical_key in ("module", "role", "username", "content_type", "content-type", "mime_type", "mime-type", "verified"):
+        if existing is None or (isinstance(existing, str) and not existing.strip()):
+            return incoming
+        return existing
     if canonical_key == "response" and isinstance(existing, dict) and isinstance(incoming, dict):
         merged_response = dict(existing)
         for subkey, subvalue in incoming.items():
@@ -364,7 +368,6 @@ def upsert_entity(
         The stored entity and whether it was newly created.
     """
     now = utcnow()
-    clear_keys = set()
     clearable_fields = {
         "module",
         "role",
@@ -375,13 +378,17 @@ def upsert_entity(
         "mime-type",
         "verified",
     }
+    clearable_blank: dict[str, bool] = {}
     if isinstance(body.attributes, dict):
         for raw_key, raw_value in body.attributes.items():
             field = canonical_attribute_key(raw_key)
             if field not in clearable_fields:
                 continue
-            if raw_value is None or (isinstance(raw_value, str) and not raw_value.strip()):
-                clear_keys.add(field)
+            is_blank = raw_value is None or (
+                isinstance(raw_value, str) and not raw_value.strip()
+            )
+            clearable_blank[field] = clearable_blank.get(field, True) and is_blank
+    clear_keys = {field for field, all_blank in clearable_blank.items() if all_blank}
     incoming_attributes = _normalize_surface_attributes(body.attributes)
     for clear_key in clear_keys:
         incoming_attributes.pop(clear_key, None)

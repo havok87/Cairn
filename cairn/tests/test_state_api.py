@@ -338,6 +338,7 @@ def test_upsert_entity_normalizes_camel_case_attribute_key_aliases(
         name="https://app.test/aliases",
         attributes={
             "ContentType": " image/png ",
+            "content_type": "   ",
             "MimeType": "image/png",
             "ResponseHeaders": ["X-A: 1"],
         },

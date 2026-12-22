@@ -729,6 +729,7 @@ def test_extractor_normalizes_camel_case_attribute_key_aliases() -> None:
                     "name": "https://app.test/aliases",
                     "attributes": {
                         "ContentType": " image/png ", 
+                        "content_type": "   ",
                         "MimeType": "image/png",
                         "ResponseHeaders": ["X-A: 1"],
                     },

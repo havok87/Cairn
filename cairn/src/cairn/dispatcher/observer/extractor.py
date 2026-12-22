@@ -118,6 +118,10 @@ def _merge_surface_attribute_values(
                 merged[clean_name] = clean_value
             return merged
         return existing
+    if canonical_key in ("module", "role", "username", "content_type", "content-type", "mime_type", "mime-type", "verified"):
+        if existing is None or (isinstance(existing, str) and not existing.strip()):
+            return incoming
+        return existing
     if canonical_key == "response" and isinstance(existing, dict) and isinstance(incoming, dict):
         merged_response = dict(existing)
         for subkey, subvalue in incoming.items():
