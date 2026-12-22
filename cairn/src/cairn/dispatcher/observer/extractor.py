@@ -619,20 +619,20 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
         cleaned_response = dict(response_map)
         for response_key in list(cleaned_response):
             canonical_key = canonical_attribute_key(response_key)
-            lowered_key = str(response_key).strip().lower()
-            target_key = (
-                canonical_key
-                if canonical_key in ("headers", "response_headers")
-                else lowered_key
-            )
-            if target_key in ("headers", "response_headers") and response_key != target_key:
-                value = cleaned_response.pop(response_key)
-                if target_key in cleaned_response:
-                    cleaned_response[target_key] = _merge_surface_attribute_values(
-                        target_key, cleaned_response[target_key], value
-                    )
-                else:
-                    cleaned_response[target_key] = value
+            if canonical_key is None or response_key == canonical_key:
+                continue
+            value = cleaned_response.pop(response_key)
+            if canonical_key in ("content_type", "content-type", "mime_type", "mime-type"):
+                if isinstance(value, str):
+                    value = value.strip()
+                    if not value:
+                        continue
+            if canonical_key in cleaned_response:
+                cleaned_response[canonical_key] = _merge_surface_attribute_values(
+                    canonical_key, cleaned_response[canonical_key], value
+                )
+            else:
+                cleaned_response[canonical_key] = value
         for header_field in ("headers", "response_headers"):
             raw_headers = cleaned_response.get(header_field)
             parsed_headers = None

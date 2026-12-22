@@ -184,6 +184,30 @@ def test_extractor_merges_case_variant_attribute_keys() -> None:
     assert attrs["headers"] == {"X-A": "1", "Content-Type": "text/plain"}
 
 
+def test_extractor_normalizes_nested_response_content_type_alias() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/api/response-content-type",
+                    "attributes": {
+                        "response": {
+                            "ContentType": " image/png ",
+                            "Status": 200,
+                        }
+                    },
+                }
+            ],
+        )
+    )
+    assert obs.entities[0].attributes["response"] == {
+        "content_type": "image/png",
+        "Status": 200,
+    }
+
+
 def test_extractor_normalizes_nested_response_header_aliases() -> None:
     obs = extract_observation(
         _wrapped(
