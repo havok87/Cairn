@@ -431,6 +431,26 @@ def test_plan_defers_service_exploit_while_discovery_is_unfinished() -> None:
     assert commands[0].target.id == "e001"
     assert commands[0].technique == "exploit/verify_and_extract"
 
+    revealed_entities = entities + [
+        Entity(
+            id="e005",
+            entity_type="endpoint",
+            name="https://app.test/admin",
+            attributes={"discovery_source": "exploit"},
+            created_at=NOW,
+            updated_at=NOW,
+        )
+    ]
+    revealed_pending_coverage = [
+        _scoped_cell("e005", "web/content_discovery", status="untested"),
+        *gaps,
+    ]
+    commands = plan_probes(
+        gaps, revealed_entities, EngagementPolicy(), [], set(), 5, coverage=revealed_pending_coverage
+    )
+    assert commands[0].target.id == "e001"
+    assert commands[0].technique == "exploit/verify_and_extract"
+
 
 def test_normalize_endpoint_url_lowercases_scheme_and_host_preserves_path() -> None:
     from cairn.dispatcher.observer.extractor import normalize_endpoint_url
