@@ -445,6 +445,7 @@ def extract_url_params(url: str) -> list[str]:
         return []
     if not query:
         return []
+    query = re.sub(r"(?i)&amp;", "&", query)
     return sorted({k.strip() for k in parse_qs(query, keep_blank_values=True) if k.strip()})
 
 
