@@ -1801,7 +1801,7 @@ def _iter_api_spec_mappings(value: object, depth: int = 0) -> list[dict[str, Any
         return found
     if isinstance(value, str):
         stripped = value.lstrip("\ufeff").strip()
-        if len(stripped) < 2_000_000 and stripped.startswith(("{", "{")):
+        if len(stripped) < 2_000_000 and stripped.startswith(("{", "[")):
             try:
                 parsed = load_json_tolerant(stripped)
             except json.JSONDecodeError:
@@ -1811,6 +1811,8 @@ def _iter_api_spec_mappings(value: object, depth: int = 0) -> list[dict[str, Any
                 for nested in parsed.values():
                     found.extend(_iter_api_spec_mappings(nested, depth + 1))
                 return found
+            if isinstance(parsed, list):
+                return _iter_api_spec_mappings(parsed, depth)
         return []
     return []
 

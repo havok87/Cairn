@@ -1880,6 +1880,15 @@ def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
                 "entities": [
                     {
                         "type": "endpoint",
+                        "name": "https://app.test/api/array-root",
+                        "attributes": {
+                            "response": {
+                                "body": json.dumps([{"url": "/api/array?page=3"}])
+                            }
+                        },
+                    },
+                    {
+                        "type": "endpoint",
                         "name": "https://app.test/api/items",
                         "attributes": {
                             "response": {
@@ -1897,7 +1906,7 @@ def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
                                 )
                             }
                         },
-                    }
+                    },
                 ],
             }
         )
@@ -1908,6 +1917,9 @@ def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
     ] == ["page"]
     assert ("endpoint", "https://app.test/api/items/42") in by_key
     assert by_key[("endpoint", "https://app.test/api/batch")].attributes[
+        "params"
+    ] == ["page"]
+    assert by_key[("endpoint", "https://app.test/api/array")].attributes[
         "params"
     ] == ["page"]
     assert not any("other.test" in name for _, name in by_key)
