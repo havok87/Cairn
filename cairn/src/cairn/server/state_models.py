@@ -148,7 +148,7 @@ class EngagementPolicy(BaseModel):
             for item in value:
                 if not isinstance(item, str) or not item.strip():
                     continue
-                normalized = item.strip().lower()
+                normalized = strip_markdown_wrappers(item).lower()
                 if any(char.isalnum() for char in normalized):
                     cleaned.append(normalized)
             return list(dict.fromkeys(cleaned))
