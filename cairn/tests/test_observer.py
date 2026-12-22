@@ -1696,3 +1696,28 @@ def test_extractor_accepts_url_and_ip_entity_strings_and_matrix_params() -> None
     endpoint = next(e for e in obs.entities if e.entity_type == "endpoint")
     assert endpoint.attributes["params"] == ["v", "x"]
     assert len(obs.warnings) == 1
+
+
+def test_observer_resolves_relation_endpoint_alias_against_existing_state(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    root = client.upsert_entity(pid, "endpoint", "https://app.test/", {})[0]
+    child = client.upsert_entity(pid, "endpoint", "https://app.test/child", {})[0]
+    raw = _wrapped(
+        description="linked",
+        entities=[],
+        relations=[
+            {
+                "from": {"type": "endpoint", "name": "https://app.test/child"},
+                "to": {"type": "endpoint", "name": "https://app.test"},
+                "relation_type": "discovered_from",
+            }
+        ],
+    )
+    process_worker_output(client, pid, "w1", raw)
+    state = client.get_system_state(pid)
+    assert any(
+        relation.from_entity_id == child.id
+        and relation.to_entity_id == root.id
+        and relation.relation_type == "discovered_from"
+        for relation in state.relations
+    )

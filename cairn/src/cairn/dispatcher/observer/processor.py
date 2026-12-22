@@ -9,7 +9,13 @@ from cairn.dispatcher.controller.techniques import (
     coverage_seed,
     endpoint_surface_seed,
 )
-from cairn.dispatcher.observer.extractor import EntityKey, ExtractedObservation, extract_observation, is_static_asset
+from cairn.dispatcher.observer.extractor import (
+    EntityKey,
+    ExtractedObservation,
+    endpoint_canonical_key,
+    extract_observation,
+    is_static_asset,
+)
 from cairn.dispatcher.observer.innovator import Innovation, detect_innovations
 from cairn.dispatcher.protocol.client import CairnClient
 
@@ -51,6 +57,11 @@ def process_worker_output(
         default_parameter=default_parameter,
     )
     ids_by_key: dict[EntityKey, str] = {(e.entity_type, e.name): e.id for e in state.entities}
+    for entity in state.entities:
+        if entity.entity_type == "endpoint":
+            ids_by_key.setdefault(
+                (entity.entity_type, endpoint_canonical_key(entity.name)), entity.id
+            )
 
     result = ObservationResult(observation.id, extracted, report.innovations, report.suppressed)
     from_exploit = any(technique.technique.startswith("exploit/") for technique in extracted.techniques)
