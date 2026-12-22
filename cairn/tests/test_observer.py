@@ -4493,3 +4493,34 @@ def test_extractor_tolerates_trailing_commas_in_stringified_nested_json() -> Non
     )
     assert obs.entities[0].key == ("endpoint", "https://app.test/lenient")
     assert obs.entities[0].attributes.get("methods") == ["GET"]
+
+
+def test_extractor_accepts_common_verified_and_login_attribute_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "credential",
+                        "name": "alias:user",
+                        "attributes": {
+                            "login": "<alice>",
+                            "isVerified": "confirmed",
+                        },
+                    },
+                    {
+                        "type": "credential",
+                        "name": "alias:other",
+                        "attributes": {"verificationStatus": "unverified"},
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attrs = obs.entities[0].attributes
+    assert attrs["username"] == "alice"
+    assert "login" not in attrs
+    assert attrs["verified"] is True
+    assert obs.entities[1].attributes["verified"] is False

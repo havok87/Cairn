@@ -302,6 +302,11 @@ ATTRIBUTE_KEY_ALIASES = {
     "pathparams": "params",
     "routeparams": "params",
     "header": "headers",
+    "login": "username",
+    "isverified": "verified",
+    "verifiedflag": "verified",
+    "verificationstatus": "verified",
+    "verifiedstatus": "verified",
     "password": "password",
     "passwd": "password",
     "pwd": "password",
@@ -311,7 +316,7 @@ ATTRIBUTE_KEY_ALIASES = {
 
 
 def canonical_attribute_key(raw_key: object) -> str | None:
-    lowered = clean_surface_token(str(raw_key)).lower()
+    lowered = clean_edge_wrapped_token(str(raw_key)).lower()
     if lowered in KNOWN_ATTRIBUTE_KEYS:
         return lowered
     compact = "".join(char for char in lowered if char.isalnum())

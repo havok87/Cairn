@@ -2884,3 +2884,17 @@ def test_coverage_update_accepts_status_aliases(client: TestClient, project_id: 
     )
     assert inconclusive.status_code == 200, inconclusive.text
     assert inconclusive.json()["status"] == "error"
+
+
+def test_state_accepts_common_verified_and_login_attribute_aliases(
+    client: TestClient, project_id: str
+) -> None:
+    credential = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="alias:state-user",
+        attributes={"login": "<alice>", "isVerified": "confirmed"},
+    )["entity"]
+    assert credential["attributes"]["username"] == "alice"
+    assert credential["attributes"]["verified"] is True

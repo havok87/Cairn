@@ -18,6 +18,7 @@ from cairn.dispatcher.output_parser import load_json_tolerant
 from cairn.dispatcher.observer.extractor import (
     URL_WRAPPER_PAIRS,
     camel_to_snake,
+    canonical_attribute_key,
     clean_edge_wrapped_token,
     clean_surface_token,
     coerce_json_mapping,
@@ -203,55 +204,6 @@ def _coerce_header_map(value: Any) -> dict[str, Any] | None:
         if parsed_headers:
             return _merge_header_map({}, parsed_headers)
     return None
-
-
-KNOWN_ATTRIBUTE_KEYS = frozenset({
-    "methods", "params", "module", "headers", "response_headers", "response",
-    "content_type", "content-type", "mime_type", "mime-type",
-    "role", "username", "password", "verified",
-})
-ATTRIBUTE_KEY_ALIASES = {
-    "contenttype": "content_type",
-    "mediatype": "content_type",
-    "media_type": "content_type",
-    "mimetype": "mime_type",
-    "mime": "mime_type",
-    "responseheaders": "response_headers",
-    "respheaders": "response_headers",
-    "httpheaders": "headers",
-    "requestheaders": "headers",
-    "requestheader": "headers",
-    "responseheader": "response_headers",
-    "method": "methods",
-    "methods": "methods",
-    "http_method": "methods",
-    "httpmethod": "methods",
-    "httpmethods": "methods",
-    "verb": "methods",
-    "verbs": "methods",
-    "param": "params",
-    "parameter": "params",
-    "parameters": "params",
-    "queryparams": "params",
-    "queryparameters": "params",
-    "urlparams": "params",
-    "pathparams": "params",
-    "routeparams": "params",
-    "header": "headers",
-    "password": "password",
-    "passwd": "password",
-    "pwd": "password",
-    "pass": "password",
-    "secret": "password",
-}
-
-
-def canonical_attribute_key(raw_key: object) -> str | None:
-    lowered = clean_edge_wrapped_token(str(raw_key)).lower()
-    if lowered in KNOWN_ATTRIBUTE_KEYS:
-        return lowered
-    compact = "".join(char for char in lowered if char.isalnum())
-    return ATTRIBUTE_KEY_ALIASES.get(compact)
 
 
 def _surface_list_items(value: object) -> list[str]:
