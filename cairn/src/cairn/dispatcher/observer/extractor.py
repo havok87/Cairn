@@ -806,6 +806,10 @@ def _html_markup_values(attributes: dict[str, object]) -> list[str]:
     return markup_values
 
 
+def _strip_html_comments(markup: str) -> str:
+    return re.sub(r"<!--.*?-->", " ", markup, flags=re.DOTALL)
+
+
 def _parse_html_attributes(attribute_text: str) -> dict[str, str]:
     parsed: dict[str, str] = {}
     for match in HTML_ATTR_PATTERN.finditer(attribute_text):
@@ -825,7 +829,7 @@ def extract_html_surface(attributes: dict[str, object]) -> tuple[list[str], list
         r"<\s*(form|input|select|textarea)\b([^>]*)>", re.IGNORECASE
     )
     for raw_markup in _html_markup_values(attributes):
-        markup = raw_markup
+        markup = _strip_html_comments(raw_markup)
         if "<" not in markup:
             continue
         for tag_match in tag_pattern.finditer(markup):
@@ -864,10 +868,11 @@ def extract_html_links(
         r"<\s*(a|link|script|iframe|meta)\b([^>]*)>", re.IGNORECASE
     )
     for raw_markup in _html_markup_values(attributes):
-        if "<" not in raw_markup:
+        markup = _strip_html_comments(raw_markup)
+        if "<" not in markup:
             continue
         seen_forms: set[tuple[str, tuple[str, ...], tuple[str, ...]]] = set()
-        for form_match in form_pattern.finditer(raw_markup):
+        for form_match in form_pattern.finditer(markup):
             form_attrs = _parse_html_attributes(form_match.group(1))
             action = form_attrs.get("action", "").strip()
             if not action:
@@ -892,7 +897,7 @@ def extract_html_links(
                 seen_forms.add(entry)
                 links.append((action, list(entry[1]), list(entry[2])))
         seen_links: set[str] = set()
-        for tag_match in link_tag_pattern.finditer(raw_markup):
+        for tag_match in link_tag_pattern.finditer(markup):
             tag_name = tag_match.group(1).lower()
             tag_attrs = _parse_html_attributes(tag_match.group(2))
             if tag_name == "meta":
