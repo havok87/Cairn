@@ -368,8 +368,7 @@ class InventoryEndpoint(BaseModel):
     def split_surface_lists(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        parts = value.replace(";", ",").split(",") if ("," in value or ";" in value) else value.split()
-        return [part.strip() for part in parts if part.strip()]
+        return [part for part in re.split(r"[,;\s]+", value.strip()) if part]
 
     @field_validator("module", mode="before")
     @classmethod

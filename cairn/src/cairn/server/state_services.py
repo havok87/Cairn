@@ -172,8 +172,7 @@ def canonical_attribute_key(raw_key: object) -> str | None:
 
 def _surface_list_items(value: object) -> list[str]:
     if isinstance(value, str):
-        parts = value.replace(";", ",").split(",") if ("," in value or ";" in value) else value.split()
-        return [part.strip() for part in parts if part.strip()]
+        return [part for part in re.split(r"[,;\s]+", value.strip()) if part]
     if isinstance(value, list):
         return [item.strip() for item in value if isinstance(item, str) and item.strip()]
     return []
@@ -249,8 +248,9 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             continue
         raw_value = normalized.get(field)
         if isinstance(raw_value, str):
-            parts = raw_value.replace(";", ",").split(",") if ("," in raw_value or ";" in raw_value) else raw_value.split()
-            normalized[field] = [part.strip() for part in parts if part.strip()]
+            normalized[field] = [
+                part for part in re.split(r"[,;\s]+", raw_value.strip()) if part
+            ]
         elif not isinstance(raw_value, list):
             normalized.pop(field, None)
     if isinstance(normalized.get("methods"), list):

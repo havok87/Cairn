@@ -151,8 +151,7 @@ def canonical_attribute_key(raw_key: object) -> str | None:
 
 def _surface_list_items(value: object) -> list[str]:
     if isinstance(value, str):
-        parts = value.replace(";", ",").split(",") if ("," in value or ";" in value) else value.split()
-        return [part.strip() for part in parts if part.strip()]
+        return [part for part in re.split(r"[,;\s]+", value.strip()) if part]
     if isinstance(value, list):
         return [item.strip() for item in value if isinstance(item, str) and item.strip()]
     return []
@@ -1108,8 +1107,9 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 continue
             raw_value = attributes.get(field)
             if isinstance(raw_value, str):
-                parts = raw_value.replace(";", ",").split(",") if ("," in raw_value or ";" in raw_value) else raw_value.split()
-                attributes[field] = [part.strip() for part in parts if part.strip()]
+                attributes[field] = [
+                    part for part in re.split(r"[,;\s]+", raw_value.strip()) if part
+                ]
             elif not isinstance(raw_value, list):
                 attributes.pop(field, None)
         raw_entity_name = _raw_entity_name(item)
