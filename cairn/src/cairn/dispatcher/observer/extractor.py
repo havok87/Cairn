@@ -423,6 +423,21 @@ def _parse_header_list(raw_headers: list[object]) -> dict[str, str]:
     return parsed_headers
 
 
+def _normalize_header_mapping(raw_headers: dict[object, object]) -> dict[str, object]:
+    parsed_headers: dict[str, object] = {}
+    for raw_name, raw_value in raw_headers.items():
+        header_name = str(raw_name).strip()
+        if not header_name:
+            continue
+        header_value = raw_value.strip() if isinstance(raw_value, str) else raw_value
+        lowered = header_name.lower()
+        for existing_name in list(parsed_headers):
+            if existing_name.strip().lower() == lowered:
+                parsed_headers.pop(existing_name)
+        parsed_headers[header_name] = header_value
+    return parsed_headers
+
+
 def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     key = _entity_key(item)
     if key is None:
@@ -445,6 +460,8 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             parsed_headers = _parse_header_list(raw_headers)
             if parsed_headers:
                 attributes[header_field] = parsed_headers
+        elif isinstance(raw_headers, dict):
+            attributes[header_field] = _normalize_header_mapping(raw_headers)
     response_map = attributes.get("response")
     if isinstance(response_map, dict):
         cleaned_response = dict(response_map)
@@ -459,6 +476,8 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 parsed_headers = _parse_header_list(raw_headers)
                 if parsed_headers:
                     cleaned_response[header_field] = parsed_headers
+            elif isinstance(raw_headers, dict):
+                cleaned_response[header_field] = _normalize_header_mapping(raw_headers)
         attributes["response"] = cleaned_response
     for attr_key, attr_value in list(attributes.items()):
         if str(attr_key).lower() in ("content_type", "content-type", "mime_type", "mime-type") and isinstance(attr_value, str):

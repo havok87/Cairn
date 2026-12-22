@@ -96,6 +96,32 @@ def test_extractor_trims_module_and_credential_metadata() -> None:
     }
 
 
+def test_extractor_normalizes_case_variant_header_dicts() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/a",
+                    "attributes": {
+                        "headers": {" Content-Type ": "text/html", "content-type": "application/json", "X-A": " 1 "},
+                        "response": {
+                            "Headers": {"X-Test": " a ", "x-test": "b"}
+                        },
+                    },
+                }
+            ],
+        )
+    )
+    endpoint = obs.entities[0]
+    assert endpoint.attributes["headers"] == {
+        "content-type": "application/json",
+        "X-A": "1",
+    }
+    assert endpoint.attributes["response"]["headers"] == {"x-test": "b"}
+
+
 def test_extracted_duplicate_entities_merge_response_headers() -> None:
     obs = extract_observation(
         _wrapped(
