@@ -2255,3 +2255,36 @@ def test_upsert_coerces_json_stringified_headers_and_response(
     )["entity"]
     assert endpoint["attributes"]["headers"] == {"Content-Type": "image/png"}
     assert endpoint["attributes"]["response"]["headers"] == {"X-Test": "1"}
+
+
+def test_state_and_inventory_parse_json_stringified_surface_arrays(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/json-array-state",
+        attributes={"methods": '["get", "patch"]', "params": '["id", "q"]'},
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["GET", "PATCH"]
+    assert endpoint["attributes"]["params"] == ["id", "q"]
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                {
+                    "url": "https://app.test/json-array-inventory",
+                    "methods": '["get", "post"]',
+                    "params": '["`id`", "page"]',
+                }
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    inv = next(
+        e for e in state["entities"] if e["name"] == "https://app.test/json-array-inventory"
+    )
+    assert inv["attributes"]["methods"] == ["GET", "POST"]
+    assert inv["attributes"]["params"] == ["id", "page"]

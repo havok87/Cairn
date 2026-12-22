@@ -3157,3 +3157,27 @@ def test_extractor_coerces_json_stringified_mappings_headers_and_response() -> N
     assert endpoint.attributes["headers"] == {"Location": "/next"}
     assert endpoint.attributes["response"]["content_type"] == "text/css"
     assert ("endpoint", "https://app.test/next") in [e.key for e in obs.entities]
+
+
+def test_extractor_parses_json_stringified_method_and_param_arrays() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/json-array-scopes",
+                        "attributes": {
+                            "methods": '["`get`", "**post**"]',
+                            "params": '["id", "`q`"]',
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attributes = obs.entities[0].attributes
+    assert attributes["methods"] == ["GET", "POST"]
+    assert attributes["params"] == ["id", "q"]

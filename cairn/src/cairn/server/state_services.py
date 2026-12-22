@@ -229,6 +229,19 @@ def canonical_attribute_key(raw_key: object) -> str | None:
 
 def _surface_list_items(value: object) -> list[str]:
     if isinstance(value, str):
+        stripped_value = value.strip()
+        if stripped_value.startswith("["):
+            try:
+                parsed_list = json.loads(stripped_value)
+            except json.JSONDecodeError:
+                parsed_list = None
+            if isinstance(parsed_list, list):
+                return [
+                    clean_item
+                    for item in parsed_list
+                    if isinstance(item, str)
+                    and (clean_item := clean_surface_token(item))
+                ]
         return [
             clean_part
             for part in re.split(r"[,;\s]+", value)
