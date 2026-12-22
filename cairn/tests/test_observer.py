@@ -1846,7 +1846,8 @@ def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
                                             "external": {
                                                 "href": "https://other.test/x"
                                             },
-                                        }
+                                        },
+                                        "links": ["/api/batch?page=1"],
                                     }
                                 )
                             }
@@ -1861,6 +1862,9 @@ def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
         "params"
     ] == ["page"]
     assert ("endpoint", "https://app.test/api/items/42") in by_key
+    assert by_key[("endpoint", "https://app.test/api/batch")].attributes[
+        "params"
+    ] == ["page"]
     assert not any("other.test" in name for _, name in by_key)
 
 

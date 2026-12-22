@@ -2475,6 +2475,14 @@ def _add_json_hyperlink_endpoints(observation: ExtractedObservation) -> None:
                     and normalized_key in JSON_HYPERLINK_KEYS
                 ):
                     raw_targets.append(raw_value)
+                elif (
+                    isinstance(raw_value, list)
+                    and normalized_key
+                    in ("links", "urls", "endpoints", "resources")
+                ):
+                    raw_targets.extend(
+                        item for item in raw_value[:50] if isinstance(item, str)
+                    )
         for raw_target in raw_targets:
             cleaned = strip_url_wrappers(raw_target.strip())
             lowered = cleaned.lower()
