@@ -605,7 +605,7 @@ def strip_markdown_wrappers(value: str) -> str:
 def clean_surface_token(value: str) -> str:
     """Normalize a delimited surface token, trimming unmatched edge wrapper chars."""
     cleaned = strip_markdown_wrappers(value).strip()
-    return cleaned.strip("`\"'*").strip()
+    return cleaned.strip("`\"'*\u201c\u201d\u2018\u2019").strip()
 
 
 def normalize_parameter_name(value: str) -> str:

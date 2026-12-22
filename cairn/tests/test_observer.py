@@ -2955,3 +2955,27 @@ def test_header_discovery_records_provenance_from_each_parent_entity() -> None:
         ("endpoint", "https://app.test/second"),
         "discovered_from",
     ) in relations
+
+
+def test_delimited_smart_quoted_surface_strings_split_cleanly() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/delimited-smart",
+                        "attributes": {
+                            "methods": "“GET,POST”",
+                            "params": "‘id,page’",
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attributes = obs.entities[0].attributes
+    assert attributes["methods"] == ["GET", "POST"]
+    assert attributes["params"] == ["id", "page"]
