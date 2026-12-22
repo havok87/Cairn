@@ -1770,7 +1770,9 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                             "response": {
                                 "body": (
                                     "See https://app.test/secret?token=1 and "
-                                    "https://other.test/external for details."
+                                    "https://other.test/external for details. "
+                                    "Read [docs](/docs/start?tab=api 'Docs') "
+                                    "but skip [mail](mailto:x@example.test)."
                                 )
                             }
                         },
@@ -1799,6 +1801,9 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     assert by_key[("endpoint", "https://app.test/secret")].attributes["params"] == [
         "token"
     ]
+    assert by_key[("endpoint", "https://app.test/docs/start")].attributes[
+        "params"
+    ] == ["tab"]
     assert (
         "endpoint",
         "https://app.test/static/app.js.map",

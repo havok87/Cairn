@@ -2140,6 +2140,25 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                 candidate_urls.append(
                     (raw_url, normalize_endpoint_url(strip_url_wrappers(raw_url)))
                 )
+            for markdown_match in re.finditer(
+                r"\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+['\"][^'\"]*['\"])?\s*\)",
+                body_text,
+            ):
+                raw_markdown = strip_url_wrappers(markdown_match.group(1))
+                lowered_markdown = raw_markdown.lower()
+                if (
+                    not raw_markdown
+                    or lowered_markdown.startswith(
+                        ("#", "data:", "javascript:", "mailto:", "tel:", "about:", "blob:")
+                    )
+                    or not raw_markdown.startswith(("./", "../", "/", "//"))
+                    and not lowered_markdown.startswith(("http://", "https://"))
+                ):
+                    continue
+                resolved_markdown = urljoin(entity.name, raw_markdown)
+                candidate_urls.append(
+                    (raw_markdown, normalize_endpoint_url(resolved_markdown))
+                )
             for directive_match in re.finditer(
                 r"(?im)^\s*(?://|/\*)[#@]\s*source(?:Mapping)?URL\s*=\s*([^\s*]+)",
                 body_text,
