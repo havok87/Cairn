@@ -2153,6 +2153,30 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                 candidate_urls.append(
                     (raw_directive, normalize_endpoint_url(resolved_directive))
                 )
+            for module_match in re.finditer(
+                r"""(?x)
+                \bimport\s+(?:[^'"\n]*?\bfrom\s+)?['"]([^'"\n]+)['"]
+                |\bexport\s+[^'"\n]*?\bfrom\s+['"]([^'"\n]+)['"]
+                |\b(?:import|require)\s*\(\s*['"]([^'"\n]+)['"]\s*\)
+                |\bnew\s+(?:Worker|SharedWorker|URL)\s*\(\s*['"]([^'"\n]+)['"]
+                """,
+                body_text,
+            ):
+                raw_module = strip_url_wrappers(
+                    next((group for group in module_match.groups() if group), "")
+                )
+                if not raw_module or raw_module.lower().startswith(
+                    ("data:", "blob:", "javascript:", "about:", "node:")
+                ):
+                    continue
+                if not raw_module.startswith(("./", "../", "/", "//")) and not raw_module.lower().startswith(
+                    ("http://", "https://")
+                ):
+                    continue
+                resolved_module = urljoin(entity.name, raw_module)
+                candidate_urls.append(
+                    (raw_module, normalize_endpoint_url(resolved_module))
+                )
             for raw_url, url in candidate_urls:
                 if not url or not _valid_absolute_endpoint_url(url):
                     continue

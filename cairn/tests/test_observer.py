@@ -1783,6 +1783,9 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                 "body": (
                                     "//# sourceMappingURL=app.js.map\n"
                                     "//# sourceURL=https://app.test/static/app.js\n"
+                                    "import main from './chunk.js';\n"
+                                    "const legacy = require('/static/legacy.js');\n"
+                                    "import('./lazy.js');\n"
                                 )
                             }
                         },
@@ -1800,6 +1803,9 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
         "endpoint",
         "https://app.test/static/app.js.map",
     ) in by_key
+    assert ("endpoint", "https://app.test/static/chunk.js") in by_key
+    assert ("endpoint", "https://app.test/static/legacy.js") in by_key
+    assert ("endpoint", "https://app.test/static/lazy.js") in by_key
     assert not any("other.test" in name for _, name in by_key)
 
 
