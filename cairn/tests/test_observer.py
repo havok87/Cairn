@@ -3673,6 +3673,11 @@ def test_extractor_synthesizes_service_names_from_host_port_fields() -> None:
                         "hostname": "10.0.0.80",
                         "port": "8443/tcp",
                     },
+                    {
+                        "type": "service",
+                        "host": "**2001:db8::1**",
+                        "port": 443,
+                    },
                 ],
                 "techniques": [],
             }
@@ -3681,4 +3686,5 @@ def test_extractor_synthesizes_service_names_from_host_port_fields() -> None:
     assert [entity.key for entity in obs.entities] == [
         ("service", "app.test:443/tcp"),
         ("service", "10.0.0.80:8443/tcp"),
+        ("service", "[2001:db8::1]:443/tcp"),
     ]
