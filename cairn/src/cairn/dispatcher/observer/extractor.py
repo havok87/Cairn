@@ -214,7 +214,6 @@ RESERVED_ENTITY_KEYS = frozenset({
     "uri_path",
     "uripath",
     "host_name",
-    "hostname",
     "ip",
     "ip_address",
     "ipaddress",
