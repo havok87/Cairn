@@ -706,7 +706,7 @@ def create_relation(
     from_entity_id = from_entity_id.strip()
     to_entity_id = to_entity_id.strip()
     relation_type = re.sub(r"[\s-]+", "_", relation_type.strip().lower())
-    if not relation_type:
+    if not relation_type or not any(char.isalnum() for char in relation_type):
         raise HTTPException(422, "relation_type must not be blank")
     get_entity_or_404(conn, project_id, from_entity_id)
     get_entity_or_404(conn, project_id, to_entity_id)

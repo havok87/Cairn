@@ -1172,7 +1172,12 @@ def _add_relation(observation: ExtractedObservation, item: Any) -> None:
         if isinstance(raw_relation_type, str)
         else ""
     )
-    if source is None or target is None or not relation_type:
+    if (
+        source is None
+        or target is None
+        or not relation_type
+        or not any(char.isalnum() for char in relation_type)
+    ):
         observation.warnings.append(f"skipped malformed relation {item!r:.120}")
         return
     observation.relations.append(RelationObservation(source, target, relation_type))
