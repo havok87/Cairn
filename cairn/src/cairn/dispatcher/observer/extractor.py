@@ -101,19 +101,19 @@ ENTITY_TYPE_ALIASES: dict[str, str] = {
 }
 
 
-def _camel_to_snake(value: str) -> str:
+def camel_to_snake(value: str) -> str:
     separated = re.sub(r"(?<=[A-Z])(?=[A-Z][a-z]{2,})", "_", value.strip())
     separated = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", separated)
     return separated.lower()
 
 
 def normalize_entity_type(value: str) -> str:
-    cleaned = _camel_to_snake(value)
+    cleaned = camel_to_snake(value)
     return ENTITY_TYPE_ALIASES.get(cleaned, cleaned)
 
 
 def normalize_technique_id(value: str) -> str:
-    cleaned = re.sub(r"/+", "/", re.sub(r"\s*/\s*", "/", _camel_to_snake(value)))
+    cleaned = re.sub(r"/+", "/", re.sub(r"\s*/\s*", "/", camel_to_snake(value)))
     cleaned = cleaned.strip("/")
     cleaned = re.sub(r"[\s-]+", "_", cleaned)
     return TECHNIQUE_ALIASES.get(cleaned, cleaned)
@@ -1251,7 +1251,7 @@ def _add_relation(observation: ExtractedObservation, item: Any) -> None:
         or item.get("kind")
     )
     relation_type = (
-        re.sub(r"[\s_-]+", "_", raw_relation_type.strip().lower()).strip("_")
+        re.sub(r"[\s_-]+", "_", camel_to_snake(raw_relation_type)).strip("_")
         if isinstance(raw_relation_type, str)
         else ""
     )

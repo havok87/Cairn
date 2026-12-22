@@ -15,6 +15,7 @@ from cairn.dispatcher.controller.techniques import (
     endpoint_surface_seed,
 )
 from cairn.dispatcher.observer.extractor import (
+    camel_to_snake,
     extract_url_params,
     is_static_asset,
     methods_from_allow_headers,
@@ -738,7 +739,7 @@ def create_relation(
 ) -> EntityRelation:
     from_entity_id = from_entity_id.strip()
     to_entity_id = to_entity_id.strip()
-    relation_type = re.sub(r"[\s_-]+", "_", relation_type.strip().lower()).strip("_")
+    relation_type = re.sub(r"[\s_-]+", "_", camel_to_snake(relation_type)).strip("_")
     if not relation_type or not any(char.isalnum() for char in relation_type):
         raise HTTPException(422, "relation_type must not be blank")
     get_entity_or_404(conn, project_id, from_entity_id)

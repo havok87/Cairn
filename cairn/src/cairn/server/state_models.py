@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from cairn.dispatcher.observer.extractor import normalize_entity_type, normalize_technique_id
+from cairn.dispatcher.observer.extractor import camel_to_snake, normalize_entity_type, normalize_technique_id
 
 EntityType = Literal["host", "service", "endpoint", "credential", "domain", "network", "module"]
 CoverageStatus = Literal["untested", "queued", "testing", "vulnerable", "not_vulnerable", "error"]
@@ -274,7 +274,7 @@ class CreateRelationRequest(BaseModel):
     def normalize_relation_type(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        normalized = re.sub(r"[\s_-]+", "_", value.strip().lower()).strip("_")
+        normalized = re.sub(r"[\s_-]+", "_", camel_to_snake(value)).strip("_")
         if normalized and not any(char.isalnum() for char in normalized):
             raise ValueError("relation_type must contain an alphanumeric character")
         return normalized
