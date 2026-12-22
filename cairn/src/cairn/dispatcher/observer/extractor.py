@@ -1076,13 +1076,35 @@ def extract_html_links(
             tag_attrs = _parse_html_attributes(tag_match.group(2))
             link_methods: list[str] = []
             if tag_name == "meta":
-                if tag_attrs.get("http-equiv", "").strip().lower() != "refresh":
+                http_equiv = tag_attrs.get("http-equiv", "").strip().lower()
+                meta_name = (
+                    tag_attrs.get("property")
+                    or tag_attrs.get("name")
+                    or tag_attrs.get("itemprop")
+                    or ""
+                ).strip().lower()
+                content = tag_attrs.get("content", "").strip()
+                if http_equiv in ("refresh", "location", "redirect"):
+                    refresh_match = re.search(
+                        r"(?i)url\s*=\s*['\"]?([^'\";\s>]+)",
+                        content,
+                    )
+                    if refresh_match is not None:
+                        target = refresh_match.group(1).strip("'\"").strip()
+                    elif http_equiv == "refresh" and ";" in content:
+                        target = content.rsplit(";", 1)[-1].strip().strip("'\"").strip()
+                    else:
+                        target = content.strip("'\"").strip()
+                elif meta_name in (
+                    "og:url",
+                    "twitter:url",
+                    "url",
+                    "canonical",
+                    "identifier-uri",
+                ):
+                    target = content
+                else:
                     continue
-                refresh_match = re.search(
-                    r"(?i)url\s*=\s*['\"]?([^'\";\s>]+)",
-                    tag_attrs.get("content", ""),
-                )
-                target = refresh_match.group(1).strip("'\"").strip() if refresh_match else ""
             else:
                 extra_targets: list[tuple[str, list[str]]] = []
                 if tag_name == "object":

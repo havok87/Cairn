@@ -5202,6 +5202,36 @@ def test_extractor_discovers_srcset_and_css_url_endpoints() -> None:
         assert ("endpoint", path) in keys
 
 
+def test_extractor_discovers_endpoints_from_meta_location_and_canonical_urls() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/page",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "<meta http-equiv='location' content='/moved'>"
+                                    "<meta http-equiv='Redirect' content='url=/redirected'>"
+                                    "<meta property='og:url' content='https://app.test/og-page'>"
+                                )
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    keys = {entity.key for entity in obs.entities}
+    assert ("endpoint", "https://app.test/moved") in keys
+    assert ("endpoint", "https://app.test/redirected") in keys
+    assert ("endpoint", "https://app.test/og-page") in keys
+
+
 def test_extractor_extracts_form_methods_and_parameters_from_html_bodies() -> None:
     obs = extract_observation(
         json.dumps(
