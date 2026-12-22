@@ -1691,7 +1691,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             else:
                 attributes[canonical_key] = value
         elif canonical_key is None and isinstance(attr_key, str):
-            clean_key = strip_markdown_wrappers(attr_key)
+            clean_key = clean_surface_token(attr_key)
             if clean_key and clean_key != attr_key:
                 value = attributes.pop(attr_key)
                 attributes.setdefault(clean_key, value)
@@ -1714,7 +1714,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             canonical_key = canonical_attribute_key(response_key)
             if canonical_key is None:
                 clean_response_key = (
-                    strip_markdown_wrappers(str(response_key))
+                    clean_surface_token(str(response_key))
                     if isinstance(response_key, str)
                     else response_key
                 )

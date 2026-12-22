@@ -3847,6 +3847,7 @@ def test_unknown_attribute_keys_strip_markdown_wrappers() -> None:
                         "attributes": {
                             "“product”": "nginx",
                             "**version**": "1.24",
+                            "`vendor": "acme",
                             "product": "existing",
                         },
                     }
@@ -3858,6 +3859,7 @@ def test_unknown_attribute_keys_strip_markdown_wrappers() -> None:
     attributes = obs.entities[0].attributes
     assert attributes["product"] == "existing"
     assert attributes["version"] == "1.24"
+    assert attributes["vendor"] == "acme"
     assert "“product”" not in attributes
     assert "**version**" not in attributes
 
