@@ -11,11 +11,9 @@ FENCED_BLOCK_RE = re.compile(
 )
 
 
-CONTRACT_HINT_KEYS = frozenset(
+STRONG_CONTRACT_HINT_KEYS = frozenset(
     {
         "accepted",
-        "data",
-        "description",
         "fact",
         "complete",
         "intent",
@@ -29,6 +27,7 @@ CONTRACT_HINT_KEYS = frozenset(
         "next_steps",
     }
 )
+WEAK_CONTRACT_HINT_KEYS = frozenset({"data", "description"})
 
 
 def extract_json_object(text: str) -> dict[str, Any]:
@@ -50,6 +49,7 @@ def extract_json_object(text: str) -> dict[str, Any]:
                 return parsed
 
         first_dict: dict[str, Any] | None = None
+        first_weak_contract: dict[str, Any] | None = None
         skip_until = 0
         for start in _object_start_positions(segment):
             if start < skip_until:
@@ -61,10 +61,15 @@ def extract_json_object(text: str) -> dict[str, Any]:
             if not isinstance(parsed, dict):
                 continue
             skip_until = start + end
-            if set(parsed) & CONTRACT_HINT_KEYS:
+            keys = set(parsed)
+            if keys & STRONG_CONTRACT_HINT_KEYS:
                 return parsed
+            if keys & WEAK_CONTRACT_HINT_KEYS and first_weak_contract is None:
+                first_weak_contract = parsed
             if first_dict is None:
                 first_dict = parsed
+        if first_weak_contract is not None:
+            return first_weak_contract
         if first_dict is not None:
             return first_dict
 
