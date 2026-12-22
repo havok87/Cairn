@@ -892,6 +892,7 @@ def test_validate_probe_payload() -> None:
     assert validate_probe_payload({"accepted": False}) == ("rejected", None)
     assert validate_probe_payload({"accepted": True, "data": {"description": " x "}}) == ("fact", "x")
     assert validate_probe_payload({"description": "y", "techniques_applied": []}) == ("fact", "y")
+    assert validate_probe_payload({"description": "y", "techniques": []}) == ("fact", "y")
     with pytest.raises(ValueError):
         validate_probe_payload({"description": "bare"})
     with pytest.raises(ValueError):

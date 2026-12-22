@@ -170,7 +170,19 @@ def validate_explore_payload(payload: dict[str, Any]) -> tuple[str, str | None]:
     return "fact", description.strip()
 
 
-PROBE_STRUCTURED_KEYS = frozenset({"techniques_applied", "entities", "relations"})
+PROBE_STRUCTURED_KEYS = frozenset(
+    {
+        "techniques_applied",
+        "techniques",
+        "technique_results",
+        "entities",
+        "relations",
+        "follow_up_suggestions",
+        "follow_ups",
+        "follow_up",
+        "next_steps",
+    }
+)
 
 
 def validate_probe_payload(payload: dict[str, Any]) -> tuple[str, str | None]:
