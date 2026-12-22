@@ -707,7 +707,7 @@ def test_extractor_normalizes_singular_attribute_aliases_and_header_text() -> No
                     "attributes": {
                         "Method": "GET",
                         "Param": "id",
-                        "Header": " X-Test : 1 ",
+                        "Header": " X-Test : 1\nX-Second: 2 ",
                     },
                 }
             ],
@@ -716,7 +716,7 @@ def test_extractor_normalizes_singular_attribute_aliases_and_header_text() -> No
     attrs = obs.entities[0].attributes
     assert attrs["methods"] == ["GET"]
     assert attrs["params"] == ["id"]
-    assert attrs["headers"] == {"X-Test": "1"}
+    assert attrs["headers"] == {"X-Test": "1", "X-Second": "2"}
 
 
 def test_extractor_normalizes_camel_case_attribute_key_aliases() -> None:

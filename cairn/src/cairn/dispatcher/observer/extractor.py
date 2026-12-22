@@ -80,11 +80,17 @@ def _coerce_header_map(value: object) -> dict[str, object] | None:
         return _normalize_header_mapping(value)
     if isinstance(value, list):
         return _parse_header_list(value)
-    if isinstance(value, str) and ":" in value:
-        header_name, header_value = value.split(":", 1)
-        header_name = header_name.strip()
-        if header_name:
-            return _normalize_header_mapping({header_name: header_value})
+    if isinstance(value, str):
+        parsed_headers: dict[str, object] = {}
+        for header_line in value.splitlines():
+            if ":" not in header_line:
+                continue
+            header_name, header_value = header_line.split(":", 1)
+            header_name = header_name.strip()
+            if header_name:
+                parsed_headers[header_name] = header_value.strip()
+        if parsed_headers:
+            return _normalize_header_mapping(parsed_headers)
     return None
 
 

@@ -108,11 +108,17 @@ def _coerce_header_map(value: Any) -> dict[str, Any] | None:
             if header_name:
                 parsed_headers[header_name] = header_value.strip()
         return _merge_header_map({}, parsed_headers)
-    if isinstance(value, str) and ":" in value:
-        header_name, header_value = value.split(":", 1)
-        header_name = header_name.strip()
-        if header_name:
-            return _merge_header_map({}, {header_name: header_value})
+    if isinstance(value, str):
+        parsed_headers: dict[str, Any] = {}
+        for header_line in value.splitlines():
+            if ":" not in header_line:
+                continue
+            header_name, header_value = header_line.split(":", 1)
+            header_name = header_name.strip()
+            if header_name:
+                parsed_headers[header_name] = header_value.strip()
+        if parsed_headers:
+            return _merge_header_map({}, parsed_headers)
     return None
 
 

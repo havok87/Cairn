@@ -316,12 +316,12 @@ def test_upsert_entity_normalizes_singular_attribute_aliases_and_header_text(
         attributes={
             "Method": "GET",
             "Param": "id",
-            "Header": " X-Test : 1 ",
+            "Header": " X-Test : 1\nX-Second: 2 ",
         },
     )["entity"]
     assert entity["attributes"]["methods"] == ["GET"]
     assert entity["attributes"]["params"] == ["id"]
-    assert entity["attributes"]["headers"] == {"X-Test": "1"}
+    assert entity["attributes"]["headers"] == {"X-Test": "1", "X-Second": "2"}
 
 
 def test_upsert_entity_normalizes_camel_case_attribute_key_aliases(
