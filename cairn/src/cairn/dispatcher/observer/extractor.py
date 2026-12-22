@@ -1109,7 +1109,14 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         raw_target_id = target.get("id") or target.get("entity_id")
         if isinstance(raw_target_id, str) and raw_target_id.strip():
             target_id = raw_target_id.strip()
-    details = item.get("details", "") or item.get("summary", "")
+    details = (
+        item.get("details")
+        or item.get("summary")
+        or item.get("description")
+        or item.get("evidence")
+        or item.get("message")
+        or ""
+    )
     raw_identity = (
         item.get("identity_id")
         or item.get("identity")
