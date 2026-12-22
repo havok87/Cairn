@@ -396,17 +396,23 @@ def upsert_entity(
             field = canonical_attribute_key(raw_key)
             if field not in clearable_fields:
                 continue
+            if field in ("content_type", "content-type"):
+                group = "content_type"
+            elif field in ("mime_type", "mime-type"):
+                group = "mime_type"
+            else:
+                group = field
             is_blank = raw_value is None or (
                 isinstance(raw_value, str) and not raw_value.strip()
             )
-            clearable_blank[field] = clearable_blank.get(field, True) and is_blank
+            clearable_blank[group] = clearable_blank.get(group, True) and is_blank
     clear_keys: set[str] = set()
     for field, all_blank in clearable_blank.items():
         if not all_blank:
             continue
-        if field in ("content_type", "content-type"):
+        if field == "content_type":
             clear_keys.update(("content_type", "content-type"))
-        elif field in ("mime_type", "mime-type"):
+        elif field == "mime_type":
             clear_keys.update(("mime_type", "mime-type"))
         else:
             clear_keys.add(field)
