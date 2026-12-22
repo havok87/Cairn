@@ -3860,3 +3860,27 @@ def test_unknown_attribute_keys_strip_markdown_wrappers() -> None:
     assert attributes["version"] == "1.24"
     assert "“product”" not in attributes
     assert "**version**" not in attributes
+
+
+def test_nested_response_unknown_keys_strip_markdown_wrappers() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/response-unknown-key",
+                        "response": {
+                            "“X-Custom”": "value",
+                            "**content_type**": "text/css",
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    response = obs.entities[0].attributes["response"]
+    assert response["X-Custom"] == "value"
+    assert response["content_type"] == "text/css"

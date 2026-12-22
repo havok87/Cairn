@@ -429,7 +429,13 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
         for response_key, raw_value in response_map.items():
             canonical_key = canonical_attribute_key(response_key)
             if canonical_key is None:
-                cleaned_response[response_key] = raw_value
+                clean_response_key = (
+                    strip_markdown_wrappers(str(response_key))
+                    if isinstance(response_key, str)
+                    else response_key
+                )
+                if clean_response_key:
+                    cleaned_response[clean_response_key] = raw_value
                 continue
             value = raw_value
             if canonical_key in ("content_type", "content-type", "mime_type", "mime-type"):
