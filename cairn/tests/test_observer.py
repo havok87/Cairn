@@ -2765,3 +2765,25 @@ def test_normalize_entity_type_accepts_spaced_and_hyphenated_aliases() -> None:
     assert normalize_entity_type("web-endpoint") == "endpoint"
     assert normalize_entity_type(" Domain Name ") == "domain"
     assert normalize_entity_type("**HTTP Endpoint**") == "endpoint"
+
+
+def test_extractor_normalizes_smart_quoted_and_punctuated_results() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "result": "“vulnerable”",
+                    },
+                    {
+                        "technique": "web/xss",
+                        "result": "**NOT VULNERABLE!**",
+                    },
+                ],
+            }
+        )
+    )
+    assert obs.techniques[0].result == "vulnerable"
+    assert obs.techniques[1].result == "not_vulnerable"
