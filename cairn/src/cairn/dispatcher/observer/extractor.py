@@ -2418,7 +2418,7 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                 (?:\bfetch|\baxios\.(?:get|post|put|patch|delete|head|options)|\.open|\bnew\s+Request)\s*\(
                 (?:\s*['"](?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)['"]\s*,\s*)?
                 \s*['"`]([^'"`\s]+)['"`]
-                |\b(?:window\.)?location(?:\.href)?\s*=\s*['"`]([^'"`\s]+)['"`]
+                |\b(?:(?:window|document|top|self)\.)?location(?:\.href)?\s*=\s*['"`]([^'"`\s]+)['"`]
                 """,
                 body_text,
             ):
@@ -2547,6 +2547,25 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                 candidate_urls.append(
                     (raw_js, normalize_endpoint_url(resolved_js), js_methods)
                 )
+            for window_open_match in re.finditer(
+                r"""(?is)\bwindow\.open\s*\(\s*['\"`]([^'\"`\s]+)['\"`]""",
+                body_text,
+            ):
+                raw_nav = strip_url_wrappers(window_open_match.group(1))
+                lowered_nav = raw_nav.lower()
+                if (
+                    not raw_nav
+                    or lowered_nav.startswith(
+                        ("#", "data:", "javascript:", "mailto:", "tel:", "about:", "blob:")
+                    )
+                    or not raw_nav.startswith(("/", "./", "../", "//"))
+                    and not lowered_nav.startswith(("http://", "https://"))
+                ):
+                    continue
+                resolved_nav = urljoin(entity.name, raw_nav)
+                candidate_urls.append(
+                    (raw_nav, normalize_endpoint_url(resolved_nav), ["GET"])
+                )
             for navigation_match in re.finditer(
                 r"""(?is)\bnavigator\.sendBeacon\s*\(\s*['\"`]([^'\"`\s]+)['\"`]""",
                 body_text,
@@ -2586,7 +2605,7 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                     (raw_nav, normalize_endpoint_url(resolved_nav), ["GET"])
                 )
             for location_call_match in re.finditer(
-                r"""(?is)\b(?:window\.)?location\.(?:assign|replace)\s*\(\s*['\"`]([^'\"`\s]+)['\"`]""",
+                r"""(?is)\b(?:(?:window|document|top|self)\.)?location\.(?:assign|replace)\s*\(\s*['\"`]([^'\"`\s]+)['\"`]""",
                 body_text,
             ):
                 raw_nav = strip_url_wrappers(location_call_match.group(1))

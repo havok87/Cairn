@@ -1852,6 +1852,8 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "navigator.sendBeacon('/beacon?event=load', payload);\n"
                                     "history.pushState({}, '', '/client-route?tab=1');\n"
                                     "window.location.replace('/replaced?from=old');\n"
+                                    "document.location.href = '/doc-replace';\n"
+                                    "window.open('/popup?mode=1');\n"
                                     "fetch(`/api/users/${userId}?limit=10`);\n"
                                     "axios.post('/api/create', {});\n"
                                     "axios.get('/api/list', { params: { page: 2, sort: 'asc' } });\n"
@@ -1930,6 +1932,12 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     replaced = by_key[("endpoint", "https://app.test/replaced")]
     assert replaced.attributes["methods"] == ["GET"]
     assert replaced.attributes["params"] == ["from"]
+    assert by_key[("endpoint", "https://app.test/doc-replace")].attributes[
+        "methods"
+    ] == ["GET"]
+    popup = by_key[("endpoint", "https://app.test/popup")]
+    assert popup.attributes["methods"] == ["GET"]
+    assert popup.attributes["params"] == ["mode"]
     assert by_key[("endpoint", "https://app.test/api/create")].attributes[
         "methods"
     ] == ["POST"]
