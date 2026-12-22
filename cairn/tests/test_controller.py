@@ -1250,3 +1250,16 @@ def test_probe_prompt_resolves_active_identity_by_username() -> None:
     )
     assert known["active_identity"]["name"] == "alice:wonderland"
     assert known["active_identity"]["id"] == credential.id
+
+
+def test_policy_validation_normalizes_scope_wrappers_and_technique_keys() -> None:
+    policy = EngagementPolicy(
+        scope=[' "https://app.test/*" '],
+        blocked_techniques=[" Web / XSS ", "---"],
+        allowed_categories=[" WEB "],
+        weights={"Web/XSS": 2.0, "---": 1.0},
+    )
+    assert policy.scope == ["https://app.test/*"]
+    assert policy.blocked_techniques == ["web/xss"]
+    assert policy.allowed_categories == ["web"]
+    assert list(policy.weights) == ["web/xss"]
