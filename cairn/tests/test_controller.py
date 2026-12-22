@@ -1330,3 +1330,23 @@ def test_hint_matches_trailing_slash_equivalent_endpoint_url() -> None:
         9,
     )
     assert commands[0].target.id == "e001"
+
+
+def test_hint_matches_service_hostport_alias() -> None:
+    entities = [
+        _entity("e001", "service", "10.0.0.5:8080/tcp"),
+        _entity("e002", "host", "10.0.0.6"),
+    ]
+    gaps = [
+        _cell("e001", "recon/service_version", 0.5),
+        _cell("e002", "recon/port_scan", 0.6),
+    ]
+    commands = plan_probes(
+        gaps,
+        entities,
+        EngagementPolicy(),
+        ["check 10.0.0.5:8080"],
+        set(),
+        9,
+    )
+    assert commands[0].target.id == "e001"

@@ -305,6 +305,12 @@ def _entity_mentioned_in_hint(hint_text: str, entity: Entity) -> bool:
     canonical_name = name.rstrip("/")
     if canonical_name and canonical_name in hint_text:
         return True
+    if entity.entity_type == "service":
+        hostport = name.split("/", 1)[0].strip()
+        if hostport:
+            alias = rf"(?<![A-Za-z0-9_.:-]){re.escape(hostport)}(?![A-Za-z0-9_.:-])"
+            if re.search(alias, hint_text) is not None:
+                return True
     if entity.entity_type != "endpoint":
         return False
     try:
