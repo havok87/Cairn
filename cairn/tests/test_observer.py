@@ -5316,3 +5316,27 @@ def test_static_asset_detection_supports_extended_style_image_and_script_types()
     assert is_static_asset(
         "https://app.test/font", {"content_type": "application/vnd.ms-opentype"}
     )
+
+
+def test_extractor_cleans_edge_punctuation_from_technique_target_ids() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "target": "https://app.test/target.",
+                        "result": "not_vulnerable",
+                    },
+                    {
+                        "technique": "web/xss",
+                        "target": {"id": "(e007)."},
+                        "result": "not_vulnerable",
+                    },
+                ],
+            }
+        )
+    )
+    assert obs.techniques[0].target_id == "https://app.test/target"
+    assert obs.techniques[1].target_id == "e007"
