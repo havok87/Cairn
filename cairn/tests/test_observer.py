@@ -4097,3 +4097,30 @@ def test_extractor_accepts_pair_array_entity_items() -> None:
         ("endpoint", "https://app.test/pair-entity"),
         ("domain", "pair.example.test"),
     ]
+
+
+def test_extractor_falls_back_to_valid_identifier_alias_when_name_is_descriptive() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "Login page",
+                        "url": "https://app.test/login",
+                    },
+                    {
+                        "type": "host",
+                        "name": "Primary host",
+                        "ip": "10.0.0.170",
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert [entity.key for entity in obs.entities] == [
+        ("endpoint", "https://app.test/login"),
+        ("host", "10.0.0.170"),
+    ]

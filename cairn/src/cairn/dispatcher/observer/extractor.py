@@ -1518,6 +1518,48 @@ def _entity_key(value: Any) -> EntityKey | None:
     if entity_type not in ENTITY_TYPES or not isinstance(name, str) or not name.strip():
         return None
     clean = _canonical_entity_name(entity_type, name.strip())
+    if clean is None and isinstance(value, dict):
+        for alias in (
+            "url",
+            "uri",
+            "base_url",
+            "baseUrl",
+            "endpoint_url",
+            "endpointUrl",
+            "endpoint",
+            "path",
+            "address",
+            "hostname",
+            "host_name",
+            "hostName",
+            "ip",
+            "ip_address",
+            "ipAddress",
+            "cidr",
+            "subnet",
+        ):
+            candidate = value.get(alias)
+            if isinstance(candidate, str) and candidate.strip():
+                clean_candidate = _canonical_entity_name(entity_type, candidate.strip())
+                if clean_candidate is not None:
+                    clean = clean_candidate
+                    break
+    if clean is None and isinstance(value, dict):
+        type_name_keys = {
+            "host": ("host",),
+            "domain": ("domain",),
+            "service": ("service",),
+            "module": ("module",),
+            "network": ("network",),
+            "credential": ("credential",),
+        }.get(entity_type, ())
+        for name_key in type_name_keys:
+            candidate = value.get(name_key)
+            if isinstance(candidate, str) and candidate.strip():
+                clean_candidate = _canonical_entity_name(entity_type, candidate.strip())
+                if clean_candidate is not None:
+                    clean = clean_candidate
+                    break
     if clean is None:
         return None
     return (entity_type, clean)
