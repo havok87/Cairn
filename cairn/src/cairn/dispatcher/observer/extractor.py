@@ -180,6 +180,14 @@ KNOWN_ATTRIBUTE_KEYS = frozenset({
     "content_type", "content-type", "mime_type", "mime-type",
     "role", "username", "password", "verified",
 })
+FLAT_ENTITY_HEADER_NAMES = frozenset({
+    "allow",
+    "location",
+    "content-location",
+    "link",
+    "refresh",
+    "access-control-allow-methods",
+})
 ATTRIBUTE_KEY_ALIASES = {
     "contenttype": "content_type",
     "mediatype": "content_type",
@@ -1514,9 +1522,12 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     if isinstance(item, str):
         item = {"type": key[0], "name": key[1], "attributes": {}}
     flat_attributes: dict[str, Any] = {}
+    flat_header_fields: dict[str, Any] = {}
     for raw_key, raw_value in item.items():
         canonical_key = canonical_attribute_key(raw_key)
         if canonical_key is None:
+            if isinstance(raw_key, str) and _header_lookup_name(raw_key) in FLAT_ENTITY_HEADER_NAMES:
+                flat_header_fields[str(raw_key)] = raw_value
             continue
         if canonical_key in flat_attributes:
             flat_attributes[canonical_key] = _merge_surface_attribute_values(
@@ -1524,6 +1535,10 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             )
         else:
             flat_attributes[canonical_key] = raw_value
+    if flat_header_fields:
+        flat_attributes["headers"] = _merge_surface_attribute_values(
+            "headers", flat_attributes.get("headers", {}), flat_header_fields
+        )
     combined_attributes: dict[str, Any] = {}
     for metadata_key in ("metadata", "meta", "properties", "props"):
         candidate_metadata = coerce_json_mapping(item.get(metadata_key))

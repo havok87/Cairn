@@ -3508,3 +3508,29 @@ def test_innovator_resolves_case_insensitive_credential_and_target_ids() -> None
     ).innovations
     assert innovation.details["identity_id"] == "e005"
     assert innovation.entity_id == "e001"
+
+
+def test_extractor_promotes_flat_standard_header_fields_into_headers() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/flat-headers",
+                        "Location": "/flat-next",
+                        "Allow": "GET, PATCH",
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = next(e for e in obs.entities if e.name == "https://app.test/flat-headers")
+    assert endpoint.attributes["headers"] == {
+        "Location": "/flat-next",
+        "Allow": "GET, PATCH",
+    }
+    assert endpoint.attributes["methods"] == ["GET", "PATCH"]
+    assert ("endpoint", "https://app.test/flat-next") in [e.key for e in obs.entities]
