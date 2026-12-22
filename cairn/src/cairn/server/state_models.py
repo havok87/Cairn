@@ -267,7 +267,7 @@ class UpsertEntityResponse(BaseModel):
 
 
 class SeedCoverageItem(BaseModel):
-    target_entity_id: str
+    target_entity_id: str = Field(min_length=1)
     technique: str = Field(min_length=1)
     identity_id: str = Field(default="anonymous", min_length=1)
     http_method: str = ""
