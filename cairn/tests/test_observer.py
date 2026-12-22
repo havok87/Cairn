@@ -1639,6 +1639,21 @@ def test_extractor_discovers_endpoints_from_embedded_openapi_spec() -> None:
     spec = {
         "openapi": "3.0.0",
         "servers": [{"url": "https://app.test/api"}],
+        "components": {
+            "schemas": {
+                "Tag": {
+                    "type": "object",
+                    "properties": {
+                        "label": {"type": "string"},
+                        "nested": {"$ref": "#/components/schemas/Label"},
+                    },
+                },
+                "Label": {
+                    "type": "object",
+                    "properties": {"code": {"type": "string"}},
+                },
+            }
+        },
         "paths": {
             "/pets/{petId}": {
                 "parameters": [{"name": "petId", "in": "path"}],
@@ -1652,10 +1667,7 @@ def test_extractor_discovers_endpoints_from_embedded_openapi_spec() -> None:
                                     "type": "object",
                                     "properties": {
                                         "name": {"type": "string"},
-                                        "tag": {
-                                            "type": "object",
-                                            "properties": {"label": {"type": "string"}},
-                                        },
+                                        "tag": {"$ref": "#/components/schemas/Tag"},
                                     },
                                 }
                             }
@@ -1684,7 +1696,15 @@ def test_extractor_discovers_endpoints_from_embedded_openapi_spec() -> None:
     by_key = {entity.key: entity for entity in obs.entities}
     pets = by_key[("endpoint", "https://app.test/api/pets/{petId}")]
     assert pets.attributes["methods"] == ["GET", "POST"]
-    assert pets.attributes["params"] == ["dryRun", "label", "name", "petId", "tag"]
+    assert pets.attributes["params"] == [
+        "code",
+        "dryRun",
+        "label",
+        "name",
+        "nested",
+        "petId",
+        "tag",
+    ]
     health = by_key[("endpoint", "https://app.test/api/health")]
     assert health.attributes["methods"] == ["GET"]
 

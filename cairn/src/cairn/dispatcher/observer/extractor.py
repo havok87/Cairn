@@ -1694,7 +1694,31 @@ def _iter_api_spec_mappings(value: object, depth: int = 0) -> list[dict[str, Any
     return []
 
 
-def _schema_property_params(schema: object, depth: int = 2) -> set[str]:
+def _resolve_api_ref(
+    value: object, root: object, seen: frozenset[str] = frozenset()
+) -> object:
+    if not isinstance(value, dict) or root is None:
+        return value
+    ref = value.get("$ref")
+    if not isinstance(ref, str) or not ref.startswith("#/") or ref in seen:
+        return value
+    current: object = root
+    for raw_part in ref[2:].split("/"):
+        token = raw_part.replace("~1", "/").replace("~0", "~")
+        if not isinstance(current, dict) or token not in current:
+            return value
+        current = current[token]
+    resolved = _resolve_api_ref(current, root, seen | {ref})
+    return resolved if isinstance(resolved, dict) else value
+
+
+def _schema_property_params(
+    schema: object,
+    root: object = None,
+    depth: int = 2,
+    seen: frozenset[str] = frozenset(),
+) -> set[str]:
+    schema = _resolve_api_ref(schema, root, seen)
     if not isinstance(schema, dict) or depth < 0:
         return set()
     params: set[str] = set()
@@ -1704,19 +1728,25 @@ def _schema_property_params(schema: object, depth: int = 2) -> set[str]:
             clean_param = normalize_parameter_name(str(raw_name))
             if clean_param:
                 params.add(clean_param)
-            params.update(_schema_property_params(raw_schema, depth - 1))
+            params.update(
+                _schema_property_params(raw_schema, root, depth - 1, seen)
+            )
     items = schema.get("items")
     if isinstance(items, dict):
-        params.update(_schema_property_params(items, depth - 1))
+        params.update(_schema_property_params(items, root, depth - 1, seen))
     for combinator in ("allOf", "oneOf", "anyOf"):
         entries = schema.get(combinator)
         if isinstance(entries, list):
             for entry in entries[:10]:
-                params.update(_schema_property_params(entry, depth - 1))
+                params.update(
+                    _schema_property_params(entry, root, depth - 1, seen)
+                )
     return params
 
 
-def _api_operation_params(path_item: object, operation: object) -> list[str]:
+def _api_operation_params(
+    path_item: object, operation: object, root: object = None
+) -> list[str]:
     params: set[str] = set()
     for container in (path_item, operation):
         if not isinstance(container, dict):
@@ -1725,6 +1755,7 @@ def _api_operation_params(path_item: object, operation: object) -> list[str]:
         if not isinstance(raw_params, list):
             continue
         for parameter in raw_params:
+            parameter = _resolve_api_ref(parameter, root)
             if not isinstance(parameter, dict):
                 continue
             raw_name = parameter.get("name")
@@ -1732,16 +1763,17 @@ def _api_operation_params(path_item: object, operation: object) -> list[str]:
                 clean_param = normalize_parameter_name(raw_name)
                 if clean_param:
                     params.add(clean_param)
-            params.update(_schema_property_params(parameter.get("schema")))
+            params.update(_schema_property_params(parameter.get("schema"), root))
     if isinstance(operation, dict):
-        request_body = operation.get("requestBody")
+        request_body = _resolve_api_ref(operation.get("requestBody"), root)
         if isinstance(request_body, dict):
             content = request_body.get("content")
             if isinstance(content, dict):
                 for media in content.values():
+                    media = _resolve_api_ref(media, root)
                     if not isinstance(media, dict):
                         continue
-                    params.update(_schema_property_params(media.get("schema")))
+                    params.update(_schema_property_params(media.get("schema"), root))
     return sorted(params)
 
 
@@ -1839,7 +1871,9 @@ def _add_api_spec_endpoints(observation: ExtractedObservation) -> None:
                 params = set(extract_url_params(full_url))
                 for method_key in path_item:
                     if isinstance(method_key, str) and method_key.lower() in OPENAPI_METHOD_KEYS:
-                        params.update(_api_operation_params(path_item, path_item[method_key]))
+                        params.update(
+                            _api_operation_params(path_item, path_item[method_key], mapping)
+                        )
                 name = _canonical_entity_name("endpoint", full_url)
                 if name is None:
                     continue
