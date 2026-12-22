@@ -8,10 +8,20 @@ from cairn.server.state_models import EngagementPolicy
 
 def _normalize_scope_pattern(pattern: str) -> str:
     lowered = pattern.lower()
-    if any(char in pattern for char in "*?["):
-        return lowered
     if lowered.startswith(("http://", "https://")):
-        return normalize_endpoint_url(pattern).lower()
+        if not any(char in lowered for char in "*?["):
+            return normalize_endpoint_url(pattern).lower()
+        scheme, _, rest = lowered.partition("://")
+        authority, slash, path = rest.partition("/")
+        try:
+            normalized_authority = (
+                normalize_endpoint_url(f"{scheme}://{authority}/")
+                .split("://", 1)[1]
+                .rstrip("/")
+            )
+        except (IndexError, ValueError):
+            normalized_authority = authority
+        return f"{scheme}://{normalized_authority}{slash}{path}"
     return lowered
 
 
