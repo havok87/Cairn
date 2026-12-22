@@ -810,6 +810,25 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
                 )
             )
     for item in follow_up_items:
+        if isinstance(item, dict):
+            item = next(
+                (
+                    item.get(key)
+                    for key in (
+                        "text",
+                        "description",
+                        "suggestion",
+                        "action",
+                        "hint",
+                        "follow_up",
+                        "followUp",
+                        "message",
+                        "details",
+                    )
+                    if isinstance(item.get(key), str) and item.get(key, "").strip()
+                ),
+                None,
+            )
         if not isinstance(item, str):
             continue
         follow_up = item.strip()

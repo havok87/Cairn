@@ -2159,3 +2159,23 @@ def test_extractor_accepts_top_level_typed_entity_groups() -> None:
     ]
     assert by_key[("credential", "alice:secret")].entity_type == "credential"
     assert by_key[("host", "10.0.0.8")].entity_type == "host"
+
+
+def test_extractor_accepts_object_follow_up_suggestions() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques": [],
+                "follow_up_suggestions": [
+                    {"action": "`Test /orders for SQL injection`"},
+                    {"message": "  "},
+                    "Check authenticated access to /admin",
+                ],
+            }
+        )
+    )
+    assert obs.follow_ups == [
+        "`Test /orders for SQL injection`",
+        "Check authenticated access to /admin",
+    ]
