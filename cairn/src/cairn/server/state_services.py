@@ -181,7 +181,10 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
     for header_field in ("headers", "response_headers"):
         coerced = _coerce_header_map(normalized.get(header_field))
         if coerced is not None:
-            normalized[header_field] = coerced
+            if coerced:
+                normalized[header_field] = coerced
+            else:
+                normalized.pop(header_field, None)
     response_map = normalized.get("response")
     if isinstance(response_map, dict):
         cleaned_response = dict(response_map)
@@ -193,8 +196,14 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
         for header_field in ("headers", "response_headers"):
             coerced = _coerce_header_map(cleaned_response.get(header_field))
             if coerced is not None:
-                cleaned_response[header_field] = coerced
-        normalized["response"] = cleaned_response
+                if coerced:
+                    cleaned_response[header_field] = coerced
+                else:
+                    cleaned_response.pop(header_field, None)
+        if cleaned_response:
+            normalized["response"] = cleaned_response
+        else:
+            normalized.pop("response", None)
     verified = normalized.get("verified")
     if isinstance(verified, str):
         lowered = verified.strip().lower()

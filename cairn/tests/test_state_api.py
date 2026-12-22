@@ -238,6 +238,23 @@ def test_upsert_endpoint_canonicalizes_numeric_port_spellings(client: TestClient
         assert entity["name"] == expected
 
 
+def test_upsert_entity_omits_empty_normalized_header_and_response_maps(
+    client: TestClient, project_id: str
+) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/empty-headers",
+        attributes={
+            "headers": [],
+            "response_headers": {},
+            "response": {"headers": []},
+        },
+    )["entity"]
+    assert entity["attributes"] == {}
+
+
 def test_upsert_entity_omits_empty_normalized_methods_and_params(
     client: TestClient, project_id: str
 ) -> None:
