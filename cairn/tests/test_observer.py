@@ -2137,3 +2137,25 @@ def test_extractor_accepts_string_relation_endpoints_and_type_prefixes() -> None
     assert obs.relations[0].target == ("endpoint", "https://app.test/source")
     assert obs.relations[1].source == ("service", "10.0.0.1:8443/tcp")
     assert obs.relations[1].target == ("host", "10.0.0.1")
+
+
+def test_extractor_accepts_top_level_typed_entity_groups() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "endpoints": [
+                    {"url": "`https://app.test/grouped`", "methods": ["get"], "params": ["id"]}
+                ],
+                "credentials": ["`alice:secret`"],
+                "hosts": ["**10.0.0.8**"],
+                "techniques": [],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert "https://app.test/grouped" in [
+        entity.name for entity in obs.entities if entity.entity_type == "endpoint"
+    ]
+    assert by_key[("credential", "alice:secret")].entity_type == "credential"
+    assert by_key[("host", "10.0.0.8")].entity_type == "host"

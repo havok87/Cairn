@@ -700,6 +700,13 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     description = _description(data) or raw_text.strip()
     structured_keys = {
         "entities",
+        "hosts",
+        "domains",
+        "networks",
+        "services",
+        "endpoints",
+        "credentials",
+        "modules",
         "relations",
         "techniques_applied",
         "techniquesApplied",
@@ -719,6 +726,39 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     observation = ExtractedObservation(description=description, structured=True)
     for item in _list(data, "entities", observation.warnings, allow_single_mapping=True):
         _add_entity(observation, item)
+    for group_key, entity_type in (
+        ("hosts", "host"),
+        ("domains", "domain"),
+        ("networks", "network"),
+        ("services", "service"),
+        ("endpoints", "endpoint"),
+        ("credentials", "credential"),
+        ("modules", "module"),
+    ):
+        if group_key not in data:
+            continue
+        for item in _list(
+            data,
+            group_key,
+            observation.warnings,
+            allow_single_mapping=True,
+            allow_single_string=True,
+        ):
+            if isinstance(item, dict):
+                grouped_item = dict(item)
+                if not any(
+                    key in grouped_item
+                    for key in ("type", "entity_type", "entityType", "kind")
+                ):
+                    grouped_item["type"] = entity_type
+                _add_entity(observation, grouped_item)
+            elif isinstance(item, str):
+                _add_entity(
+                    observation,
+                    {"type": entity_type, "name": item, "attributes": {}},
+                )
+            else:
+                _add_entity(observation, item)
     if not observation.entities:
         seen_text_keys: set[EntityKey] = set()
         for match in URL_RE.finditer(description):
