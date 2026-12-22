@@ -5666,6 +5666,8 @@ def test_extractor_discovers_namespaced_sitemap_loc_endpoints() -> None:
                                     "<urlset xmlns:image='http://www.google.com/schemas/sitemap-image/1.1'>"
                                     "<url><loc>https://app.test/page</loc>"
                                     "<image:loc>https://app.test/image.png</image:loc>"
+                                    "<video:content_loc><![CDATA[https://app.test/videos/clip.mp4]]></video:content_loc>"
+                                    "<video:thumbnail_loc>https://app.test/thumbs/clip.jpg</video:thumbnail_loc>"
                                     "</url></urlset>"
                                 )
                             }
@@ -5678,6 +5680,8 @@ def test_extractor_discovers_namespaced_sitemap_loc_endpoints() -> None:
     keys = {entity.key for entity in obs.entities}
     assert ("endpoint", "https://app.test/page") in keys
     assert ("endpoint", "https://app.test/image.png") in keys
+    assert ("endpoint", "https://app.test/videos/clip.mp4") in keys
+    assert ("endpoint", "https://app.test/thumbs/clip.jpg") in keys
 
 
 def test_extractor_discovers_endpoints_from_media_and_button_html_attributes() -> None:
