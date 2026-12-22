@@ -29,6 +29,15 @@ def _normalize_policy_technique(value: str) -> str:
     return normalized
 
 
+POLICY_QUOTE_PAIRS = {
+    '"': '"',
+    "'": "'",
+    "`": "`",
+    "\u201c": "\u201d",
+    "\u2018": "\u2019",
+}
+
+
 def _coerce_numeric_text(value: Any) -> Any:
     if not isinstance(value, str):
         return value
@@ -124,20 +133,13 @@ class EngagementPolicy(BaseModel):
         if isinstance(value, list):
             cleaned: list[str] = []
             seen: set[str] = set()
-            quote_pairs = {
-                '"': '"',
-                "'": "'",
-                "`": "`",
-                "\u201c": "\u201d",
-                "\u2018": "\u2019",
-            }
             for item in value:
                 if not isinstance(item, str):
                     continue
                 pattern = item.strip()
                 while (
                     len(pattern) >= 2
-                    and pattern[-1] == quote_pairs.get(pattern[0])
+                    and pattern[-1] == POLICY_QUOTE_PAIRS.get(pattern[0])
                 ):
                     inner = pattern[1:-1].strip()
                     if not inner:
