@@ -1282,15 +1282,6 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
         return
     if isinstance(item, str):
         item = {"type": key[0], "name": key[1], "attributes": {}}
-    attributes = item.get("attributes")
-    if not isinstance(attributes, dict):
-        attributes = item.get("attrs")
-    metadata: dict[str, Any] | None = None
-    for metadata_key in ("metadata", "meta", "properties", "props"):
-        candidate_metadata = item.get(metadata_key)
-        if isinstance(candidate_metadata, dict):
-            metadata = candidate_metadata
-            break
     flat_attributes: dict[str, Any] = {}
     for raw_key, raw_value in item.items():
         canonical_key = canonical_attribute_key(raw_key)
@@ -1302,10 +1293,16 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             )
         else:
             flat_attributes[canonical_key] = raw_value
-    combined_attributes = dict(metadata) if isinstance(metadata, dict) else {}
+    combined_attributes: dict[str, Any] = {}
+    for metadata_key in ("metadata", "meta", "properties", "props"):
+        candidate_metadata = item.get(metadata_key)
+        if isinstance(candidate_metadata, dict):
+            combined_attributes.update(candidate_metadata)
     combined_attributes.update(flat_attributes)
-    if isinstance(attributes, dict):
-        combined_attributes.update(attributes)
+    for attributes_key in ("attrs", "attributes"):
+        candidate_attributes = item.get(attributes_key)
+        if isinstance(candidate_attributes, dict):
+            combined_attributes.update(candidate_attributes)
     attributes = combined_attributes
     raw_confidence = item.get("confidence")
     if raw_confidence is None:

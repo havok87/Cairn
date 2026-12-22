@@ -2621,3 +2621,29 @@ def test_extractor_accepts_type_specific_entity_name_aliases() -> None:
         ("host", "10.0.0.11"),
         ("network", "10.0.0.0/24"),
     ]
+
+
+def test_extractor_merges_multiple_metadata_and_attribute_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/merged-alias-fields",
+                        "metadata": {"module": "billing"},
+                        "properties": {"params": ["id"]},
+                        "attrs": {"methods": ["get"]},
+                        "attributes": {"content_type": "text/plain"},
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attributes = obs.entities[0].attributes
+    assert attributes["module"] == "billing"
+    assert attributes["params"] == ["id"]
+    assert attributes["methods"] == ["GET"]
+    assert attributes["content_type"] == "text/plain"
