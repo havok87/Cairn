@@ -246,6 +246,7 @@ def _surface_list_items(value: object) -> list[str]:
 
 
 def coerce_json_mapping(value: object) -> dict[str, Any] | None:
+    """Return a dictionary value or decode a JSON object string, else None."""
     if isinstance(value, dict):
         return value
     if isinstance(value, str) and value.strip().startswith("{"):
