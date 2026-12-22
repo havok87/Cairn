@@ -22,8 +22,11 @@ from cairn.dispatcher.controller.techniques import (
 from cairn.dispatcher.observer.extractor import is_static_asset
 from cairn.dispatcher.prompting import load_prompt, normalize_hints, probe_prompt_replacements, render_prompt
 from cairn.server.state_models import (
+    BudgetSummary,
     CoverageCell,
+    CoverageFrontier,
     CoverageSummary,
+    DimensionCoverage,
     EngagementPolicy,
     Entity,
     EntityRelation,
@@ -1668,3 +1671,190 @@ def test_hint_technique_display_name_matching_respects_word_boundaries() -> None
         gaps, ENTITIES, EngagementPolicy(), ["check SQL injection"], set(), 9
     )
     assert commands[0].target.id == "e001"
+
+
+def test_plan_probes_voi_goal_mode_boosts_credentials_and_respects_budget() -> None:
+    gaps = [
+        _cell("e001", "web/xss", priority=0.5),
+        _cell("e002", "auth/default_credentials", priority=0.5),
+    ]
+    commands = plan_probes(
+        gaps,
+        ENTITIES,
+        EngagementPolicy(mode="goal"),
+        [],
+        set(),
+        2,
+        use_voi=True,
+        mode="goal",
+    )
+    assert commands[0].technique == "auth/default_credentials"
+    exhausted = BudgetSummary(exhausted=True, exhaustion_reason="probe budget exhausted")
+    assert (
+        plan_probes(
+            gaps,
+            ENTITIES,
+            EngagementPolicy(mode="goal"),
+            [],
+            set(),
+            2,
+            use_voi=True,
+            mode="goal",
+            budget=exhausted,
+        )
+        == []
+    )
+
+
+def test_plan_probes_voi_frontier_boosts_uncovered_dimension() -> None:
+    gaps = [
+        _cell("e001", "web/sqli", priority=0.5),
+        _cell("e001", "web/xss", priority=0.5),
+    ]
+    frontier = CoverageFrontier(
+        total_cells=2,
+        by_technique={
+            "web/sqli": DimensionCoverage(
+                total=1, conclusive=1, coverage_ratio=1.0
+            ),
+            "web/xss": DimensionCoverage(
+                total=1, conclusive=0, untested=1, coverage_ratio=0.0
+            ),
+        },
+    )
+    commands = plan_probes(
+        gaps,
+        ENTITIES,
+        EngagementPolicy(scheduler="voi"),
+        [],
+        set(),
+        2,
+        use_voi=True,
+        mode="coverage",
+        frontier=frontier,
+    )
+    assert commands[0].technique == "web/xss"
+
+
+def test_plan_probes_marks_vulnerability_verification_commands() -> None:
+    cell = CoverageCell(
+        target_entity_id="e001",
+        technique="web/sqli",
+        status="vulnerable",
+        verification="unverified",
+        priority=0.5,
+        updated_at=NOW,
+    )
+    commands = plan_probes(
+        [cell], ENTITIES, EngagementPolicy(), [], set(), 1, coverage=[cell]
+    )
+    assert commands[0].verification is True
+    assert "verify" in commands[0].intent_description
+    assert "Verification pass" in commands[0].guidance
+
+
+def test_assess_handles_budget_frontier_and_verification_pending() -> None:
+    summary = _summary(untested=2)
+    exhausted = BudgetSummary(exhausted=True, exhaustion_reason="probe budget exhausted")
+    assert (
+        assess(
+            summary, threshold=0.9, plannable=2, in_flight=0, budget=exhausted
+        ).decision
+        == "budget_exhausted"
+    )
+    complete_frontier = CoverageFrontier(
+        total_cells=2,
+        conclusive_cells=2,
+        untested_cells=0,
+        explored_ratio=1.0,
+        coverage_complete=True,
+    )
+    assert (
+        assess(
+            summary,
+            threshold=1.0,
+            plannable=0,
+            in_flight=0,
+            frontier=complete_frontier,
+        ).decision
+        == "converged"
+    )
+    pending = assess(
+        summary,
+        threshold=0.9,
+        plannable=2,
+        in_flight=0,
+        verification_pending=1,
+    )
+    assert pending.decision == "probe"
+    assert "verification" in pending.reason
+    risk_frontier = CoverageFrontier(
+        total_cells=2,
+        conclusive_cells=1,
+        untested_cells=1,
+        explored_ratio=0.5,
+        risk_weighted_remaining=0.01,
+    )
+    assert (
+        assess(
+            summary,
+            threshold=0.9,
+            plannable=1,
+            in_flight=0,
+            frontier=risk_frontier,
+            risk_threshold=0.05,
+        ).decision
+        == "converged"
+    )
+
+
+def test_completion_report_includes_frontier_budget_and_verification_warning() -> None:
+    state = SystemState(entities=ENTITIES, relations=[], coverage=[])
+    frontier = CoverageFrontier(
+        total_cells=2,
+        conclusive_cells=1,
+        untested_cells=1,
+        unverified_vulnerable_cells=1,
+        explored_ratio=0.5,
+    )
+    budget = BudgetSummary(
+        exhausted=True,
+        exhaustion_reason="probe budget exhausted",
+        probes_used=5,
+        max_probes=5,
+    )
+    description, _ = completion_report(
+        state,
+        _summary(untested=1),
+        "budget limit",
+        frontier=frontier,
+        budget=budget,
+    )
+    assert "Coverage frontier" in description
+    assert "Budget exhausted" in description
+    assert "1 unverified vulnerable" in description
+
+
+def test_probe_prompt_includes_frontier_budget_and_evidence_guidance() -> None:
+    frontier = CoverageFrontier(
+        total_cells=2,
+        untested_cells=1,
+        risk_weighted_remaining=0.5,
+    )
+    budget = BudgetSummary(
+        mode="coverage", probes_used=1, max_probes=2, remaining_probes=1
+    )
+    replacements = probe_prompt_replacements(
+        ENTITIES[0],
+        "web/sqli",
+        "do it",
+        SystemState(entities=ENTITIES, relations=[], coverage=[]),
+        frontier=frontier,
+        budget=budget,
+    )
+    known = json.loads(replacements["known_state"])
+    assert known["frontier"]["untested_cells"] == 1
+    assert known["budget"]["remaining_probes"] == 1
+    rendered = render_prompt(load_prompt("default", "probe.md"), replacements)
+    assert "evidence" in rendered.lower()
+    assert "scope_conditions" in rendered

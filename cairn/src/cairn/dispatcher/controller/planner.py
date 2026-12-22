@@ -20,7 +20,13 @@ from cairn.dispatcher.observer.extractor import (
     normalize_endpoint_url,
     strip_url_wrappers,
 )
-from cairn.server.state_models import CoverageCell, EngagementPolicy, Entity
+from cairn.server.state_models import (
+    BudgetSummary,
+    CoverageCell,
+    CoverageFrontier,
+    EngagementPolicy,
+    Entity,
+)
 
 HINT_BOOST = 1.5
 IDENTITY_SCOPE_WEIGHT = 0.5
@@ -83,6 +89,7 @@ class ProbeCommand:
     identity: Entity | None = None
     http_method: str = ""
     parameter: str = ""
+    verification: bool = False
 
     @property
     def key(self) -> ProbeKey:
@@ -98,7 +105,8 @@ class ProbeCommand:
         if self.parameter:
             qualifiers.append(f"param={self.parameter}")
         suffix = f" {' '.join(qualifiers)}" if qualifiers else ""
-        return f"[probe {self.technique}{suffix}] {self.target.entity_type} {self.target.name}"
+        phase = "verify" if self.verification else "probe"
+        return f"[{phase} {self.technique}{suffix}] {self.target.entity_type} {self.target.name}"
 
 
 def _endpoint_hosts(
@@ -150,6 +158,11 @@ def plan_probes(
     in_flight: set[ProbeKey],
     limit: int,
     coverage: list[CoverageCell] | None = None,
+    *,
+    use_voi: bool = False,
+    mode: str = "coverage",
+    frontier: CoverageFrontier | None = None,
+    budget: BudgetSummary | None = None,
 ) -> list[ProbeCommand]:
     """Rank untested coverage cells into probe commands.
 
@@ -160,6 +173,8 @@ def plan_probes(
     by policy, scored zero or already in flight are skipped.
     """
     if limit <= 0:
+        return []
+    if budget is not None and budget.exhausted:
         return []
     attempted_by_technique: dict[str, int] = {}
     attempted_by_target: dict[str, int] = {}
@@ -284,19 +299,63 @@ def plan_probes(
                     cell.parameter,
                 ) in pending_anonymous:
                     score *= PENDING_ANONYMOUS_WEIGHT
+        if use_voi:
+            effective_mode = mode or getattr(policy, "mode", "coverage")
+            if effective_mode in ("goal", "hybrid"):
+                if cell.technique.startswith("exploit/"):
+                    score *= 2.0
+                elif cell.technique in (
+                    "auth/default_credentials",
+                    "auth/credential_reuse",
+                    "web/authz_bypass",
+                ):
+                    score *= 1.5
+                elif cell.technique in (
+                    "web/command_injection",
+                    "web/sqli",
+                    "web/path_traversal",
+                    "web/ssrf",
+                    "web/xss",
+                ):
+                    score *= 1.2
+                if entity.attributes.get("discovery_source") in ("exploit", "finding"):
+                    score *= 1.5
+            if frontier is not None:
+                def _dimension_gap(mapping: dict, key: str) -> float:
+                    dimension = mapping.get(key)
+                    if dimension is None or dimension.total == 0:
+                        return 0.0
+                    return max(0.0, 1.0 - dimension.coverage_ratio)
+
+                frontier_gap = (
+                    _dimension_gap(frontier.by_technique, cell.technique)
+                    + _dimension_gap(frontier.by_identity, cell.identity_id or "anonymous")
+                    + _dimension_gap(frontier.by_method, cell.http_method or "*")
+                    + _dimension_gap(frontier.by_parameter, cell.parameter or "*")
+                ) / 4.0
+                score *= 1.0 + 0.35 * frontier_gap
         if score <= 0:
             continue
         identity = by_id.get(cell.identity_id) if cell.identity_id != "anonymous" else None
+        is_verification = cell.status == "vulnerable"
+        guidance = _guidance(cell.technique)
+        if is_verification:
+            guidance = (
+                f"Verification pass for a previously reported vulnerability. Re-test the exact "
+                f"target/identity/scope, confirm or contradict the finding, and return concrete "
+                f"request/response evidence. {guidance}"
+            )
         commands.append(
             ProbeCommand(
                 entity,
                 cell.technique,
-                _guidance(cell.technique),
+                guidance,
                 score,
                 identity_id=cell.identity_id,
                 identity=identity,
                 http_method=cell.http_method,
                 parameter=cell.parameter,
+                verification=is_verification,
             )
         )
     commands.sort(

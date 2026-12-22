@@ -38,6 +38,11 @@ CREATE TABLE IF NOT EXISTS coverage_cells (
     worker_name TEXT,
     result_summary TEXT,
     source_fact_id TEXT,
+    confidence REAL NOT NULL DEFAULT 0.0,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    verification TEXT NOT NULL DEFAULT 'unverified',
+    evidence_ids TEXT NOT NULL DEFAULT '[]',
+    scope_conditions TEXT NOT NULL DEFAULT '{}',
     updated_at TEXT NOT NULL,
     PRIMARY KEY (project_id, target_entity_id, technique, identity_id, http_method, parameter)
 );
@@ -45,7 +50,42 @@ CREATE TABLE IF NOT EXISTS coverage_cells (
 CREATE TABLE IF NOT EXISTS project_policies (
     project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
     policy TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
     updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS policy_history (
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    version INTEGER NOT NULL,
+    policy TEXT NOT NULL,
+    author TEXT NOT NULL DEFAULT 'human',
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (project_id, version)
+);
+
+CREATE TABLE IF NOT EXISTS evidence_artifacts (
+    id TEXT NOT NULL,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    observation_id TEXT,
+    fact_id TEXT,
+    worker_name TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL DEFAULT 'http',
+    target_entity_id TEXT,
+    target_name TEXT,
+    technique TEXT,
+    identity_id TEXT,
+    http_method TEXT NOT NULL DEFAULT '',
+    parameter TEXT NOT NULL DEFAULT '',
+    verdict TEXT,
+    request TEXT NOT NULL DEFAULT '{}',
+    response TEXT NOT NULL DEFAULT '{}',
+    summary TEXT NOT NULL DEFAULT '',
+    content_hash TEXT NOT NULL DEFAULT '',
+    tool TEXT NOT NULL DEFAULT '',
+    metadata TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (id, project_id)
 );
 
 CREATE TABLE IF NOT EXISTS project_inventory (
@@ -71,6 +111,30 @@ CREATE TABLE IF NOT EXISTS observations (
 
 def ensure_state_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(STATE_SCHEMA)
+    coverage_columns = {
+        row["name"]
+        for row in conn.execute("PRAGMA table_info(coverage_cells)").fetchall()
+    }
+    coverage_migrations = {
+        "confidence": "REAL NOT NULL DEFAULT 0.0",
+        "attempts": "INTEGER NOT NULL DEFAULT 0",
+        "verification": "TEXT NOT NULL DEFAULT 'unverified'",
+        "evidence_ids": "TEXT NOT NULL DEFAULT '[]'",
+        "scope_conditions": "TEXT NOT NULL DEFAULT '{}'",
+    }
+    for column_name, column_sql in coverage_migrations.items():
+        if column_name not in coverage_columns:
+            conn.execute(
+                f"ALTER TABLE coverage_cells ADD COLUMN {column_name} {column_sql}"
+            )
+    policy_columns = {
+        row["name"]
+        for row in conn.execute("PRAGMA table_info(project_policies)").fetchall()
+    }
+    if "version" not in policy_columns:
+        conn.execute(
+            "ALTER TABLE project_policies ADD COLUMN version INTEGER NOT NULL DEFAULT 1"
+        )
     columns = {
         row["name"]
         for row in conn.execute("PRAGMA table_info(coverage_cells)").fetchall()

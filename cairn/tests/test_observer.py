@@ -6905,3 +6905,211 @@ def test_extractor_uses_static_prefix_from_wildcard_robots_rules() -> None:
         for entity_type, name in keys
     )
     assert not any("*.json" in name for _, name in keys)
+
+
+def test_extractor_preserves_evidence_conditions_and_verification() -> None:
+    raw = _wrapped(
+        description="SQLi confirmed",
+        techniques_applied=[
+            {
+                "target": "e001",
+                "technique": "web/sqli",
+                "result": "vulnerable",
+                "details": "boolean payload confirmed",
+                "verified": True,
+                "scope_conditions": {"identity": "alice", "method": "GET"},
+                "request": {"method": "GET", "url": "https://app.test/item?id=1"},
+                "response": {"status": 200, "body": "sql error"},
+            }
+        ],
+        entities=[],
+        relations=[],
+    )
+    observation = extract_observation(raw)
+    result = observation.techniques[0]
+    assert result.verification == "verified"
+    assert result.scope_conditions == {"identity": "alice", "method": "GET"}
+    assert len(observation.evidence) == 1
+    evidence = observation.evidence[0]
+    assert evidence.technique == "web/sqli"
+    assert evidence.target_entity_id == "e001"
+    assert evidence.request["method"] == "GET"
+    assert evidence.response["status"] == 200
+
+
+def test_processor_stores_evidence_and_updates_posterior_coverage(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    endpoint, _ = client.upsert_entity(
+        pid,
+        "endpoint",
+        "https://app.test/evidence-items",
+        {"methods": ["GET"], "params": ["id"]},
+    )
+    raw = _wrapped(
+        description="Confirmed SQL injection with evidence.",
+        techniques_applied=[
+            {
+                "target": endpoint.id,
+                "technique": "web/sqli",
+                "identity_id": "anonymous",
+                "http_method": "GET",
+                "parameter": "id",
+                "result": "vulnerable",
+                "details": "boolean and time payloads",
+                "verified": True,
+                "scope_conditions": {"identity": "anonymous", "method": "GET"},
+                "request": {"method": "GET", "url": "https://app.test/evidence-items?id=1"},
+                "response": {"status": 200, "body": "SQL syntax error"},
+                "evidence": [
+                    {
+                        "request": {"method": "GET", "url": "https://app.test/evidence-items?id=1"},
+                        "response": {"status": 200, "body": "SQL syntax error"},
+                        "summary": "syntax error payload",
+                        "tool": "http",
+                    }
+                ],
+            }
+        ],
+        entities=[],
+        relations=[],
+    )
+    process_worker_output(
+        client,
+        pid,
+        "w1",
+        raw,
+        intent_id="i001",
+        fact_id="f001",
+        default_target_id=endpoint.id,
+    )
+    state = client.get_system_state(pid)
+    cell = next(
+        cell
+        for cell in state.coverage
+        if cell.target_entity_id == endpoint.id and cell.technique == "web/sqli"
+    )
+    assert cell.status == "vulnerable"
+    assert cell.verification == "verified"
+    assert cell.evidence_ids
+    assert cell.scope_conditions == {"identity": "anonymous", "method": "GET"}
+    assert cell.confidence == pytest.approx(0.85)
+    evidence = client.list_evidence(pid, target_entity_id=endpoint.id, technique="web/sqli")
+    assert evidence
+    assert evidence[0].request["method"] == "GET"
+    assert evidence[0].response["status"] == 200
+
+
+def test_content_discovery_vulnerable_claim_is_downgraded_to_coverage(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    endpoint, _ = client.upsert_entity(
+        pid, "endpoint", "https://app.test/discovery-claim", {"methods": ["GET"]}
+    )
+    raw = _wrapped(
+        description="Found reachable paths",
+        techniques_applied=[
+            {
+                "target": endpoint.id,
+                "technique": "web/content_discovery",
+                "identity_id": "anonymous",
+                "result": "vulnerable",
+                "details": "Discovered reachable linked pages",
+            }
+        ],
+        entities=[],
+        relations=[],
+    )
+    process_worker_output(
+        client,
+        pid,
+        "w1",
+        raw,
+        intent_id="i001",
+        fact_id="f001",
+        default_target_id=endpoint.id,
+        default_identity_id="anonymous",
+    )
+    state = client.get_system_state(pid)
+    cell = next(
+        cell
+        for cell in state.coverage
+        if cell.target_entity_id == endpoint.id
+        and cell.technique == "web/content_discovery"
+    )
+    assert cell.status == "not_vulnerable"
+    assert cell.verification == "unverified"
+
+
+def test_verified_contradiction_downgrades_previous_vulnerability(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    endpoint, _ = client.upsert_entity(
+        pid, "endpoint", "https://app.test/contradict", {"methods": ["GET"]}
+    )
+    first = _wrapped(
+        description="Claimed XSS",
+        techniques_applied=[
+            {
+                "target": endpoint.id,
+                "technique": "web/xss",
+                "identity_id": "anonymous",
+                "http_method": "GET",
+                "parameter": "q",
+                "result": "vulnerable",
+                "details": "reflection seen",
+            }
+        ],
+        entities=[],
+        relations=[],
+    )
+    process_worker_output(
+        client,
+        pid,
+        "w1",
+        first,
+        intent_id="i001",
+        fact_id="f001",
+        default_target_id=endpoint.id,
+    )
+    profile = {
+        "request": {"method": "GET", "url": "https://app.test/contradict?q=%3Cscript%3E"},
+        "response": {"status": 200, "body": "escaped"},
+        "summary": "no reflection",
+    }
+    second = _wrapped(
+        description="Independent verification contradicted the claim",
+        techniques_applied=[
+            {
+                "target": endpoint.id,
+                "technique": "web/xss",
+                "identity_id": "anonymous",
+                "http_method": "GET",
+                "parameter": "q",
+                "result": "not_vulnerable",
+                "details": "output escaped on retest",
+                "verification": "contradicted",
+                "evidence": [profile],
+            }
+        ],
+        entities=[],
+        relations=[],
+    )
+    process_worker_output(
+        client,
+        pid,
+        "w2",
+        second,
+        intent_id="i002",
+        fact_id="f002",
+        default_target_id=endpoint.id,
+        default_identity_id="anonymous",
+        default_http_method="GET",
+        default_parameter="q",
+    )
+    state = client.get_system_state(pid)
+    cell = next(
+        cell
+        for cell in state.coverage
+        if cell.target_entity_id == endpoint.id and cell.technique == "web/xss"
+    )
+    assert cell.status == "not_vulnerable"
+    assert cell.verification == "contradicted"
+    assert cell.evidence_ids

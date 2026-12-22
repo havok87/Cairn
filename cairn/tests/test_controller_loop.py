@@ -526,3 +526,89 @@ def test_v2_inventory_exhaustive_probes_all_params_and_reports_inventory_basis(
     assert sqli == {("GET", "q"): "not_vulnerable", ("GET", "sort"): "not_vulnerable"}
     completion = next(i for i in detail.intents if i.to == "goal")
     assert "inventory-backed" in completion.description
+
+
+def test_v2_goal_policy_dispatches_bootstrap_before_coverage_probes(
+    tmp_path, live_server, monkeypatch, close_loops
+) -> None:
+    loop = _loop(
+        tmp_path,
+        live_server,
+        monkeypatch,
+        mode="v2",
+        probe=_probe("not_vulnerable"),
+    )
+    close_loops.append(loop)
+    project_id = _origin(live_server, "https://app.test/")
+    response = live_server.http.put(
+        f"/projects/{project_id}/state/policy", json={"mode": "goal"}
+    )
+    response.raise_for_status()
+    dispatched = _tick(loop)
+    assert dispatched == 1
+    detail = live_server.client.get_project(project_id)
+    assert any(
+        intent.creator == "dispatcher.bootstrap"
+        and intent.description == "bootstrap"
+        for intent in detail.intents
+    )
+    assert not any(
+        intent.creator == PROBE_INTENT_CREATOR for intent in detail.intents
+    )
+
+
+def test_v2_verification_policy_schedules_verification_pass(
+    tmp_path, live_server, monkeypatch, close_loops
+) -> None:
+    loop = _loop(
+        tmp_path,
+        live_server,
+        monkeypatch,
+        mode="v2",
+        probe=_probe("not_vulnerable"),
+    )
+    close_loops.append(loop)
+    project_id = _origin(live_server, "https://app.test/")
+    endpoint, _ = live_server.client.upsert_entity(
+        project_id,
+        "endpoint",
+        "https://app.test/verify",
+        {"methods": ["GET"], "params": ["id"]},
+    )
+    live_server.client.seed_coverage(
+        project_id,
+        [
+            {
+                "target_entity_id": endpoint.id,
+                "technique": "web/sqli",
+                "identity_id": "anonymous",
+                "http_method": "GET",
+                "parameter": "id",
+                "priority": 0.8,
+            }
+        ],
+    )
+    live_server.client.update_coverage(
+        project_id,
+        endpoint.id,
+        "web/sqli",
+        "vulnerable",
+        identity_id="anonymous",
+        http_method="GET",
+        parameter="id",
+        verification="claimed",
+    )
+    response = live_server.http.put(
+        f"/projects/{project_id}/state/policy",
+        json={"mode": "coverage", "require_verification": True},
+    )
+    response.raise_for_status()
+    assert _tick(loop) == 1
+    detail = live_server.client.get_project(project_id)
+    verify_intents = [
+        intent
+        for intent in detail.intents
+        if intent.creator == PROBE_INTENT_CREATOR
+    ]
+    assert verify_intents
+    assert verify_intents[0].description.startswith("[verify web/sqli")

@@ -12,6 +12,7 @@ import requests
 
 from cairn.dispatcher.config import DispatchConfig, LocalConfig, WorkerConfig
 from cairn.dispatcher.controller.convergence import assess, completion_report, policy_coverage_summary
+from cairn.dispatcher.controller.frontier import build_coverage_frontier, evaluate_frontier
 from cairn.dispatcher.controller.planner import (
     ProbeCommand,
     ProbeKey,
@@ -576,11 +577,22 @@ class DispatcherLoop:
         self._reconcile_probe_cells(project_id, in_flight)
         dashboard = self.client.get_dashboard(project_id, observations=20)
         state = dashboard.state
+        policy = dashboard.policy
+        # In goal/hybrid policy modes, allow the v1-style bootstrap/goal-solving
+        # worker to pursue the objective before the coverage loop takes over.
+        if (
+            policy.policy.mode in ("goal", "hybrid")
+            and self._is_initial_project(project)
+            and self._project_requires_bootstrap(project)
+        ):
+            return self._dispatch_initial_project(project)
         if not state.coverage and not in_flight and self._seed_from_origin(project):
             dashboard = self.client.get_dashboard(project_id, observations=20)
             state = dashboard.state
         summary = dashboard.summary
         policy = dashboard.policy
+        frontier = dashboard.frontier or build_coverage_frontier(state, policy.policy)
+        budget = dashboard.budget
         signature = (
             summary.total,
             summary.untested,
@@ -591,6 +603,9 @@ class DispatcherLoop:
             len(state.relations),
             len(project.hints),
             policy.updated_at,
+            frontier.untested_cells,
+            frontier.verified_vulnerable_cells,
+            budget.exhausted if budget is not None else False,
         )
         if self._controller_stalled(project_id, signature):
             return None if hybrid else False
@@ -602,6 +617,15 @@ class DispatcherLoop:
             (cell for cell in state.coverage if cell.status == "untested"),
             key=lambda cell: -cell.priority,
         )
+        verification_gaps = [
+            cell
+            for cell in state.coverage
+            if cell.status == "vulnerable"
+            and policy.policy.require_verification
+            and cell.verification not in ("verified", "contradicted", "false_positive")
+        ]
+        if verification_gaps:
+            gaps = sorted([*gaps, *verification_gaps], key=lambda cell: -cell.priority)
         hints = [hint.content for hint in project.hints]
         for obs in dashboard.recent_observations:
             if isinstance(obs.structured, dict):
@@ -609,12 +633,32 @@ class DispatcherLoop:
                 if isinstance(raw_follow_ups, list):
                     hints.extend(item for item in raw_follow_ups if isinstance(item, str) and item.strip())
         all_commands = plan_probes(
-            gaps, state.entities, policy.policy, normalize_hints(hints), in_flight, len(gaps), coverage=state.coverage
+            gaps,
+            state.entities,
+            policy.policy,
+            normalize_hints(hints),
+            in_flight,
+            len(gaps),
+            coverage=state.coverage,
+            use_voi=(
+                policy.policy.mode in ("goal", "hybrid")
+                or policy.policy.scheduler == "voi"
+            ),
+            mode=policy.policy.mode,
+            frontier=frontier,
+            budget=budget,
         )
         scoped_summary = policy_coverage_summary(state, policy.policy) if state.coverage else summary
         urgent_plannable = sum(1 for c in all_commands if c.technique.startswith("exploit/"))
         discovery_pending = sum(1 for c in all_commands if c.technique in DISCOVERY_TECHNIQUES)
         threshold = policy.policy.coverage_threshold or self.config.runtime.controller.coverage_threshold
+        verification_pending = sum(
+            1
+            for cell in state.coverage
+            if cell.status == "vulnerable"
+            and policy.policy.require_verification
+            and cell.verification not in ("verified", "contradicted", "false_positive")
+        )
         assessment = assess(
             scoped_summary,
             threshold=threshold,
@@ -622,6 +666,10 @@ class DispatcherLoop:
             in_flight=len(in_flight),
             urgent_plannable=urgent_plannable,
             discovery_pending=discovery_pending,
+            budget=budget,
+            frontier=frontier,
+            verification_pending=verification_pending,
+            risk_threshold=policy.policy.risk_threshold,
         )
         scope = f"project:{project_id}:controller"
         self._log_changed(scope, logging.INFO, "controller project=%s decision=%s reason=%s",
@@ -649,13 +697,19 @@ class DispatcherLoop:
             return False
         if hybrid:
             return None
-        if assessment.decision == "converged":
+        if assessment.decision in ("converged", "budget_exhausted"):
+            evaluation = evaluate_frontier(
+                frontier, scoped_summary, budget, policy.policy, threshold=threshold
+            )
             description, sources = completion_report(
                 state,
                 scoped_summary,
                 assessment.reason,
                 coverage_basis=dashboard.coverage_basis,
                 policy=policy.policy,
+                frontier=frontier,
+                budget=budget,
+                evaluation=evaluation,
             )
             response = self.client.complete(project_id, sources, description, PROBE_INTENT_CREATOR)
             if not response.ok:
@@ -703,24 +757,25 @@ class DispatcherLoop:
                         project_id, intent_id, worker.name, claim.status_code)
             return False
         target_id, technique, identity_id, http_method, parameter = command.key
-        try:
-            self.client.update_coverage(
-                project_id,
-                target_id,
-                technique,
-                "testing",
-                identity_id=identity_id,
-                http_method=http_method,
-                parameter=parameter,
-                worker_name=worker.name,
-            )
-        except ProtocolError as exc:
-            LOG.warning(
-                "probe cell update failed project=%s target=%s technique=%s identity=%s method=%s param=%s error=%s",
-                project_id, target_id, technique, identity_id, http_method, parameter, exc,
-            )
-            self._best_effort_release(project_id, intent_id, worker.name)
-            return False
+        if not command.verification:
+            try:
+                self.client.update_coverage(
+                    project_id,
+                    target_id,
+                    technique,
+                    "testing",
+                    identity_id=identity_id,
+                    http_method=http_method,
+                    parameter=parameter,
+                    worker_name=worker.name,
+                )
+            except ProtocolError as exc:
+                LOG.warning(
+                    "probe cell update failed project=%s target=%s technique=%s identity=%s method=%s param=%s error=%s",
+                    project_id, target_id, technique, identity_id, http_method, parameter, exc,
+                )
+                self._best_effort_release(project_id, intent_id, worker.name)
+                return False
         try:
             future = self.executor.submit(
                 run_probe_task,

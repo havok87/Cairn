@@ -111,11 +111,15 @@ def _execute(probe: _Probe) -> str:
     state = None
     policy = None
     summary = None
+    frontier_context = None
+    budget_context = None
     try:
         dashboard = probe.client.get_dashboard(probe.project_id, observations=20)
         state = dashboard.state
         policy = dashboard.policy.policy
         summary = dashboard.summary
+        frontier_context = dashboard.frontier
+        budget_context = dashboard.budget
         for observation in dashboard.recent_observations:
             if not isinstance(observation.structured, dict):
                 continue
@@ -149,6 +153,8 @@ def _execute(probe: _Probe) -> str:
         goal=goal,
         policy=policy,
         summary=summary,
+        frontier=frontier_context,
+        budget=budget_context,
     )
     prompt = render_prompt(load_prompt(probe.config.runtime.prompt_group, "probe.md"), replacements)
     execute = probe.driver.build_execute(probe.worker, prompt, probe.driver.prepare_session())

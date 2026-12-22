@@ -436,30 +436,54 @@ def _detect_coverage(
     if parameter:
         scope_parts.append(f"param={parameter}")
     label = f"technique {result.technique} on {key} ({', '.join(scope_parts)})"
+    status = result.result
+    verification = result.verification or ""
+    downgraded_discovery = False
+    details = result.details
+    if result.technique == "web/content_discovery" and status == "vulnerable":
+        status = "not_vulnerable"
+        downgraded_discovery = True
+        verification = "unverified"
+        note = "Content discovery reports coverage/surface, not a vulnerability verdict."
+        details = f"{details} [{note}]" if details else note
+        report.suppressed.append(
+            f"{label}: content_discovery vulnerable claim downgraded to not_vulnerable"
+        )
+    verified_correction = verification in ("contradicted", "false_positive")
     if previous == "vulnerable":
-        if result.result != "vulnerable":
-            report.suppressed.append(f"{label}: {result.result} does not override vulnerable")
-        return
-    if previous == "not_vulnerable" and result.result != "vulnerable":
-        if result.result == "error":
+        if status != "vulnerable":
+            if not (verified_correction and status == "not_vulnerable"):
+                report.suppressed.append(f"{label}: {status} does not override vulnerable")
+                return
+    if previous == "not_vulnerable" and status != "vulnerable":
+        if status == "error":
             report.suppressed.append(f"{label}: error does not override not_vulnerable")
         return
-    kind = "new_vulnerability" if result.result == "vulnerable" else "coverage_update"
+    if not verification:
+        verification = "claimed" if status == "vulnerable" else "unverified"
+    kind = "new_vulnerability" if status == "vulnerable" else "coverage_update"
+    innovation_details: dict[str, object] = {
+        "technique": result.technique,
+        "identity_id": identity_id,
+        "http_method": http_method,
+        "parameter": parameter,
+        "status": status,
+        "details": details,
+        "verification": verification,
+        "scope_conditions": dict(result.scope_conditions or {}),
+    }
+    if downgraded_discovery:
+        innovation_details["downgraded_from"] = "vulnerable"
+    if verified_correction and previous == "vulnerable":
+        innovation_details["downgraded_from"] = "vulnerable"
     report.innovations.append(
         Innovation(
             kind,
             key,
             entity_id,
-            {
-                "technique": result.technique,
-                "identity_id": identity_id,
-                "http_method": http_method,
-                "parameter": parameter,
-                "status": result.result,
-                "details": result.details,
-            },
+            innovation_details,
         )
     )
     status_by_cell[(cell_target, result.technique, identity_id, http_method, parameter)] = (
-        result.result
+        status
     )

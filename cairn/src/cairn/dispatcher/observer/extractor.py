@@ -3976,6 +3976,24 @@ class RelationObservation:
 
 
 @dataclass(slots=True)
+class EvidenceObservation:
+    kind: str = "http"
+    request: dict[str, Any] = field(default_factory=dict)
+    response: dict[str, Any] = field(default_factory=dict)
+    summary: str = ""
+    tool: str = ""
+    verdict: str | None = None
+    target_entity_id: str | None = None
+    target_name: str | None = None
+    technique: str | None = None
+    identity_id: str | None = None
+    http_method: str = ""
+    parameter: str = ""
+    content_hash: str = ""
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(slots=True)
 class TechniqueResult:
     technique: str
     result: str
@@ -3985,6 +4003,8 @@ class TechniqueResult:
     identity_id: str | None = None
     http_method: str | None = None
     parameter: str | None = None
+    verification: str | None = None
+    scope_conditions: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -3993,12 +4013,206 @@ class ExtractedObservation:
     entities: list[EntityObservation] = field(default_factory=list)
     relations: list[RelationObservation] = field(default_factory=list)
     techniques: list[TechniqueResult] = field(default_factory=list)
+    evidence: list[EvidenceObservation] = field(default_factory=list)
     follow_ups: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     structured: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+VERIFICATION_ALIASES = {
+    "unverified": "unverified",
+    "claimed": "claimed",
+    "claim": "claimed",
+    "reported": "claimed",
+    "supported": "supported",
+    "evidence": "supported",
+    "verified": "verified",
+    "confirmed": "verified",
+    "reproduced": "verified",
+    "validated": "verified",
+    "contradicted": "contradicted",
+    "false_positive": "false_positive",
+    "falsepositive": "false_positive",
+    "fp": "false_positive",
+    "invalid": "false_positive",
+}
+
+
+def _normalize_evidence_verification(value: object) -> str | None:
+    if isinstance(value, bool):
+        return "verified" if value else "unverified"
+    if not isinstance(value, str):
+        return None
+    key = re.sub(r"[\s-]+", "_", clean_edge_wrapped_token(value).lower()).strip("_")
+    return VERIFICATION_ALIASES.get(key) or VERIFICATION_ALIASES.get(key.replace("_", ""))
+
+
+def _evidence_payload(value: object) -> dict[str, Any]:
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, str):
+        stripped = value.lstrip("\ufeff").strip()
+        if not stripped:
+            return {}
+        parsed = coerce_json_mapping(stripped)
+        if parsed is not None:
+            return parsed
+        try:
+            parsed_any = load_json_tolerant(stripped)
+        except (json.JSONDecodeError, ValueError):
+            parsed_any = None
+        if isinstance(parsed_any, dict):
+            return parsed_any
+        return {"raw": value}
+    if isinstance(value, list):
+        return {"items": value}
+    return {}
+
+
+def _evidence_items(value: object) -> list[object]:
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return value
+    if isinstance(value, dict):
+        return [value]
+    if isinstance(value, str):
+        stripped = value.lstrip("\ufeff").strip()
+        if not stripped:
+            return []
+        try:
+            parsed = load_json_tolerant(stripped)
+        except (json.JSONDecodeError, ValueError):
+            parsed = None
+        if isinstance(parsed, list):
+            return parsed
+        if isinstance(parsed, dict):
+            return [parsed]
+        return [{"summary": stripped}]
+    return []
+
+
+def _append_evidence_item(
+    observation: ExtractedObservation,
+    item: object,
+    *,
+    default_target_id: str | None = None,
+    technique: str | None = None,
+    identity_id: str | None = None,
+    http_method: str = "",
+    parameter: str = "",
+    summary_hint: str = "",
+) -> None:
+    if isinstance(item, str) or isinstance(item, list):
+        parsed = _evidence_payload(item)
+        if parsed:
+            item = parsed
+        else:
+            return
+    if not isinstance(item, dict):
+        return
+    normalized_keys = {
+        "".join(char for char in camel_to_snake(clean_edge_wrapped_token(str(key))) if char.isalnum() or char == "_"): value
+        for key, value in item.items()
+    }
+    request = item.get("request") or normalized_keys.get("request") or normalized_keys.get("http_request")
+    response = item.get("response") or normalized_keys.get("response") or normalized_keys.get("http_response")
+    if request is None and any(key in normalized_keys for key in ("method", "url", "path", "headers", "body")):
+        request = {
+            key: item.get(raw_key)
+            for raw_key, key in (
+                ("method", "method"),
+                ("url", "url"),
+                ("path", "path"),
+                ("headers", "headers"),
+                ("body", "body"),
+            )
+            if item.get(raw_key) is not None
+        }
+    raw_kind = item.get("kind") or item.get("type") or normalized_keys.get("kind") or normalized_keys.get("type")
+    kind = clean_edge_wrapped_token(str(raw_kind)).lower() if raw_kind else "http"
+    raw_summary = (
+        item.get("summary")
+        or item.get("description")
+        or item.get("details")
+        or item.get("detail")
+        or summary_hint
+        or ""
+    )
+    raw_tool = item.get("tool") or item.get("tool_name") or item.get("source") or ""
+    raw_verdict = item.get("verdict") or item.get("status") or item.get("result")
+    raw_hash = item.get("content_hash") or item.get("contentHash") or item.get("hash") or ""
+    raw_metadata = item.get("metadata") or item.get("meta") or {}
+    if not isinstance(raw_metadata, dict):
+        parsed_meta = coerce_json_mapping(raw_metadata) if isinstance(raw_metadata, str) else None
+        raw_metadata = parsed_meta or {}
+    raw_target_id = (
+        item.get("target_entity_id")
+        or item.get("targetEntityId")
+        or item.get("target_id")
+        or default_target_id
+    )
+    raw_target_name = item.get("target_name") or item.get("targetName")
+    if not raw_target_name and isinstance(item.get("target"), str):
+        raw_target_name = item.get("target")
+    raw_technique = item.get("technique") or item.get("technique_id") or technique
+    if isinstance(raw_technique, str):
+        raw_technique = normalize_technique_id(raw_technique) or None
+    else:
+        raw_technique = technique
+    raw_identity = item.get("identity_id") or item.get("identity") or identity_id
+    raw_method = item.get("http_method") or item.get("httpMethod") or item.get("method") or http_method
+    raw_param = item.get("parameter") or item.get("param") or parameter
+    evidence = EvidenceObservation(
+        kind=kind or "http",
+        request=_evidence_payload(request),
+        response=_evidence_payload(response),
+        summary=str(raw_summary) if raw_summary is not None else "",
+        tool=str(raw_tool or ""),
+        verdict=str(raw_verdict) if raw_verdict is not None else None,
+        target_entity_id=str(raw_target_id) if raw_target_id is not None else None,
+        target_name=str(raw_target_name) if raw_target_name is not None else None,
+        technique=raw_technique if isinstance(raw_technique, str) else None,
+        identity_id=str(raw_identity) if raw_identity is not None else None,
+        http_method=normalize_http_method(raw_method) if isinstance(raw_method, str) else "",
+        parameter=normalize_parameter_name(raw_param) if isinstance(raw_param, str) else "",
+        content_hash=str(raw_hash or ""),
+        metadata=raw_metadata,
+    )
+    if evidence.request or evidence.response or evidence.summary or evidence.content_hash or evidence.tool:
+        observation.evidence.append(evidence)
+
+
+def _add_evidence_records(observation: ExtractedObservation, data: dict[str, Any]) -> None:
+    evidence_keys = (
+        "evidence",
+        "artifacts",
+        "http_exchanges",
+        "httpExchanges",
+        "http_trace",
+        "httpTrace",
+        "http",
+        "exchanges",
+        "traces",
+        "tool_calls",
+        "toolCalls",
+    )
+    for key in evidence_keys:
+        if key not in data:
+            continue
+        for item in _evidence_items(data.get(key)):
+            _append_evidence_item(observation, item, summary_hint=observation.description)
+    # Nested request/response envelopes on top-level or response objects can carry traces.
+    for nested_key in ("data", "result", "response", "payload"):
+        nested = coerce_json_mapping(data.get(nested_key)) if isinstance(data.get(nested_key), str) else data.get(nested_key)
+        if isinstance(nested, dict) and nested is not data:
+            for key in evidence_keys:
+                if key in nested:
+                    for item in _evidence_items(nested.get(key)):
+                        _append_evidence_item(observation, item, summary_hint=observation.description)
 
 
 def extract_observation(raw_text: str) -> ExtractedObservation:
@@ -4030,6 +4244,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         return _from_text(description)
 
     observation = ExtractedObservation(description=description, structured=True)
+    _add_evidence_records(observation, data)
     for entity_key in ("entities", "entity"):
         for item in _list(
             data,
@@ -5437,6 +5652,33 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         if isinstance(raw_param, str) and raw_param.strip()
         else None
     )
+    raw_conditions = (
+        item.get("scope_conditions")
+        or item.get("scopeConditions")
+        or item.get("conditions")
+        or item.get("preconditions")
+        or {}
+    )
+    if isinstance(raw_conditions, str):
+        parsed_conditions = coerce_json_mapping(raw_conditions)
+        scope_conditions = parsed_conditions if parsed_conditions is not None else (
+            {"condition": raw_conditions.strip()} if raw_conditions.strip() else {}
+        )
+    elif isinstance(raw_conditions, dict):
+        scope_conditions = raw_conditions
+    else:
+        scope_conditions = {}
+    verification_value = (
+        item.get("verification")
+        or item.get("verification_status")
+        or item.get("verificationStatus")
+    )
+    if verification_value is None:
+        for flag_key in ("verified", "reproduced", "validated"):
+            if flag_key in item:
+                verification_value = item.get(flag_key)
+                break
+    verification = _normalize_evidence_verification(verification_value)
     observation.techniques.append(
         TechniqueResult(
             technique=technique,
@@ -5447,8 +5689,46 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
             identity_id=identity_id,
             http_method=http_method,
             parameter=parameter,
+            verification=verification,
+            scope_conditions=scope_conditions,
         )
     )
+    evidence_value = (
+        item.get("evidence")
+        or item.get("artifacts")
+        or item.get("requests")
+    )
+    request_value = item.get("request")
+    response_value = item.get("response")
+    if evidence_value is not None:
+        for evidence_item in _evidence_items(evidence_value):
+            _append_evidence_item(
+                observation,
+                evidence_item,
+                default_target_id=target_id,
+                technique=technique,
+                identity_id=identity_id,
+                http_method=http_method or "",
+                parameter=parameter or "",
+                summary_hint=details if isinstance(details, str) else str(details),
+            )
+    elif request_value is not None or response_value is not None:
+        _append_evidence_item(
+            observation,
+            {
+                "request": request_value or {},
+                "response": response_value or {},
+                "summary": details if isinstance(details, str) else str(details),
+                "status": result,
+                "tool": item.get("tool") or "",
+                "content_hash": item.get("content_hash") or "",
+            },
+            default_target_id=target_id,
+            technique=technique,
+            identity_id=identity_id,
+            http_method=http_method or "",
+            parameter=parameter or "",
+        )
     _append_follow_up_items(
         observation,
         _collect_follow_up_items(item, observation.warnings),

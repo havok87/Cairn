@@ -4,6 +4,7 @@ import ipaddress
 import json
 import re
 import sqlite3
+from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -43,21 +44,30 @@ from cairn.dispatcher.observer.extractor import (
 )
 from cairn.server.services import _next_scoped_id, utcnow
 from cairn.server.state_models import (
+    BudgetSummary,
     CoverageBasis,
     CoverageCell,
+    CoverageFrontier,
     CoverageSummary,
     Entity,
     EngagementPolicy,
     EntityRelation,
+    EvaluationReport,
+    EvidenceArtifact,
     ImportInventoryRequest,
     ImportInventoryResponse,
     Observation,
+    PolicyVersionRecord,
     ProjectPolicy,
     SeedCoverageItem,
+    StoreEvidenceRequest,
+    SupervisorReport,
     SystemState,
     UpdateCoverageRequest,
     UpsertEntityRequest,
 )
+from cairn.dispatcher.controller.frontier import build_coverage_frontier, evaluate_frontier
+from cairn.dispatcher.controller.supervisor import build_supervisor_report
 
 COVERAGE_STATUSES = ("untested", "queued", "testing", "vulnerable", "not_vulnerable", "error")
 
@@ -75,7 +85,22 @@ def _entity_from_row(row: sqlite3.Row) -> Entity:
     )
 
 
+def _row_has(row: sqlite3.Row, column: str) -> bool:
+    return column in row.keys()
+
+
 def _coverage_from_row(row: sqlite3.Row) -> CoverageCell:
+    def json_field(column: str, default: Any) -> Any:
+        if not _row_has(row, column):
+            return default
+        raw = row[column]
+        if raw in (None, ""):
+            return default
+        try:
+            return json.loads(raw)
+        except (TypeError, ValueError):
+            return default
+
     return CoverageCell(
         target_entity_id=row["target_entity_id"],
         technique=row["technique"],
@@ -87,7 +112,50 @@ def _coverage_from_row(row: sqlite3.Row) -> CoverageCell:
         worker_name=row["worker_name"],
         result_summary=row["result_summary"],
         source_fact_id=row["source_fact_id"],
+        confidence=float(row["confidence"]) if _row_has(row, "confidence") else 0.0,
+        attempts=int(row["attempts"]) if _row_has(row, "attempts") else 0,
+        verification=(
+            row["verification"]
+            if _row_has(row, "verification") and row["verification"]
+            else "unverified"
+        ),
+        evidence_ids=json_field("evidence_ids", []),
+        scope_conditions=json_field("scope_conditions", {}),
         updated_at=row["updated_at"],
+    )
+
+
+def _evidence_from_row(row: sqlite3.Row) -> EvidenceArtifact:
+    def json_field(column: str, default: Any) -> Any:
+        raw = row[column]
+        if raw in (None, ""):
+            return default
+        try:
+            return json.loads(raw)
+        except (TypeError, ValueError):
+            return default
+
+    return EvidenceArtifact(
+        id=row["id"],
+        project_id=row["project_id"],
+        observation_id=row["observation_id"],
+        fact_id=row["fact_id"],
+        worker_name=row["worker_name"] or "",
+        kind=row["kind"] or "http",
+        target_entity_id=row["target_entity_id"],
+        target_name=row["target_name"],
+        technique=row["technique"],
+        identity_id=row["identity_id"],
+        http_method=row["http_method"] or "",
+        parameter=row["parameter"] or "",
+        verdict=row["verdict"],
+        request=json_field("request", {}),
+        response=json_field("response", {}),
+        summary=row["summary"] or "",
+        content_hash=row["content_hash"] or "",
+        tool=row["tool"] or "",
+        metadata=json_field("metadata", {}),
+        created_at=row["created_at"],
     )
 
 
@@ -1054,8 +1122,16 @@ def get_coverage_cell(
     return _coverage_from_row(row)
 
 
-def _is_monotonic_downgrade(previous: str, incoming: str) -> bool:
-    """Prevent conclusive coverage verdicts from being downgraded by concurrent/stale writes."""
+def _is_monotonic_downgrade(
+    previous: str, incoming: str, verification: str | None = None
+) -> bool:
+    """Prevent conclusive coverage verdicts from being downgraded by stale writes.
+
+    An explicit verified contradiction (verification=contradicted/false_positive) is
+    permitted so the supervisor/verifier can correct a false-positive vulnerability claim.
+    """
+    if verification in ("contradicted", "false_positive") and incoming == "not_vulnerable":
+        return False
     if previous == "vulnerable" and incoming != "vulnerable":
         return True
     if previous == "not_vulnerable" and incoming not in ("vulnerable", "not_vulnerable"):
@@ -1086,13 +1162,87 @@ def update_coverage(
         " AND technique = ? AND identity_id = ? AND http_method = ? AND parameter = ?",
         (project_id, target_entity_id, technique, identity_id, http_method, parameter),
     ).fetchone()
-    if existing is not None and _is_monotonic_downgrade(existing["status"], body.status):
+    existing_verification = (
+        existing["verification"]
+        if existing is not None and _row_has(existing, "verification")
+        else None
+    )
+    verification_input = body.verification or existing_verification
+    if existing is not None and _is_monotonic_downgrade(
+        existing["status"], body.status, verification_input
+    ):
         return _coverage_from_row(existing)
+
+    existing_evidence: list[str] = []
+    if existing is not None and _row_has(existing, "evidence_ids"):
+        try:
+            parsed_evidence = json.loads(existing["evidence_ids"] or "[]")
+            if isinstance(parsed_evidence, list):
+                existing_evidence = [str(item) for item in parsed_evidence if isinstance(item, str)]
+        except (TypeError, ValueError):
+            existing_evidence = []
+    merged_evidence = list(existing_evidence)
+    if body.evidence_ids is not None:
+        for evidence_id in body.evidence_ids:
+            if evidence_id not in merged_evidence:
+                merged_evidence.append(evidence_id)
+
+    existing_conditions: dict[str, Any] = {}
+    if existing is not None and _row_has(existing, "scope_conditions"):
+        try:
+            parsed_conditions = json.loads(existing["scope_conditions"] or "{}")
+            if isinstance(parsed_conditions, dict):
+                existing_conditions = parsed_conditions
+        except (TypeError, ValueError):
+            existing_conditions = {}
+    merged_conditions = dict(existing_conditions)
+    if body.scope_conditions:
+        merged_conditions.update(body.scope_conditions)
+
+    previous_attempts = (
+        int(existing["attempts"]) if existing is not None and _row_has(existing, "attempts") else 0
+    )
+    attempt_increment = 0
+    previous_status = existing["status"] if existing is not None else None
+    if body.status == "testing":
+        if previous_status != "testing":
+            attempt_increment = 1
+    elif body.status in ("vulnerable", "not_vulnerable", "error"):
+        if previous_status not in ("testing", body.status):
+            attempt_increment = 1
+    attempts = previous_attempts + attempt_increment
+
+    if body.confidence is not None:
+        confidence = float(body.confidence)
+    elif existing is not None and _row_has(existing, "confidence"):
+        confidence = float(existing["confidence"])
+    elif body.status in ("vulnerable", "not_vulnerable"):
+        confidence = 0.8 if merged_evidence else 0.5
+    else:
+        confidence = 0.0
+
+    if body.verification is not None:
+        verification = body.verification
+    elif existing_verification:
+        verification = existing_verification
+    elif merged_evidence and body.status in ("vulnerable", "not_vulnerable"):
+        verification = "supported"
+    else:
+        verification = "unverified"
+    if (
+        body.verification is None
+        and merged_evidence
+        and verification == "unverified"
+        and body.status in ("vulnerable", "not_vulnerable")
+    ):
+        verification = "supported"
+
     conn.execute(
         "INSERT INTO coverage_cells (project_id, target_entity_id, technique, identity_id,"
         " http_method, parameter, status, priority, worker_name, result_summary,"
-        " source_fact_id, updated_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, 0.5), ?, ?, ?, ?)"
+        " source_fact_id, confidence, attempts, verification, evidence_ids,"
+        " scope_conditions, updated_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, 0.5), ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         " ON CONFLICT (project_id, target_entity_id, technique, identity_id, http_method, parameter)"
         " DO UPDATE SET"
         " status = excluded.status,"
@@ -1100,9 +1250,15 @@ def update_coverage(
         " worker_name = COALESCE(excluded.worker_name, coverage_cells.worker_name),"
         " result_summary = COALESCE(excluded.result_summary, coverage_cells.result_summary),"
         " source_fact_id = COALESCE(excluded.source_fact_id, coverage_cells.source_fact_id),"
+        " confidence = excluded.confidence,"
+        " attempts = excluded.attempts,"
+        " verification = excluded.verification,"
+        " evidence_ids = excluded.evidence_ids,"
+        " scope_conditions = excluded.scope_conditions,"
         " updated_at = excluded.updated_at"
         " WHERE NOT ("
-        "   (coverage_cells.status = 'vulnerable' AND excluded.status != 'vulnerable')"
+        "   (coverage_cells.status = 'vulnerable' AND excluded.status != 'vulnerable'"
+        "     AND excluded.verification NOT IN ('contradicted', 'false_positive'))"
         "   OR (coverage_cells.status = 'not_vulnerable' AND excluded.status NOT IN ('vulnerable', 'not_vulnerable'))"
         " )",
         (
@@ -1117,6 +1273,11 @@ def update_coverage(
             body.worker_name,
             body.result_summary,
             body.source_fact_id,
+            confidence,
+            attempts,
+            verification,
+            json.dumps(merged_evidence),
+            json.dumps(merged_conditions, sort_keys=True),
             now,
             body.priority,
         ),
@@ -1124,7 +1285,6 @@ def update_coverage(
     return get_coverage_cell(
         conn, project_id, target_entity_id, technique, identity_id, http_method, parameter
     )
-
 
 def get_system_state(conn: sqlite3.Connection, project_id: str) -> SystemState:
     entities = conn.execute(
@@ -1447,25 +1607,283 @@ def mark_observation_processed(
 
 def get_policy(conn: sqlite3.Connection, project_id: str) -> ProjectPolicy:
     row = conn.execute(
-        "SELECT policy, updated_at FROM project_policies WHERE project_id = ?", (project_id,)
+        "SELECT policy, version, updated_at FROM project_policies WHERE project_id = ?",
+        (project_id,),
     ).fetchone()
     if row is None:
-        return ProjectPolicy(policy=EngagementPolicy())
+        return ProjectPolicy(policy=EngagementPolicy(), version=1)
     return ProjectPolicy(
-        policy=EngagementPolicy.model_validate_json(row["policy"]), updated_at=row["updated_at"]
+        policy=EngagementPolicy.model_validate_json(row["policy"]),
+        version=int(row["version"] or 1),
+        updated_at=row["updated_at"],
     )
 
 
 def put_policy(
-    conn: sqlite3.Connection, project_id: str, policy: EngagementPolicy
+    conn: sqlite3.Connection,
+    project_id: str,
+    policy: EngagementPolicy,
+    *,
+    author: str = "human",
+    note: str = "",
 ) -> ProjectPolicy:
+    row = conn.execute(
+        "SELECT version FROM project_policies WHERE project_id = ?", (project_id,)
+    ).fetchone()
+    current_version = int(row["version"]) if row is not None and row["version"] else 0
+    new_version = current_version + 1
+    now = utcnow()
     conn.execute(
-        "INSERT INTO project_policies (project_id, policy, updated_at) VALUES (?, ?, ?)"
+        "INSERT INTO project_policies (project_id, policy, version, updated_at)"
+        " VALUES (?, ?, ?, ?)"
         " ON CONFLICT (project_id) DO UPDATE SET policy = excluded.policy,"
-        " updated_at = excluded.updated_at",
-        (project_id, policy.model_dump_json(), utcnow()),
+        " version = excluded.version, updated_at = excluded.updated_at",
+        (project_id, policy.model_dump_json(), new_version, now),
+    )
+    conn.execute(
+        "INSERT OR REPLACE INTO policy_history"
+        " (project_id, version, policy, author, note, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        (project_id, new_version, policy.model_dump_json(), author, note, now),
     )
     return get_policy(conn, project_id)
+
+
+def list_policy_history(conn: sqlite3.Connection, project_id: str) -> list[PolicyVersionRecord]:
+    rows = conn.execute(
+        "SELECT version, policy, author, note, created_at FROM policy_history"
+        " WHERE project_id = ? ORDER BY version DESC",
+        (project_id,),
+    ).fetchall()
+    return [
+        PolicyVersionRecord(
+            version=int(row["version"]),
+            policy=EngagementPolicy.model_validate_json(row["policy"]),
+            author=row["author"] or "human",
+            note=row["note"] or "",
+            created_at=row["created_at"],
+        )
+        for row in rows
+    ]
+
+
+def store_evidence(
+    conn: sqlite3.Connection,
+    project_id: str,
+    body: StoreEvidenceRequest,
+) -> EvidenceArtifact:
+    evidence_id = _next_scoped_id(conn, "evidence", "ev", project_id)
+    target_entity_id = body.target_entity_id
+    if target_entity_id:
+        try:
+            target_entity_id = get_entity_or_404(conn, project_id, target_entity_id).id
+        except HTTPException:
+            target_entity_id = None
+    elif body.target_name:
+        row = conn.execute(
+            "SELECT id FROM entities WHERE project_id = ? AND name = ?"
+            " ORDER BY length(id), id LIMIT 1",
+            (project_id, body.target_name),
+        ).fetchone()
+        if row is None and body.target_name.strip().endswith("/"):
+            row = conn.execute(
+                "SELECT id FROM entities WHERE project_id = ? AND name = ?"
+                " ORDER BY length(id), id LIMIT 1",
+                (project_id, body.target_name.strip().rstrip("/")),
+            ).fetchone()
+        if row is not None:
+            target_entity_id = row["id"]
+    created_at = utcnow()
+    conn.execute(
+        "INSERT INTO evidence_artifacts"
+        " (id, project_id, observation_id, fact_id, worker_name, kind, target_entity_id,"
+        " target_name, technique, identity_id, http_method, parameter, verdict, request,"
+        " response, summary, content_hash, tool, metadata, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            evidence_id,
+            project_id,
+            body.observation_id,
+            body.fact_id,
+            body.worker_name,
+            body.kind or "http",
+            target_entity_id,
+            body.target_name,
+            body.technique,
+            body.identity_id,
+            body.http_method,
+            body.parameter,
+            body.verdict,
+            json.dumps(body.request, sort_keys=True),
+            json.dumps(body.response, sort_keys=True),
+            body.summary,
+            body.content_hash,
+            body.tool,
+            json.dumps(body.metadata, sort_keys=True),
+            created_at,
+        ),
+    )
+    return get_evidence_or_404(conn, project_id, evidence_id)
+
+
+def get_evidence_or_404(
+    conn: sqlite3.Connection, project_id: str, evidence_id: str
+) -> EvidenceArtifact:
+    row = conn.execute(
+        "SELECT * FROM evidence_artifacts WHERE project_id = ? AND id = ?",
+        (project_id, evidence_id),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, f"Evidence {evidence_id} not found")
+    return _evidence_from_row(row)
+
+
+def list_evidence(
+    conn: sqlite3.Connection,
+    project_id: str,
+    *,
+    limit: int = 100,
+    target_entity_id: str | None = None,
+    technique: str | None = None,
+) -> list[EvidenceArtifact]:
+    sql = "SELECT * FROM evidence_artifacts WHERE project_id = ?"
+    params: list[Any] = [project_id]
+    if target_entity_id:
+        sql += " AND target_entity_id = ?"
+        params.append(target_entity_id)
+    if technique:
+        sql += " AND technique = ?"
+        params.append(technique)
+    sql += " ORDER BY created_at DESC, length(id) DESC, id DESC LIMIT ?"
+    params.append(limit)
+    return [_evidence_from_row(row) for row in conn.execute(sql, params).fetchall()]
+
+
+def get_coverage_frontier(
+    conn: sqlite3.Connection, project_id: str, policy: EngagementPolicy | None = None
+) -> CoverageFrontier:
+    state = get_system_state(conn, project_id)
+    if policy is None:
+        policy = get_policy(conn, project_id).policy
+    return build_coverage_frontier(state, policy)
+
+
+def _elapsed_seconds_since(created_at: str | None) -> float:
+    if not created_at:
+        return 0.0
+    try:
+        parsed = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+    except ValueError:
+        return 0.0
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return max(0.0, (datetime.now(timezone.utc) - parsed).total_seconds())
+
+
+def get_budget_summary(
+    conn: sqlite3.Connection, project_id: str, policy: EngagementPolicy | None = None
+) -> BudgetSummary:
+    if policy is None:
+        policy = get_policy(conn, project_id).policy
+    probes_used = 0
+    tool_calls = 0
+    evidence_rows = conn.execute(
+        "SELECT COUNT(*) AS n FROM evidence_artifacts WHERE project_id = ?",
+        (project_id,),
+    ).fetchone()
+    if evidence_rows is not None:
+        tool_calls = int(evidence_rows["n"] or 0)
+    coverage_rows = conn.execute(
+        "SELECT attempts FROM coverage_cells WHERE project_id = ?", (project_id,)
+    ).fetchall()
+    for row in coverage_rows:
+        try:
+            probes_used += int(row["attempts"] or 0)
+        except (KeyError, TypeError, ValueError):
+            probes_used += 0
+    project_row = conn.execute(
+        "SELECT created_at FROM projects WHERE id = ?", (project_id,)
+    ).fetchone()
+    elapsed = _elapsed_seconds_since(project_row["created_at"] if project_row else None)
+    remaining_probes = (
+        max(0, policy.max_probes - probes_used) if policy.max_probes is not None else None
+    )
+    remaining_wall = (
+        max(0.0, float(policy.max_wall_seconds) - elapsed)
+        if policy.max_wall_seconds is not None
+        else None
+    )
+    tokens_used = 0
+    remaining_tokens = (
+        max(0, policy.max_tokens - tokens_used) if policy.max_tokens is not None else None
+    )
+    exhausted = False
+    exhaustion_reason: str | None = None
+    if policy.max_probes is not None and probes_used >= policy.max_probes:
+        exhausted = True
+        exhaustion_reason = "probe budget exhausted"
+    elif policy.max_wall_seconds is not None and elapsed >= policy.max_wall_seconds:
+        exhausted = True
+        exhaustion_reason = "wall-clock budget exhausted"
+    elif policy.max_tokens is not None and tokens_used >= policy.max_tokens:
+        exhausted = True
+        exhaustion_reason = "token budget exhausted"
+    return BudgetSummary(
+        mode=policy.mode,
+        probes_used=probes_used,
+        max_probes=policy.max_probes,
+        remaining_probes=remaining_probes,
+        elapsed_seconds=round(elapsed, 3),
+        max_wall_seconds=policy.max_wall_seconds,
+        remaining_wall_seconds=round(remaining_wall, 3) if remaining_wall is not None else None,
+        tokens_used=tokens_used,
+        max_tokens=policy.max_tokens,
+        remaining_tokens=remaining_tokens,
+        tool_calls=tool_calls,
+        exhausted=exhausted,
+        exhaustion_reason=exhaustion_reason,
+    )
+
+
+def get_evaluation_report(
+    conn: sqlite3.Connection,
+    project_id: str,
+    policy: EngagementPolicy | None = None,
+    summary: CoverageSummary | None = None,
+) -> EvaluationReport:
+    if policy is None:
+        policy = get_policy(conn, project_id).policy
+    state = get_system_state(conn, project_id)
+    if summary is None:
+        summary = get_coverage_summary(conn, project_id)
+    frontier = build_coverage_frontier(state, policy)
+    budget = get_budget_summary(conn, project_id, policy)
+    return evaluate_frontier(frontier, summary, budget, policy)
+
+
+def get_supervisor_report(
+    conn: sqlite3.Connection,
+    project_id: str,
+    policy: EngagementPolicy | None = None,
+    *,
+    policy_version: int | None = None,
+) -> SupervisorReport:
+    project_policy = get_policy(conn, project_id)
+    if policy is None:
+        policy = project_policy.policy
+    state = get_system_state(conn, project_id)
+    summary = get_coverage_summary(conn, project_id)
+    frontier = build_coverage_frontier(state, policy)
+    budget = get_budget_summary(conn, project_id, policy)
+    evaluation = evaluate_frontier(frontier, summary, budget, policy)
+    return build_supervisor_report(
+        state,
+        policy,
+        frontier,
+        budget,
+        evaluation,
+        policy_version=policy_version if policy_version is not None else project_policy.version,
+    )
 
 
 def recent_observations(conn: sqlite3.Connection, project_id: str, limit: int) -> list[Observation]:

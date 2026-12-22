@@ -64,9 +64,61 @@ def process_worker_output(
             )
 
     result = ObservationResult(observation.id, extracted, report.innovations, report.suppressed)
+    stored_evidence: list[tuple[object, str]] = []
+    for evidence in extracted.evidence:
+        payload = {
+            "observation_id": observation.id,
+            "fact_id": fact_id,
+            "worker_name": worker_name,
+            "kind": evidence.kind,
+            "target_entity_id": evidence.target_entity_id or default_target_id,
+            "target_name": evidence.target_name,
+            "technique": evidence.technique,
+            "identity_id": evidence.identity_id or default_identity_id,
+            "http_method": evidence.http_method or default_http_method,
+            "parameter": evidence.parameter or default_parameter,
+            "verdict": evidence.verdict,
+            "request": evidence.request,
+            "response": evidence.response,
+            "summary": evidence.summary,
+            "content_hash": evidence.content_hash,
+            "tool": evidence.tool,
+            "metadata": evidence.metadata,
+        }
+        try:
+            stored = client.store_evidence(project_id, payload)
+            stored_evidence.append((evidence, stored.id))
+        except Exception:
+            LOG.warning(
+                "observer evidence store failed project=%s observation=%s",
+                project_id,
+                observation.id,
+                exc_info=True,
+            )
     from_exploit = any(technique.technique.startswith("exploit/") for technique in extracted.techniques)
     from_finding = from_exploit or any(technique.result == "vulnerable" for technique in extracted.techniques)
     for innovation in report.innovations:
+        evidence_ids: list[str] = []
+        if innovation.kind in ("coverage_update", "new_vulnerability"):
+            technique = innovation.details.get("technique")
+            identity_id = innovation.details.get("identity_id")
+            http_method = innovation.details.get("http_method")
+            parameter = innovation.details.get("parameter")
+            for evidence, evidence_id in stored_evidence:
+                if evidence.technique and evidence.technique != technique:
+                    continue
+                if (
+                    evidence.identity_id
+                    and identity_id
+                    and evidence.identity_id.casefold()
+                    not in ("anonymous", str(identity_id).casefold())
+                ):
+                    continue
+                if evidence.http_method and http_method and evidence.http_method != http_method:
+                    continue
+                if evidence.parameter and parameter and evidence.parameter != parameter:
+                    continue
+                evidence_ids.append(evidence_id)
         _apply(
             client,
             project_id,
@@ -77,6 +129,7 @@ def process_worker_output(
             result,
             from_exploit=from_exploit,
             from_finding=from_finding,
+            evidence_ids=evidence_ids,
         )
 
     structured = extracted.to_dict()
@@ -115,6 +168,7 @@ def _apply(
     *,
     from_exploit: bool = False,
     from_finding: bool = False,
+    evidence_ids: list[str] | None = None,
 ) -> None:
     if innovation.kind in ("new_entity", "attribute_update"):
         assert innovation.entity_key is not None
@@ -251,6 +305,13 @@ def _apply(
     identity_id = str(innovation.details.get("identity_id") or "anonymous")
     http_method = str(innovation.details.get("http_method") or "")
     parameter = str(innovation.details.get("parameter") or "")
+    matched_evidence_ids = list(evidence_ids or [])
+    verification = innovation.details.get("verification") or "unverified"
+    if matched_evidence_ids and verification in ("unverified", "claimed"):
+        verification = "supported"
+    confidence = None
+    if innovation.details.get("status") in ("vulnerable", "not_vulnerable"):
+        confidence = 0.85 if matched_evidence_ids else 0.5
     client.update_coverage(
         project_id,
         entity_id,
@@ -262,6 +323,10 @@ def _apply(
         worker_name=worker_name,
         result_summary=innovation.details["details"] or None,
         source_fact_id=fact_id,
+        confidence=confidence,
+        verification=verification,
+        evidence_ids=matched_evidence_ids or None,
+        scope_conditions=innovation.details.get("scope_conditions") or None,
     )
     if innovation.kind == "new_vulnerability":
         follow_ons = chaining_seed(

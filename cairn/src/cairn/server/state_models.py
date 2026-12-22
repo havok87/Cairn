@@ -28,6 +28,35 @@ from cairn.dispatcher.observer.extractor import (
 EntityType = Literal["host", "service", "endpoint", "credential", "domain", "network", "module"]
 CoverageStatus = Literal["untested", "queued", "testing", "vulnerable", "not_vulnerable", "error"]
 CoverageBasis = Literal["discovered", "inventory"]
+VerificationStatus = Literal[
+    "unverified", "claimed", "supported", "verified", "contradicted", "false_positive"
+]
+PolicyMode = Literal["coverage", "goal", "hybrid"]
+
+
+def _normalize_verification_status(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    cleaned = re.sub(r"[\s-]+", "_", clean_edge_wrapped_token(value).lower()).strip("_")
+    aliases = {
+        "unverified": "unverified",
+        "claimed": "claimed",
+        "claim": "claimed",
+        "reported": "claimed",
+        "supported": "supported",
+        "evidence": "supported",
+        "verified": "verified",
+        "confirmed": "verified",
+        "reproduced": "verified",
+        "validated": "verified",
+        "contradicted": "contradicted",
+        "contradiction": "contradicted",
+        "false_positive": "false_positive",
+        "falsepositive": "false_positive",
+        "fp": "false_positive",
+        "invalid": "false_positive",
+    }
+    return aliases.get(cleaned, cleaned)
 
 
 def _normalize_policy_technique(value: str) -> str:
@@ -102,7 +131,111 @@ class CoverageCell(BaseModel):
     worker_name: str | None = None
     result_summary: str | None = None
     source_fact_id: str | None = None
+    confidence: float = 0.0
+    attempts: int = 0
+    verification: VerificationStatus = "unverified"
+    evidence_ids: list[str] = Field(default_factory=list)
+    scope_conditions: dict[str, Any] = Field(default_factory=dict)
     updated_at: str
+
+
+class EvidenceArtifact(BaseModel):
+    id: str
+    project_id: str
+    observation_id: str | None = None
+    fact_id: str | None = None
+    worker_name: str = ""
+    kind: str = "http"
+    target_entity_id: str | None = None
+    target_name: str | None = None
+    technique: str | None = None
+    identity_id: str | None = None
+    http_method: str = ""
+    parameter: str = ""
+    verdict: str | None = None
+    request: dict[str, Any] = Field(default_factory=dict)
+    response: dict[str, Any] = Field(default_factory=dict)
+    summary: str = ""
+    content_hash: str = ""
+    tool: str = ""
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    created_at: str
+
+
+class DimensionCoverage(BaseModel):
+    total: int = 0
+    conclusive: int = 0
+    untested: int = 0
+    error: int = 0
+    vulnerable: int = 0
+    verified_vulnerable: int = 0
+    unverified_vulnerable: int = 0
+    coverage_ratio: float = 0.0
+
+
+class CoverageFrontier(BaseModel):
+    total_cells: int = 0
+    conclusive_cells: int = 0
+    untested_cells: int = 0
+    error_cells: int = 0
+    vulnerable_cells: int = 0
+    verified_vulnerable_cells: int = 0
+    unverified_vulnerable_cells: int = 0
+    contradicted_or_false_positive_cells: int = 0
+    explored_ratio: float = 0.0
+    risk_weighted_remaining: float = 0.0
+    coverage_complete: bool = False
+    blind_spots: list[str] = Field(default_factory=list)
+    by_technique: dict[str, DimensionCoverage] = Field(default_factory=dict)
+    by_identity: dict[str, DimensionCoverage] = Field(default_factory=dict)
+    by_method: dict[str, DimensionCoverage] = Field(default_factory=dict)
+    by_parameter: dict[str, DimensionCoverage] = Field(default_factory=dict)
+
+
+class BudgetSummary(BaseModel):
+    mode: PolicyMode = "coverage"
+    probes_used: int = 0
+    max_probes: int | None = None
+    remaining_probes: int | None = None
+    elapsed_seconds: float = 0.0
+    max_wall_seconds: int | None = None
+    remaining_wall_seconds: float | None = None
+    tokens_used: int = 0
+    max_tokens: int | None = None
+    remaining_tokens: int | None = None
+    tool_calls: int = 0
+    exhausted: bool = False
+    exhaustion_reason: str | None = None
+
+
+class EvaluationReport(BaseModel):
+    verified_vulnerable: int = 0
+    unverified_vulnerable: int = 0
+    false_positive_claims: int = 0
+    conclusive_cells: int = 0
+    total_cells: int = 0
+    coverage_completeness: float = 0.0
+    blind_spot_count: int = 0
+    worker_errors: int = 0
+    worker_error_rate: float = 0.0
+    probes_used: int = 0
+    elapsed_seconds: float = 0.0
+    convergence_ready: bool = False
+
+
+class SupervisorReport(BaseModel):
+    policy_version: int = 1
+    mode: PolicyMode = "coverage"
+    coverage_ratio: float = 0.0
+    verified_vulnerable: int = 0
+    unverified_vulnerable: int = 0
+    false_positive_claims: int = 0
+    blind_spot_count: int = 0
+    worker_error_rate: float = 0.0
+    budget_exhausted: bool = False
+    recommendations: list[str] = Field(default_factory=list)
+    evaluation: EvaluationReport | None = None
+    proposed_policy: EngagementPolicy | None = None
 
 
 class Observation(BaseModel):
@@ -169,6 +302,47 @@ class EngagementPolicy(BaseModel):
         le=1.0,
         validation_alias=AliasChoices(
             "coverage_threshold", "coverageThreshold", "threshold"
+        ),
+    )
+    mode: PolicyMode = Field(
+        default="coverage",
+        validation_alias=AliasChoices("mode", "objective_mode", "objectiveMode"),
+    )
+    max_probes: int | None = Field(
+        default=None,
+        ge=1,
+        validation_alias=AliasChoices("max_probes", "maxProbes", "probe_budget"),
+    )
+    max_wall_seconds: int | None = Field(
+        default=None,
+        ge=1,
+        validation_alias=AliasChoices(
+            "max_wall_seconds", "maxWallSeconds", "wall_budget_seconds"
+        ),
+    )
+    max_tokens: int | None = Field(
+        default=None,
+        ge=1,
+        validation_alias=AliasChoices("max_tokens", "maxTokens", "token_budget"),
+    )
+    require_verification: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "require_verification", "requireVerification", "verify_findings"
+        ),
+    )
+    risk_threshold: float = Field(
+        default=0.05,
+        ge=0.0,
+        le=1.0,
+        validation_alias=AliasChoices(
+            "risk_threshold", "riskThreshold", "frontier_threshold"
+        ),
+    )
+    scheduler: Literal["legacy", "voi"] = Field(
+        default="legacy",
+        validation_alias=AliasChoices(
+            "scheduler", "controller_scheduler", "controllerScheduler"
         ),
     )
 
@@ -256,15 +430,70 @@ class EngagementPolicy(BaseModel):
             return cleaned
         return value
 
-    @field_validator("coverage_threshold", mode="before")
+    @field_validator("coverage_threshold", "risk_threshold", mode="before")
     @classmethod
     def normalize_threshold_input(cls, value: Any) -> Any:
         return _coerce_numeric_text(value) if value is not None else value
 
+    @field_validator("mode", mode="before")
+    @classmethod
+    def normalize_mode_input(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            lowered = clean_edge_wrapped_token(value).lower().replace("-", "_")
+            aliases = {
+                "coverage": "coverage",
+                "coverage_driven": "coverage",
+                "discovery": "coverage",
+                "goal": "goal",
+                "goal_directed": "goal",
+                "goal_attainment": "goal",
+                "hybrid": "hybrid",
+                "mixed": "hybrid",
+            }
+            return aliases.get(lowered, lowered)
+        return value
+
+    @field_validator("scheduler", mode="before")
+    @classmethod
+    def normalize_scheduler_input(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            lowered = clean_edge_wrapped_token(value).lower().replace("-", "_")
+            aliases = {
+                "legacy": "legacy",
+                "balanced": "legacy",
+                "default": "legacy",
+                "voi": "voi",
+                "frontier": "voi",
+                "active_slam": "voi",
+                "activeslam": "voi",
+            }
+            return aliases.get(lowered, lowered)
+        return value
+
+    @field_validator("require_verification", mode="before")
+    @classmethod
+    def coerce_require_verification(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            lowered = clean_edge_wrapped_token(value).lower()
+            if lowered in ("true", "yes", "1", "on"):
+                return True
+            if lowered in ("false", "no", "0", "off", ""):
+                return False
+        return value
+
 
 class ProjectPolicy(BaseModel):
     policy: EngagementPolicy
+    version: int = 1
     updated_at: str | None = None
+
+
+class PolicyVersionRecord(BaseModel):
+    version: int
+    policy: EngagementPolicy
+    author: str = "human"
+    note: str = ""
+    created_at: str
 
 
 class Dashboard(BaseModel):
@@ -273,6 +502,9 @@ class Dashboard(BaseModel):
     policy: ProjectPolicy
     recent_observations: list[Observation]
     coverage_basis: CoverageBasis = "discovered"
+    frontier: CoverageFrontier | None = None
+    budget: BudgetSummary | None = None
+    supervisor: SupervisorReport | None = None
 
 
 class UpsertEntityRequest(BaseModel):
@@ -340,6 +572,86 @@ class UpsertEntityRequest(BaseModel):
 class UpsertEntityResponse(BaseModel):
     entity: Entity
     created: bool
+
+
+class StoreEvidenceRequest(BaseModel):
+    kind: str = "http"
+    observation_id: str | None = None
+    fact_id: str | None = Field(
+        default=None, validation_alias=AliasChoices("fact_id", "factId", "source_fact_id")
+    )
+    worker_name: str = Field(
+        default="", validation_alias=AliasChoices("worker_name", "workerName", "worker")
+    )
+    target_entity_id: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("target_entity_id", "targetEntityId", "target_id"),
+    )
+    target_name: str | None = Field(
+        default=None, validation_alias=AliasChoices("target_name", "targetName", "target")
+    )
+    technique: str | None = None
+    identity_id: str | None = Field(
+        default=None, validation_alias=AliasChoices("identity_id", "identityId", "identity")
+    )
+    http_method: str = Field(
+        default="", validation_alias=AliasChoices("http_method", "httpMethod", "method")
+    )
+    parameter: str = Field(
+        default="", validation_alias=AliasChoices("parameter", "param", "parameter_name")
+    )
+    verdict: str | None = Field(
+        default=None, validation_alias=AliasChoices("verdict", "status", "result")
+    )
+    request: dict[str, Any] = Field(default_factory=dict)
+    response: dict[str, Any] = Field(default_factory=dict)
+    summary: str = Field(default="", validation_alias=AliasChoices("summary", "description", "details"))
+    content_hash: str = Field(
+        default="", validation_alias=AliasChoices("content_hash", "contentHash", "hash")
+    )
+    tool: str = ""
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("request", "response", mode="before")
+    @classmethod
+    def coerce_evidence_payload(cls, value: Any) -> Any:
+        if value is None:
+            return {}
+        if isinstance(value, dict):
+            return value
+        parsed = coerce_json_mapping(value) if isinstance(value, str) else None
+        if parsed is not None:
+            return parsed
+        if isinstance(value, str) and value.strip():
+            return {"raw": value}
+        if isinstance(value, list):
+            return {"items": value}
+        return {}
+
+    @field_validator("metadata", mode="before")
+    @classmethod
+    def coerce_evidence_metadata(cls, value: Any) -> Any:
+        if value is None:
+            return {}
+        if isinstance(value, dict):
+            return value
+        parsed = coerce_json_mapping(value) if isinstance(value, str) else None
+        return parsed if parsed is not None else {}
+
+    @field_validator("http_method", mode="before")
+    @classmethod
+    def normalize_evidence_method(cls, value: Any) -> Any:
+        return normalize_http_method(value) if isinstance(value, str) else value
+
+    @field_validator("parameter", mode="before")
+    @classmethod
+    def normalize_evidence_param(cls, value: Any) -> Any:
+        return normalize_parameter_name(value) if isinstance(value, str) else value
+
+    @field_validator("technique", mode="before")
+    @classmethod
+    def normalize_evidence_technique(cls, value: Any) -> Any:
+        return normalize_technique_id(value) if isinstance(value, str) else value
 
 
 class SeedCoverageItem(BaseModel):
@@ -530,6 +842,73 @@ class UpdateCoverageRequest(BaseModel):
         default=None,
         validation_alias=AliasChoices("source_fact_id", "sourceFactId"),
     )
+    confidence: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        validation_alias=AliasChoices("confidence", "certainty", "score"),
+    )
+    verification: VerificationStatus | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "verification", "verification_status", "verificationStatus", "verified"
+        ),
+    )
+    evidence_ids: list[str] | None = Field(
+        default=None,
+        validation_alias=AliasChoices("evidence_ids", "evidenceIds", "evidence"),
+    )
+    scope_conditions: dict[str, Any] | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "scope_conditions", "scopeConditions", "conditions", "preconditions"
+        ),
+    )
+
+    @field_validator("verification", mode="before")
+    @classmethod
+    def normalize_verification_input(cls, value: Any) -> Any:
+        return _normalize_verification_status(value)
+
+    @field_validator("confidence", mode="before")
+    @classmethod
+    def normalize_confidence_update(cls, value: Any) -> Any:
+        return _coerce_numeric_text(value) if value is not None else value
+
+    @field_validator("evidence_ids", mode="before")
+    @classmethod
+    def parse_evidence_ids(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            stripped = value.lstrip("\ufeff").strip()
+            if stripped.startswith("["):
+                try:
+                    parsed = load_json_tolerant(stripped)
+                except json.JSONDecodeError:
+                    parsed = None
+                if isinstance(parsed, list):
+                    value = parsed
+            else:
+                value = [stripped] if stripped else []
+        if isinstance(value, list):
+            cleaned: list[str] = []
+            for item in value:
+                if not isinstance(item, str):
+                    continue
+                clean = clean_edge_wrapped_token(item).strip()
+                if clean and clean not in cleaned:
+                    cleaned.append(clean)
+            return cleaned
+        return value
+
+    @field_validator("scope_conditions", mode="before")
+    @classmethod
+    def parse_scope_conditions(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        if isinstance(value, dict):
+            return value
+        parsed = coerce_json_mapping(value) if isinstance(value, str) else None
+        return parsed if parsed is not None else {}
 
     @field_validator("status", mode="before")
     @classmethod

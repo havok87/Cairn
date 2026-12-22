@@ -18,6 +18,7 @@ Normal return example:
 - Do not run any more commands or wait for anything unfinished.
 - Use `result: error` if the test did not finish, and say in `details` how far it got.
 - Report only confirmed entities and results.
+- Include an `evidence` array with bounded request/response evidence for any vulnerability or contradiction you are reporting. If the test was incomplete, use `result: error` and explain what executed.
 
 # Probe
 ## Target

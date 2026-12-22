@@ -12,11 +12,14 @@ from requests.adapters import HTTPAdapter
 from cairn.server.models import ProjectDetail, ProjectSummary, Settings
 from cairn.server.state_models import (
     CoverageCell,
+    CoverageFrontier,
     CoverageSummary,
     Dashboard,
     Entity,
+    EvidenceArtifact,
     Observation,
     ProjectPolicy,
+    SupervisorReport,
     SystemState,
 )
 
@@ -229,21 +232,83 @@ class CairnClient:
         worker_name: str | None = None,
         result_summary: str | None = None,
         source_fact_id: str | None = None,
+        confidence: float | None = None,
+        verification: str | None = None,
+        evidence_ids: list[str] | None = None,
+        scope_conditions: dict[str, Any] | None = None,
     ) -> CoverageCell:
+        body: dict[str, Any] = {
+            "status": status,
+            "identity_id": identity_id,
+            "http_method": http_method,
+            "parameter": parameter,
+            "worker_name": worker_name,
+            "result_summary": result_summary,
+            "source_fact_id": source_fact_id,
+        }
+        if confidence is not None:
+            body["confidence"] = confidence
+        if verification is not None:
+            body["verification"] = verification
+        if evidence_ids is not None:
+            body["evidence_ids"] = evidence_ids
+        if scope_conditions is not None:
+            body["scope_conditions"] = scope_conditions
         data = self._state_write(
             "PUT",
             f"/projects/{project_id}/state/coverage/{target_entity_id}/{technique}",
-            {
-                "status": status,
-                "identity_id": identity_id,
-                "http_method": http_method,
-                "parameter": parameter,
-                "worker_name": worker_name,
-                "result_summary": result_summary,
-                "source_fact_id": source_fact_id,
-            },
+            body,
         )
         return CoverageCell.model_validate(data)
+
+    def store_evidence(
+        self,
+        project_id: str,
+        evidence: dict[str, Any],
+    ) -> EvidenceArtifact:
+        data = self._state_write(
+            "POST",
+            f"/projects/{project_id}/state/evidence",
+            evidence,
+        )
+        return EvidenceArtifact.model_validate(data)
+
+    def list_evidence(
+        self,
+        project_id: str,
+        *,
+        limit: int = 100,
+        target_entity_id: str | None = None,
+        technique: str | None = None,
+    ) -> list[EvidenceArtifact]:
+        params: dict[str, Any] = {"limit": limit}
+        if target_entity_id:
+            params["target_entity_id"] = target_entity_id
+        if technique:
+            params["technique"] = technique
+        response = self._session().get(
+            self._url(f"/projects/{project_id}/state/evidence"),
+            params=params,
+            timeout=self._timeout,
+        )
+        response.raise_for_status()
+        return TypeAdapter(list[EvidenceArtifact]).validate_python(response.json())
+
+    def get_frontier(self, project_id: str) -> CoverageFrontier:
+        response = self._session().get(
+            self._url(f"/projects/{project_id}/state/frontier"),
+            timeout=self._timeout,
+        )
+        response.raise_for_status()
+        return CoverageFrontier.model_validate(response.json())
+
+    def get_supervisor(self, project_id: str) -> SupervisorReport:
+        response = self._session().get(
+            self._url(f"/projects/{project_id}/state/supervisor"),
+            timeout=self._timeout,
+        )
+        response.raise_for_status()
+        return SupervisorReport.model_validate(response.json())
 
     def store_observation(
         self, project_id: str, worker_name: str, intent_id: str | None, raw_text: str

@@ -3840,3 +3840,177 @@ def test_state_accepts_module_and_argument_attribute_aliases(
     )["entity"]
     assert endpoint["attributes"]["module"] == "catalog"
     assert endpoint["attributes"]["params"] == ["id", "q"]
+
+
+def test_evidence_frontier_budget_supervisor_and_policy_history_api(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint_id = _entity(
+        client, project_id, entity_type="endpoint", name="https://app.test/api/items"
+    )["entity"]["id"]
+    seed = client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={
+            "cells": [
+                {
+                    "target_entity_id": endpoint_id,
+                    "technique": "web/sqli",
+                    "http_method": "GET",
+                    "parameter": "id",
+                    "priority": 0.8,
+                }
+            ]
+        },
+    )
+    assert seed.status_code == 200, seed.text
+    initial = client.put(
+        f"/projects/{project_id}/state/coverage/{endpoint_id}/web/sqli",
+        json={
+            "status": "vulnerable",
+            "identity_id": "anonymous",
+            "http_method": "GET",
+            "parameter": "id",
+            "confidence": 0.6,
+            "verification": "claimed",
+        },
+    )
+    assert initial.status_code == 200, initial.text
+    assert initial.json()["attempts"] == 1
+
+    evidence_response = client.post(
+        f"/projects/{project_id}/state/evidence",
+        json={
+            "worker_name": "w1",
+            "kind": "http",
+            "target_entity_id": endpoint_id,
+            "technique": "web/sqli",
+            "identity_id": "anonymous",
+            "http_method": "GET",
+            "parameter": "id",
+            "verdict": "vulnerable",
+            "request": {"method": "GET", "url": "https://app.test/api/items?id=1"},
+            "response": {"status": 200, "body": "sql error"},
+            "summary": "boolean/time payload confirmed SQLi",
+            "content_hash": "sha256:abc",
+            "tool": "http",
+        },
+    )
+    assert evidence_response.status_code == 201, evidence_response.text
+    evidence = evidence_response.json()
+    assert evidence["id"] == "ev001"
+    assert evidence["request"]["method"] == "GET"
+    assert evidence["response"]["status"] == 200
+
+    listed = client.get(
+        f"/projects/{project_id}/state/evidence",
+        params={"target_entity_id": endpoint_id, "technique": "web/sqli"},
+    )
+    assert listed.status_code == 200
+    assert [item["id"] for item in listed.json()] == ["ev001"]
+
+    verified = client.put(
+        f"/projects/{project_id}/state/coverage/{endpoint_id}/web/sqli",
+        json={
+            "status": "vulnerable",
+            "identity_id": "anonymous",
+            "http_method": "GET",
+            "parameter": "id",
+            "confidence": "85%",
+            "verification": "verified",
+            "evidence_ids": ["ev001"],
+            "scope_conditions": {"identity": "anonymous", "method": "GET"},
+        },
+    )
+    assert verified.status_code == 200, verified.text
+    verified_body = verified.json()
+    assert verified_body["verification"] == "verified"
+    assert verified_body["confidence"] == pytest.approx(0.85)
+    assert verified_body["evidence_ids"] == ["ev001"]
+    assert verified_body["scope_conditions"] == {
+        "identity": "anonymous",
+        "method": "GET",
+    }
+
+    policy = client.put(
+        f"/projects/{project_id}/state/policy",
+        params={"author": "copilot", "note": "enable verification"},
+        json={
+            "mode": "hybrid",
+            "require_verification": True,
+            "max_probes": 10,
+            "max_wall_seconds": 600,
+            "risk_threshold": 0.2,
+            "scheduler": "voi",
+        },
+    )
+    assert policy.status_code == 200, policy.text
+    assert policy.json()["version"] == 1
+    second_policy = client.put(
+        f"/projects/{project_id}/state/policy",
+        params={"author": "human", "note": "tighten"},
+        json={"mode": "coverage", "risk_threshold": 0.1},
+    )
+    assert second_policy.json()["version"] == 2
+    history = client.get(f"/projects/{project_id}/state/policy/history").json()
+    assert [item["version"] for item in history] == [2, 1]
+    assert history[1]["author"] == "copilot"
+    assert history[1]["note"] == "enable verification"
+
+    frontier = client.get(f"/projects/{project_id}/state/frontier").json()
+    assert frontier["total_cells"] == 1
+    assert frontier["verified_vulnerable_cells"] == 1
+    assert frontier["unverified_vulnerable_cells"] == 0
+    assert frontier["by_technique"]["web/sqli"]["verified_vulnerable"] == 1
+
+    budget = client.get(f"/projects/{project_id}/state/budget").json()
+    assert budget["probes_used"] == 1
+    assert budget["max_probes"] is None
+
+    evaluation = client.get(f"/projects/{project_id}/state/evaluation").json()
+    assert evaluation["verified_vulnerable"] == 1
+    assert evaluation["total_cells"] == 1
+    assert evaluation["convergence_ready"] is True
+
+    supervisor = client.get(f"/projects/{project_id}/state/supervisor").json()
+    assert supervisor["policy_version"] == 2
+    assert supervisor["verified_vulnerable"] == 1
+    assert supervisor["evaluation"]["verified_vulnerable"] == 1
+    assert supervisor["recommendations"]
+
+    dashboard = client.get(
+        f"/projects/{project_id}/state/dashboard", params={"observations": 5}
+    ).json()
+    assert dashboard["frontier"]["verified_vulnerable_cells"] == 1
+    assert dashboard["budget"]["probes_used"] == 1
+    assert dashboard["supervisor"]["policy_version"] == 2
+
+
+def test_verified_contradiction_can_downgrade_false_positive_claim(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint_id = _entity(
+        client, project_id, entity_type="endpoint", name="https://app.test/false-positive"
+    )["entity"]["id"]
+    url = f"/projects/{project_id}/state/coverage/{endpoint_id}/web/xss"
+    claimed = client.put(
+        url,
+        json={"status": "vulnerable", "identity_id": "anonymous", "parameter": "q"},
+    )
+    assert claimed.status_code == 200
+    corrected = client.put(
+        url,
+        json={
+            "status": "not_vulnerable",
+            "identity_id": "anonymous",
+            "parameter": "q",
+            "verification": "contradicted",
+            "result_summary": "independent verification found no reflection",
+        },
+    )
+    assert corrected.status_code == 200, corrected.text
+    assert corrected.json()["status"] == "not_vulnerable"
+    assert corrected.json()["verification"] == "contradicted"
+    frontier = client.get(f"/projects/{project_id}/state/frontier").json()
+    assert frontier["contradicted_or_false_positive_cells"] == 1
+    supervisor = client.get(f"/projects/{project_id}/state/supervisor").json()
+    assert supervisor["false_positive_claims"] == 1
