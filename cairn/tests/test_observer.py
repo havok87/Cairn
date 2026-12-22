@@ -1947,3 +1947,27 @@ def test_extract_url_params_supports_colon_path_templates() -> None:
         "item_id",
         "user_id",
     ]
+
+
+def test_extractor_strips_wrappers_from_methods_and_params() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/wrapped",
+                        "attributes": {
+                            "methods": ["`GET`", "**POST**"],
+                            "params": [" 'id' "],
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attrs = obs.entities[0].attributes
+    assert attrs["methods"] == ["GET", "POST"]
+    assert attrs["params"] == ["id"]
