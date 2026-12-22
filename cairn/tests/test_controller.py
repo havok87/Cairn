@@ -513,6 +513,21 @@ def test_origin_entities_seeds_service_from_explicit_port_url() -> None:
     ]
 
 
+def test_origin_entities_preserve_explicit_default_port_services() -> None:
+    origin = "Review https://app.test:443/login"
+    assert origin_entities(origin) == [
+        ("endpoint", "https://app.test/login"),
+        ("service", "app.test:443/tcp"),
+    ]
+    assert origin_relations(origin) == [
+        (
+            ("endpoint", "https://app.test/login"),
+            ("service", "app.test:443/tcp"),
+            "served_by",
+        )
+    ]
+
+
 def test_origin_entities_parses_host_port_services() -> None:
     assert origin_entities("Check 10.0.0.5:8080 and app.example.test:8443") == [
         ("service", "10.0.0.5:8080/tcp"),

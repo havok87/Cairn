@@ -332,7 +332,7 @@ def origin_entities(origin: str) -> list[tuple[str, str]]:
         seen_endpoints.add(canonical)
         found.append(("endpoint", url))
         try:
-            parsed = urlsplit(url)
+            parsed = urlsplit(raw_url.strip().rstrip(".,;:"))
             port = parsed.port
         except ValueError:
             parsed = None
@@ -407,7 +407,7 @@ def origin_relations(
             continue
         target_name = first_url_by_canonical.setdefault(endpoint_canonical_key(name), name)
         try:
-            parsed = urlsplit(name)
+            parsed = urlsplit(raw_url.strip().rstrip(".,;:"))
             port = parsed.port
         except ValueError:
             parsed = None
