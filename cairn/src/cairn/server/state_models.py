@@ -180,7 +180,7 @@ class EngagementPolicy(BaseModel):
                     continue
                 normalized = re.sub(
                     r"[\s-]+", "_", clean_surface_token(item).lower()
-                ).strip("_.,;:!?")
+                ).strip("_/.,;:!?")
                 if any(char.isalnum() for char in normalized):
                     cleaned.append(normalized)
             return list(dict.fromkeys(cleaned))
