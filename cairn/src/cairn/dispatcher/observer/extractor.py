@@ -33,6 +33,12 @@ RESULT_ALIASES: dict[str, str] = {
     "not_exploitable": "not_vulnerable",
     "false_positive": "not_vulnerable",
     "vulnerability_found": "vulnerable",
+    "notvulnerable": "not_vulnerable",
+    "notexploitable": "not_vulnerable",
+    "noissues": "not_vulnerable",
+    "nofinding": "not_vulnerable",
+    "falsepositive": "not_vulnerable",
+    "vulnerabilityfound": "vulnerable",
     "unknown": "error",
     "unconfirmed": "error",
     "n/a": "error",
@@ -984,7 +990,11 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
     technique = item.get("technique")
     raw_result = str(item.get("result", "")).strip().strip(".,;:!?").lower()
     result_key = re.sub(r"[\s-]+", "_", raw_result)
-    result = RESULT_ALIASES.get(result_key) or RESULT_ALIASES.get(raw_result)
+    result = (
+        RESULT_ALIASES.get(result_key)
+        or RESULT_ALIASES.get(result_key.replace("_", ""))
+        or RESULT_ALIASES.get(raw_result)
+    )
     if not isinstance(technique, str) or not technique.strip() or result is None:
         observation.warnings.append(f"skipped malformed technique {item!r:.120}")
         return
