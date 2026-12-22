@@ -241,7 +241,9 @@ class UpdateProjectStatusRequest(BaseModel):
     @field_validator("status", mode="before")
     @classmethod
     def normalize_status(cls, value: Any) -> Any:
-        return strip_markdown_wrappers(value).lower() if isinstance(value, str) else value
+        if not isinstance(value, str):
+            return value
+        return strip_markdown_wrappers(value).lower().strip(".,;:!?")
 
 
 class UpdateProjectTitleRequest(BaseModel):
