@@ -4163,3 +4163,14 @@ def test_extractor_accepts_certainty_alias_for_confidence() -> None:
         )
     )
     assert obs.entities[0].confidence == 0.75
+
+
+def test_strip_url_wrappers_removes_unmatched_leading_angle_wrapper() -> None:
+    from cairn.dispatcher.observer.extractor import normalize_endpoint_url
+
+    assert normalize_endpoint_url("<https://app.test/unclosed") == (
+        "https://app.test/unclosed"
+    )
+    assert normalize_endpoint_url("<<https://app.test/double") == (
+        "https://app.test/double"
+    )
