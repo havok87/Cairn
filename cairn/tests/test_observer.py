@@ -2420,7 +2420,7 @@ def test_extractor_infers_methods_from_stringified_cors_lists() -> None:
                         "name": "https://app.test/cors-methods",
                         "attributes": {
                             "headers": {
-                                "Access-Control-Allow-Methods": "['GET', 'PATCH', (POST)]"
+                                "Access-Control-Allow-Methods": "['GET', ‘PATCH’, (POST), **DELETE.**]"
                             }
                         },
                     }
@@ -2429,7 +2429,7 @@ def test_extractor_infers_methods_from_stringified_cors_lists() -> None:
             }
         )
     )
-    assert obs.entities[0].attributes["methods"] == ["GET", "PATCH", "POST"]
+    assert obs.entities[0].attributes["methods"] == ["DELETE", "GET", "PATCH", "POST"]
 
 
 def test_extractor_accepts_compact_single_technique_result_payload() -> None:
