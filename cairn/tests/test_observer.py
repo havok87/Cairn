@@ -4971,3 +4971,12 @@ def test_extractor_extracts_parameters_from_route_template_metadata() -> None:
     )
     endpoint = obs.entities[0]
     assert endpoint.attributes["params"] == ["item_id", "post_id", "user_id"]
+
+
+def test_normalize_endpoint_url_trims_trailing_dot_host_with_empty_port() -> None:
+    from cairn.dispatcher.observer.extractor import normalize_endpoint_url
+
+    assert (
+        normalize_endpoint_url("https://Example.Test.:/path")
+        == "https://example.test/path"
+    )

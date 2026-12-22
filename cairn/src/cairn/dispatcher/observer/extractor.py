@@ -1220,7 +1220,7 @@ def normalize_endpoint_url(url: str) -> str:
                     suffix = f":{port_number}"
             hostport = host + suffix
         elif hostport.endswith(":") and hostport.count(":") == 1:
-            hostport = hostport[:-1]
+            hostport = hostport[:-1].rstrip(".")
         else:
             host, sep, port = hostport.rpartition(":")
             if sep and port.isdigit() and hostport.count(":") == 1:
