@@ -11,6 +11,7 @@ from cairn.dispatcher.observer.extractor import (
     TechniqueResult,
     clean_edge_wrapped_token,
     clean_surface_token,
+    credential_username_aliases,
     endpoint_canonical_key,
     strip_markdown_wrappers,
 )
@@ -137,12 +138,11 @@ def detect_innovations(
         clean_name = clean_surface_token(entity.name)
         _register("name", clean_name, entity.id)
         _register("name_folded", clean_name.casefold(), entity.id)
-        username = entity.attributes.get("username")
-        if isinstance(username, str):
-            clean_username = clean_edge_wrapped_token(username).strip()
-            if clean_username:
-                _register("username", clean_username, entity.id)
-                _register("username_folded", clean_username.casefold(), entity.id)
+        for clean_username in credential_username_aliases(
+            entity.name, entity.attributes
+        ):
+            _register("username", clean_username, entity.id)
+            _register("username_folded", clean_username.casefold(), entity.id)
     for key_kind, values in ambiguous.items():
         mapping = {
             "name": credential_ids_by_name,

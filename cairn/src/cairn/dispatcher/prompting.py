@@ -5,7 +5,7 @@ import re
 from importlib import resources
 from typing import Any
 
-from cairn.dispatcher.observer.extractor import clean_edge_wrapped_token, clean_surface_token
+from cairn.dispatcher.observer.extractor import clean_edge_wrapped_token, clean_surface_token, credential_username_aliases
 from cairn.server.state_models import CoverageSummary, EngagementPolicy, Entity, SystemState
 
 MAX_PROBE_HINTS = 25
@@ -141,12 +141,11 @@ def probe_prompt_replacements(
                 if e.entity_type == "credential"
                 and (
                     clean_surface_token(e.name).casefold() == folded_identity
-                    or (
-                        isinstance(e.attributes.get("username"), str)
-                        and clean_edge_wrapped_token(e.attributes["username"])
-                        .strip()
-                        .casefold()
-                        == folded_identity
+                    or any(
+                        alias.casefold() == folded_identity
+                        for alias in credential_username_aliases(
+                            e.name, e.attributes
+                        )
                     )
                 )
             ]

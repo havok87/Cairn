@@ -4548,3 +4548,27 @@ def test_extractor_splits_method_and_parameter_strings_with_query_and_pipe_separ
     attrs = obs.entities[0].attributes
     assert attrs["methods"] == ["GET", "POST"]
     assert attrs["params"] == ["id", "page", "sort"]
+
+
+def test_innovator_resolves_identity_from_credential_name_username_prefix() -> None:
+    credential = _entity("e005", "credential", "alice:secret")
+    endpoint = _entity("e001", "endpoint", "https://app.test/prefix-identity")
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "target": "e001",
+                        "identity_id": "alice",
+                        "result": "vulnerable",
+                    }
+                ],
+            }
+        )
+    )
+    [innovation] = detect_innovations(
+        obs, _state(entities=[endpoint, credential])
+    ).innovations
+    assert innovation.details["identity_id"] == "e005"

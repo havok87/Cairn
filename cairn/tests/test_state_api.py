@@ -2915,3 +2915,26 @@ def test_state_splits_method_and_parameter_strings_with_query_and_pipe_separator
     )["entity"]
     assert endpoint["attributes"]["methods"] == ["GET", "POST"]
     assert endpoint["attributes"]["params"] == ["id", "page", "sort"]
+
+
+def test_coverage_update_resolves_identity_from_credential_name_prefix(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/prefix-identity-state",
+    )["entity"]
+    credential = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="alice:secret",
+    )["entity"]
+    updated = client.put(
+        f"/projects/{project_id}/state/coverage/{endpoint['id']}/web/sqli",
+        json={"status": "vulnerable", "identity_id": "alice"},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["identity_id"] == credential["id"]

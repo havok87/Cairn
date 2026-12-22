@@ -193,6 +193,24 @@ def normalize_technique_id(value: str) -> str:
                     return alias
     return cleaned
 
+def credential_username_aliases(name: str, attributes: object = None) -> list[str]:
+    """Derive likely username aliases from credential metadata and a name:password name."""
+    aliases: list[str] = []
+    if isinstance(attributes, dict):
+        for key in ("username", "user", "login"):
+            username = attributes.get(key)
+            if isinstance(username, str):
+                cleaned = clean_edge_wrapped_token(username).strip()
+                if cleaned and cleaned not in aliases:
+                    aliases.append(cleaned)
+    clean_name = clean_edge_wrapped_token(name)
+    prefix, separator, _ = clean_name.partition(":")
+    prefix = prefix.strip()
+    if separator and prefix and prefix not in aliases:
+        aliases.append(prefix)
+    return aliases
+
+
 EntityKey = tuple[str, str]
 
 STATIC_ASSET_EXTENSIONS = (

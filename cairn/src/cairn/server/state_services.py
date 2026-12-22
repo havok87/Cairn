@@ -19,6 +19,7 @@ from cairn.dispatcher.observer.extractor import (
     URL_WRAPPER_PAIRS,
     camel_to_snake,
     canonical_attribute_key,
+    credential_username_aliases,
     clean_edge_wrapped_token,
     clean_surface_token,
     coerce_json_mapping,
@@ -910,9 +911,7 @@ def _resolve_identity_id(conn: sqlite3.Connection, project_id: str, identity_id:
         (project_id,),
     ):
         attributes = json.loads(row["attributes"] or "{}")
-        username = attributes.get("username") if isinstance(attributes, dict) else None
-        if isinstance(username, str):
-            clean_username = clean_surface_token(username).strip()
+        for clean_username in credential_username_aliases(row["name"], attributes):
             if clean_username == identity_id:
                 exact_username_matches.append(row["id"])
             if clean_username.casefold() == target_folded:
