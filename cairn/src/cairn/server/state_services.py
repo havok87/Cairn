@@ -601,6 +601,8 @@ def upsert_entity(
             incoming_attributes["params"] = sorted(merged_params)
         if not entity_name:
             raise HTTPException(422, "endpoint name must not be blank after normalization")
+        if any(char.isspace() or ord(char) < 32 for char in entity_name):
+            raise HTTPException(422, "endpoint URL must not contain whitespace or control characters")
     if body.entity_type == "endpoint" and entity_name.lower().startswith(("http://", "https://")):
         try:
             parsed_endpoint = urlsplit(entity_name)

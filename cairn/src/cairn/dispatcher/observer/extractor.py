@@ -805,6 +805,8 @@ def _valid_dns_labels(value: str) -> bool:
 
 
 def _valid_absolute_endpoint_url(url: str) -> bool:
+    if any(char.isspace() or ord(char) < 32 for char in url):
+        return False
     if not url.lower().startswith(("http://", "https://")):
         return True
     try:
