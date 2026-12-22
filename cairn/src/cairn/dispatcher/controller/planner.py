@@ -292,9 +292,13 @@ def _hint_boost(hint_text: str, entity: Entity, technique: str) -> float:
     if not hint_text:
         return 1.0
     category = technique.split("/", 1)[0]
+    short_technique = technique.rsplit("/", 1)[-1]
+    spaced_technique = short_technique.replace("_", " ")
     mentioned = (
         entity.name.lower() in hint_text
         or technique in hint_text
+        or short_technique in hint_text
+        or (spaced_technique != short_technique and spaced_technique in hint_text)
         or re.search(rf"\b{re.escape(category)}\b", hint_text) is not None
     )
     return HINT_BOOST if mentioned else 1.0
