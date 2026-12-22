@@ -2179,3 +2179,29 @@ def test_extractor_accepts_object_follow_up_suggestions() -> None:
         "`Test /orders for SQL injection`",
         "Check authenticated access to /admin",
     ]
+
+
+def test_header_endpoint_discovery_resolves_scheme_relative_urls() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/source",
+                        "attributes": {"headers": {"Location": "//cdn.test/target"}},
+                    },
+                    {
+                        "type": "endpoint",
+                        "name": "/relative/source",
+                        "attributes": {"headers": {"Location": "//cdn.test/rejected"}},
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    names = [entity.name for entity in obs.entities if entity.entity_type == "endpoint"]
+    assert "https://cdn.test/target" in names
+    assert "//cdn.test/rejected" not in names
