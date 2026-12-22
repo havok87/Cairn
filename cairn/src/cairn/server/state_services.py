@@ -469,6 +469,15 @@ def upsert_entity(
                     raise HTTPException(422, "service port must be between 1 and 65535")
                 port = str(port_number)
             entity_name = f"{host}:{port}{slash}{proto}"
+        else:
+            host = hostport.rstrip(".").lower()
+            if not host:
+                raise HTTPException(422, "service host must not be blank")
+            if any(ch.isspace() or ch in "[]/\\" for ch in host):
+                raise HTTPException(422, "service host contains invalid characters")
+            if not _valid_dns_labels(host):
+                raise HTTPException(422, "service host has invalid labels")
+            entity_name = f"{host}{slash}{proto}"
     if body.entity_type == "endpoint":
         from cairn.dispatcher.observer.extractor import extract_url_params, normalize_endpoint_url
 

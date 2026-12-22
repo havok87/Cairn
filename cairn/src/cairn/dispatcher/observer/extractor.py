@@ -539,6 +539,15 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
                     return None
                 port = str(port_number)
             value = f"{host}:{port}{slash}{proto}"
+        else:
+            host = hostport.rstrip(".").lower()
+            if not host:
+                return None
+            if any(ch.isspace() or ch in "[]/\\" for ch in host):
+                return None
+            if not _valid_dns_labels(host):
+                return None
+            value = f"{host}{slash}{proto}"
         return value
     return clean
 

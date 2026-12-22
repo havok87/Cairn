@@ -859,6 +859,8 @@ def test_extractor_skips_malformed_colon_host_and_domain_entities() -> None:
                 {"type": "domain", "name": "bad..test"},
                 {"type": "service", "name": "[bad:1]:443/tcp"},
                 {"type": "service", "name": "bad!host:443/tcp"},
+                {"type": "service", "name": "bad!service"},
+                {"type": "service", "name": "good_service"},
                 {"type": "host", "name": "bad!host.test"},
                 {"type": "domain", "name": "bad$host.test"},
                 {"type": "host", "name": "good_host.test"},
@@ -867,6 +869,7 @@ def test_extractor_skips_malformed_colon_host_and_domain_entities() -> None:
         )
     )
     assert [(e.entity_type, e.name) for e in obs.entities] == [
+        ("service", "good_service"),
         ("host", "good_host.test"),
         ("host", "10.0.0.5"),
     ]

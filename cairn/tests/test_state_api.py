@@ -570,6 +570,9 @@ def test_upsert_service_rejects_malformed_host_names(client: TestClient, project
         "bad..test:443/tcp",
         "2001:db8::1:443/tcp",
         "bad!host:443/tcp",
+        "bad!service",
+        "bad service",
+        "bad..test",
     ):
         response = client.post(
             f"/projects/{project_id}/state/entities",
