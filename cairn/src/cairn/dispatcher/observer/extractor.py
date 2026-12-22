@@ -226,6 +226,7 @@ def is_static_asset(name: str, attributes: dict[str, object] | None = None) -> b
             path = raw.lower().rstrip("/")
     else:
         path = raw.lower().rstrip("/")
+    path = re.sub(r";[^/]*", "", path).rstrip("/")
     return path.endswith(STATIC_ASSET_EXTENSIONS) or _has_static_content_type(attributes)
 
 
