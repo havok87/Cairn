@@ -3107,3 +3107,22 @@ def test_extractor_accepts_positive_negative_and_vuln_found_result_aliases() -> 
         "not_vulnerable",
         "vulnerable",
     ]
+
+
+def test_extractor_parses_stringified_structured_lists_and_mappings() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": json.dumps(
+                    [{"type": "host", "name": "“10.0.0.21”"}]
+                ),
+                "techniques_applied": json.dumps(
+                    {"technique": "web/sqli", "result": "vulnerable"}
+                ),
+            }
+        )
+    )
+    assert obs.entities[0].key == ("host", "10.0.0.21")
+    assert obs.techniques[0].technique == "web/sqli"
+    assert obs.techniques[0].result == "vulnerable"

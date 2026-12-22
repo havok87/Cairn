@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ipaddress
+import json
 import math
 import re
 from dataclasses import asdict, dataclass, field
@@ -1051,6 +1052,15 @@ def _list(
         return value
     if allow_single_mapping and isinstance(value, dict):
         return [value]
+    if isinstance(value, str) and value.strip().startswith(("[", "{")):
+        try:
+            parsed_value = json.loads(value)
+        except json.JSONDecodeError:
+            parsed_value = None
+        if isinstance(parsed_value, list):
+            return parsed_value
+        if isinstance(parsed_value, dict) and allow_single_mapping:
+            return [parsed_value]
     if allow_single_string and isinstance(value, str) and value.strip():
         return [value]
     warnings.append(f"{key} is not a list")
