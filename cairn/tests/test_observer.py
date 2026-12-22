@@ -1635,6 +1635,36 @@ def test_extractor_discovers_header_endpoints_and_allow_methods() -> None:
     assert by_name["https://app.test/start"].attributes["methods"] == ["GET", "POST"]
 
 
+def test_extractor_discovers_same_host_endpoints_from_csp_headers() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/start",
+                        "attributes": {
+                            "headers": {
+                                "Content-Security-Policy": (
+                                    "default-src 'self'; script-src /static/app.js; "
+                                    "connect-src https://app.test/api https://cdn.test/lib.js; "
+                                    "img-src data: blob: https://app.test/bg.png"
+                                )
+                            }
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    keys = {entity.key for entity in obs.entities}
+    assert ("endpoint", "https://app.test/static/app.js") in keys
+    assert ("endpoint", "https://app.test/api") in keys
+    assert ("endpoint", "https://app.test/bg.png") in keys
+    assert not any("cdn.test" in name for _, name in keys)
+
+
 def test_extractor_extracts_path_template_params_and_merges_header_params() -> None:
     obs = extract_observation(
         json.dumps(

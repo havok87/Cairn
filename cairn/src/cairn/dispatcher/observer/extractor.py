@@ -1408,6 +1408,64 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
             and entity.name.lower().startswith(("http://", "https://", "/"))
             else ""
         )
+        try:
+            parent_header_host = (urlsplit(parent_url).hostname or "").lower() if parent_url else ""
+        except ValueError:
+            parent_header_host = ""
+        csp_directives = {
+            "default-src",
+            "script-src",
+            "script-src-elem",
+            "script-src-attr",
+            "style-src",
+            "style-src-elem",
+            "style-src-attr",
+            "img-src",
+            "connect-src",
+            "font-src",
+            "media-src",
+            "object-src",
+            "frame-src",
+            "child-src",
+            "worker-src",
+            "manifest-src",
+            "form-action",
+            "frame-ancestors",
+            "navigate-to",
+            "prefetch-src",
+            "report-uri",
+        }
+        for csp_value in _header_field_values(
+            entity.attributes,
+            {"content-security-policy", "content-security-policy-report-only"},
+        ):
+            for directive in csp_value.split(";"):
+                tokens = directive.strip().split()
+                if not tokens or tokens[0].lower() not in csp_directives:
+                    continue
+                for token in tokens[1:]:
+                    csp_url = token.strip().strip("'\"")
+                    lowered_csp = csp_url.lower()
+                    if (
+                        not csp_url
+                        or csp_url == "*"
+                        or lowered_csp in ("self", "none")
+                        or lowered_csp.startswith(
+                            ("data:", "blob:", "javascript:", "about:", "file:")
+                        )
+                        or "*" in csp_url
+                        or "://" not in csp_url
+                        and not csp_url.startswith("/")
+                    ):
+                        continue
+                    if csp_url.lower().startswith(("http://", "https://")):
+                        try:
+                            csp_host = (urlsplit(csp_url).hostname or "").lower()
+                        except ValueError:
+                            continue
+                        if parent_header_host and csp_host != parent_header_host:
+                            continue
+                    candidates.append(csp_url)
         for raw_url in candidates:
             cleaned_url = strip_url_wrappers(raw_url)
             if not cleaned_url or any(ch.isspace() for ch in cleaned_url):
