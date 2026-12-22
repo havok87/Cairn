@@ -27,6 +27,7 @@ from cairn.dispatcher.observer.extractor import (
     normalize_endpoint_url,
     normalize_http_method,
     normalize_parameter_name,
+    normalize_relation_type,
     normalize_secret_value,
     normalize_technique_id,
     strip_markdown_wrappers,
@@ -903,9 +904,7 @@ def create_relation(
 ) -> EntityRelation:
     from_entity_id = clean_surface_token(from_entity_id)
     to_entity_id = clean_surface_token(to_entity_id)
-    relation_type = re.sub(
-        r"[\s_-]+", "_", camel_to_snake(clean_surface_token(relation_type))
-    ).strip("_/.,;:!?")
+    relation_type = normalize_relation_type(relation_type)
     if not relation_type or not any(char.isalnum() for char in relation_type):
         raise HTTPException(422, "relation_type must not be blank")
     from_entity = get_entity_or_404(conn, project_id, from_entity_id)

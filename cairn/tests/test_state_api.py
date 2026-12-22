@@ -2780,3 +2780,35 @@ def test_state_cleans_nested_wrappers_on_wrapped_lookup_and_unknown_keys(
     )["entity"]
     assert endpoint["attributes"]["methods"] == ["GET", "PUT"]
     assert endpoint["attributes"]["Custom Key"] == "value"
+
+
+def test_create_relation_service_normalizes_punctuated_wrappers(
+    client: TestClient, project_id: str
+) -> None:
+    from cairn.server.db import get_conn
+    from cairn.server.state_models import UpsertEntityRequest
+    from cairn.server.state_services import create_relation, upsert_entity
+
+    with get_conn() as conn:
+        source, _ = upsert_entity(
+            conn,
+            project_id,
+            UpsertEntityRequest(
+                entity_type="endpoint", name="https://app.test/direct-source"
+            ),
+        )
+        target, _ = upsert_entity(
+            conn,
+            project_id,
+            UpsertEntityRequest(
+                entity_type="endpoint", name="https://app.test/direct-target"
+            ),
+        )
+        relation = create_relation(
+            conn,
+            project_id,
+            source.id,
+            target.id,
+            "`discovered from`.",
+        )
+    assert relation.relation_type == "discovered_from"
