@@ -1043,7 +1043,9 @@ def extract_html_links(
     for raw_markup in _iter_html_markup(_html_markup_values(attributes)):
         markup = _strip_html_comments(raw_markup)
         seen_forms: set[tuple[str, tuple[str, ...], tuple[str, ...]]] = set()
+        closed_form_spans: list[tuple[int, int]] = []
         for form_match in form_pattern.finditer(markup):
+            closed_form_spans.append(form_match.span())
             form_attrs = _parse_html_attributes(form_match.group(1))
             action = form_attrs.get("action", "").strip()
             if not action:
@@ -1068,6 +1070,28 @@ def extract_html_links(
                 seen_forms.add(entry)
                 links.append((action, list(entry[1]), list(entry[2])))
         seen_links: set[tuple[str, tuple[str, ...]]] = set()
+        for unclosed_form in re.finditer(
+            rf"<\s*form\b({HTML_TAG_BODY})>", markup, re.IGNORECASE
+        ):
+            if any(
+                start <= unclosed_form.start() < end
+                for start, end in closed_form_spans
+            ):
+                continue
+            form_attrs = _parse_html_attributes(unclosed_form.group(1))
+            action = form_attrs.get("action", "").strip()
+            if not action:
+                continue
+            raw_method = form_attrs.get("method", "")
+            methods = (
+                sorted(_method_tokens(raw_method))
+                if raw_method.strip()
+                else ["GET"]
+            )
+            link_key = (action, tuple(methods))
+            if link_key not in seen_links:
+                seen_links.add(link_key)
+                links.append((action, methods, []))
         for robots_match in re.finditer(
             r"(?im)^\s*(?:allow|disallow|sitemap)\s*:\s*(\S+)", markup
         ):

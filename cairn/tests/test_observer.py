@@ -5660,6 +5660,34 @@ def test_extractor_extracts_form_methods_and_parameters_from_html_bodies() -> No
     assert attrs["params"] == ["password", "q", "username"]
 
 
+def test_extractor_discovers_action_from_unclosed_form_markup() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/page",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "<form method='post' action='/unclosed'>"
+                                    "<input name='field'>"
+                                )
+                            }
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert by_key[("endpoint", "https://app.test/unclosed")].attributes[
+        "methods"
+    ] == ["POST"]
+
+
 def test_extractor_discovers_endpoints_and_form_details_from_html_bodies() -> None:
     obs = extract_observation(
         json.dumps(
