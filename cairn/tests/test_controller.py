@@ -386,6 +386,32 @@ def test_plan_keeps_exploit_follow_up_above_diluted_coverage() -> None:
     assert commands[0].technique == "exploit/verify_and_extract"
 
 
+def test_plan_defers_service_exploit_while_discovery_is_unfinished() -> None:
+    entities = [
+        _entity("e001", "service", "10.0.0.5:80/tcp"),
+        _entity("e002", "endpoint", "http://10.0.0.5/"),
+        _entity("e003", "host", "10.0.0.5"),
+    ]
+    gaps = [
+        _scoped_cell("e001", "exploit/verify_and_extract", priority=0.95),
+        _scoped_cell("e002", "web/sqli", priority=0.6),
+    ]
+    pending_coverage = [
+        _scoped_cell("e003", "recon/port_scan", status="untested"),
+        *gaps,
+    ]
+    commands = plan_probes(gaps, entities, EngagementPolicy(), [], set(), 5, coverage=pending_coverage)
+    assert commands[0].target.id == "e002"
+
+    done_coverage = [
+        _scoped_cell("e003", "recon/port_scan", status="not_vulnerable"),
+        *gaps,
+    ]
+    commands = plan_probes(gaps, entities, EngagementPolicy(), [], set(), 5, coverage=done_coverage)
+    assert commands[0].target.id == "e001"
+    assert commands[0].technique == "exploit/verify_and_extract"
+
+
 def test_normalize_endpoint_url_lowercases_scheme_and_host_preserves_path() -> None:
     from cairn.dispatcher.observer.extractor import normalize_endpoint_url
 

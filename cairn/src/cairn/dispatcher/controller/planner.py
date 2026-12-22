@@ -22,6 +22,7 @@ IDENTITY_SCOPE_WEIGHT = 0.5
 PENDING_ANONYMOUS_WEIGHT = 0.25
 DISCOVERY_BOOST = 1.75
 EXPLOIT_BOOST = 2.0
+SERVICE_EXPLOIT_DISCOVERY_DEFER_WEIGHT = 0.1
 TARGET_DIMINISHING = 0.5
 CREDENTIAL_BOOST = 1.25
 CREDENTIAL_TECHNIQUES = frozenset({
@@ -161,6 +162,25 @@ def plan_probes(
             attempted_by_technique[cell.technique] = attempted_by_technique.get(cell.technique, 0) + 1
             attempted_by_target[cell.target_entity_id] = attempted_by_target.get(cell.target_entity_id, 0) + 1
     has_credentials = any(entity.entity_type == "credential" for entity in entities)
+    discovery_unfinished = False
+    if coverage is not None:
+        for cell in coverage:
+            if cell.technique not in DISCOVERY_TECHNIQUES or cell.status not in (
+                "untested",
+                "queued",
+                "testing",
+            ):
+                continue
+            discovery_entity = by_id.get(cell.target_entity_id)
+            if discovery_entity is None:
+                continue
+            if (
+                in_scope(policy, discovery_entity.name)
+                and technique_allowed(policy, cell.technique)
+                and technique_weight(policy, cell.technique) > 0
+            ):
+                discovery_unfinished = True
+                break
     endpoint_hosts = _endpoint_hosts(entities)
     hint_text = "\n".join(hints).lower()
     commands: list[ProbeCommand] = []
@@ -198,6 +218,8 @@ def plan_probes(
             ):
                 score *= UNVERIFIED_IDENTITY_WEIGHT
         if cell.technique.startswith("exploit/"):
+            if entity.entity_type == "service" and discovery_unfinished:
+                score *= SERVICE_EXPLOIT_DISCOVERY_DEFER_WEIGHT
             score *= EXPLOIT_BOOST
         elif coverage is not None:
             score /= 1.0 + attempted_by_technique.get(cell.technique, 0)
