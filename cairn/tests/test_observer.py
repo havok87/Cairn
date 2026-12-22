@@ -754,6 +754,7 @@ def test_extractor_skips_invalid_absolute_endpoint_urls() -> None:
                 {"type": "endpoint", "name": "https://app.test:0/x"},
                 {"type": "endpoint", "name": "http://[bad:1]/x"},
                 {"type": "endpoint", "name": "https://bad..test/x"},
+                {"type": "endpoint", "name": "https://bad!host.test/x"},
                 {"type": "endpoint", "name": "https://app.test/ok"},
                 {"type": "endpoint", "name": "/relative/ok"},
             ],

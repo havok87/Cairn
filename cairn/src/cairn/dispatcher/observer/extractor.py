@@ -372,9 +372,7 @@ def _valid_absolute_endpoint_url(url: str) -> bool:
         except ValueError:
             return False
     else:
-        if any(ch.isspace() or ch in "[]/\\" for ch in parsed.hostname):
-            return False
-        if any(not label for label in parsed.hostname.split(".")):
+        if not _valid_dns_labels(parsed.hostname):
             return False
     return port is None or 1 <= port <= 65535
 

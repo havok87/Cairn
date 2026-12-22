@@ -672,7 +672,7 @@ def test_origin_entities_strip_trailing_dot_from_url_service_hosts() -> None:
 def test_origin_parsing_skips_invalid_endpoint_urls() -> None:
     origin = (
         "Check https://app.test:0/x?q=1 and https:///bare and "
-        "https://[bad:1]/x?z=1 and https://bad..test/x and https://ok.test/y?k=v"
+        "https://[bad:1]/x?z=1 and https://bad..test/x and https://bad!host.test/x and https://ok.test/y?k=v"
     )
     assert origin_entities(origin) == [("endpoint", "https://ok.test/y")]
     assert origin_relations(origin) == []

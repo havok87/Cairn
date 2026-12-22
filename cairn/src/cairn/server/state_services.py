@@ -412,9 +412,7 @@ def upsert_entity(
             except ValueError as exc:
                 raise HTTPException(422, "endpoint URL IPv6 host is malformed") from exc
         else:
-            if any(ch.isspace() or ch in "[]/\\" for ch in parsed_endpoint.hostname):
-                raise HTTPException(422, "endpoint URL host contains invalid characters")
-            if any(not label for label in parsed_endpoint.hostname.split(".")):
+            if not _valid_dns_labels(parsed_endpoint.hostname):
                 raise HTTPException(422, "endpoint URL host has invalid labels")
         if endpoint_port is not None and not 1 <= endpoint_port <= 65535:
             raise HTTPException(422, "endpoint URL port must be between 1 and 65535")
