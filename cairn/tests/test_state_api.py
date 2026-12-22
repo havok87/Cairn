@@ -1363,6 +1363,17 @@ def test_empty_coverage_summary(client: TestClient, project_id: str) -> None:
     assert summary["total"] == 0
 
 
+def test_create_observation_request_accepts_intent_and_raw_content_aliases() -> None:
+    from cairn.server.state_models import CreateObservationRequest
+
+    body = CreateObservationRequest.model_validate(
+        {"worker": "w1", "intent": "i001", "raw": "response text"}
+    )
+    assert body.worker_name == "w1"
+    assert body.intent_id == "i001"
+    assert body.raw_text == "response text"
+
+
 def test_seed_coverage_item_accepts_entity_target_and_weight_aliases() -> None:
     from cairn.server.state_models import SeedCoverageItem
 

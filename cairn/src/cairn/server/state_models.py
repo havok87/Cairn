@@ -572,10 +572,13 @@ class CreateObservationRequest(BaseModel):
         validation_alias=AliasChoices("worker_name", "workerName", "worker")
     )
     intent_id: str | None = Field(
-        default=None, validation_alias=AliasChoices("intent_id", "intentId")
+        default=None,
+        validation_alias=AliasChoices("intent_id", "intentId", "intent"),
     )
     raw_text: str = Field(
-        validation_alias=AliasChoices("raw_text", "rawText", "text")
+        validation_alias=AliasChoices(
+            "raw_text", "rawText", "text", "raw", "content", "body"
+        )
     )
 
     @field_validator("worker_name", mode="before")
