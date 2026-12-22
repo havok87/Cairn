@@ -2518,9 +2518,9 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                     (raw_url, normalize_endpoint_url(strip_url_wrappers(raw_url)), [])
                 )
             for js_url_match in re.finditer(
-                r"""(?x)
+                r"""(?ix)
                 (?:\bfetch|\baxios\.(?:get|post|put|patch|delete|head|options)|\.open|\bnew\s+Request)\s*\(
-                (?:\s*['"](?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)['"]\s*,\s*)?
+                (?:\s*['"][A-Za-z]+['"]\s*,\s*)?
                 \s*['"`]([^'"`\s]+)['"`]
                 |\b(?:(?:window|document|top|self)\.)?location(?:\.href)?\s*=\s*['"`]([^'"`\s]+)['"`]
                 """,

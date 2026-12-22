@@ -1879,6 +1879,7 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "fetch(`/api/users/${userId}?limit=10`);\n"
                                     "axios.post('/api/create', { name: 'x', tags: [] });\n"
                                     "axios.patch('/api/item', { status: 'done' });\n"
+                                    "xhr.open('post', '/api/xhr-open');\n"
                                     "axios.get('/api/list', { params: { page: 2, sort: 'asc' } });\n"
                                     "axios({ url: '/api/config?mode=full', method: 'PUT', "
                                     "params: { detail: 1, page: 2 }, data: { title: 'x' } });\n"
@@ -1993,6 +1994,9 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     item = by_key[("endpoint", "https://app.test/api/item")]
     assert item.attributes["methods"] == ["PATCH"]
     assert item.attributes["params"] == ["status"]
+    xhr_endpoint = by_key[("endpoint", "https://app.test/api/xhr-open")]
+    assert xhr_endpoint.attributes["methods"] == ["POST"]
+    assert ("endpoint", "https://app.test/post") not in by_key
     listing = by_key[("endpoint", "https://app.test/api/list")]
     assert listing.attributes["methods"] == ["GET"]
     assert listing.attributes["params"] == ["page", "sort"]
