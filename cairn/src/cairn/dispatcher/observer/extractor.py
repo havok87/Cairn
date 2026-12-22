@@ -2191,6 +2191,56 @@ def _add_json_asset_manifest_endpoints(observation: ExtractedObservation) -> Non
     observation.entities.extend(extra)
 
 
+def _add_endpoint_services(observation: ExtractedObservation) -> None:
+    """Synthesize served_by service observations for endpoints with explicit ports."""
+    known_entities = {entity.key for entity in observation.entities}
+    seen_relations = {
+        (relation.source, relation.target, relation.relation_type)
+        for relation in observation.relations
+    }
+    extra: list[EntityObservation] = []
+    for entity in list(observation.entities):
+        if entity.entity_type != "endpoint" or not entity.name.lower().startswith(
+            ("http://", "https://")
+        ):
+            continue
+        try:
+            parsed = urlsplit(entity.name)
+            host = parsed.hostname
+            port = parsed.port
+        except ValueError:
+            continue
+        if not host or port is None:
+            continue
+        cleaned_host = host.lower().rstrip(".")
+        try:
+            address = ipaddress.ip_address(cleaned_host)
+        except ValueError:
+            try:
+                cleaned_host = cleaned_host.encode("idna").decode("ascii")
+            except (UnicodeError, ValueError):
+                cleaned_host = host.lower()
+        else:
+            cleaned_host = f"[{address}]" if address.version == 6 else str(address)
+        service_key = ("service", f"{cleaned_host}:{port}/tcp")
+        if service_key not in known_entities:
+            known_entities.add(service_key)
+            service = EntityObservation(
+                "service",
+                service_key[1],
+                {},
+                max(entity.confidence, TEXT_FALLBACK_CONFIDENCE),
+            )
+            extra.append(service)
+        relation_key = (entity.key, service_key, "served_by")
+        if relation_key not in seen_relations:
+            seen_relations.add(relation_key)
+            observation.relations.append(
+                RelationObservation(entity.key, service_key, "served_by")
+            )
+    observation.entities.extend(extra)
+
+
 def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
     """Discover absolute same-host URLs embedded in plain response text bodies."""
     endpoints_by_key = {
@@ -2974,6 +3024,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
             attrs = {"params": params} if params else {}
             _add_text_entity(observation, seen_text_keys, "endpoint", url, attrs)
         _add_text_hosts(observation, seen_text_keys, description)
+    _add_endpoint_services(observation)
     _add_header_discovered_endpoints(observation)
     _add_html_discovered_endpoints(observation)
     _add_api_spec_endpoints(observation)

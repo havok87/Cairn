@@ -227,7 +227,8 @@ def test_v2_discovery_grows_coverage_map_within_policy(tmp_path, live_server, mo
     tested = {c.technique for c in state.coverage if c.status == "not_vulnerable"}
     assert tested == {"recon/port_scan", "recon/service_version"}
     assert all(c.status == "untested" for c in state.coverage if not c.technique.startswith("recon/"))
-    assert len(state.relations) == 2
+    assert len(state.relations) == 3
+    assert sum(1 for relation in state.relations if relation.relation_type == "served_by") == 1
     assert live_server.client.get_project(project_id).project.status == "completed"
 
 

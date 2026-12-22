@@ -5482,6 +5482,31 @@ def test_extractor_strips_bom_from_follow_up_suggestions() -> None:
     assert obs.follow_ups == ["Next check admin", "second"]
 
 
+def test_extractor_synthesizes_service_and_served_by_for_explicit_port_endpoint() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "http://app.test:8080/api/users",
+                        "attributes": {},
+                    }
+                ],
+            }
+        )
+    )
+    keys = {entity.key for entity in obs.entities}
+    assert ("service", "app.test:8080/tcp") in keys
+    assert any(
+        relation.source == ("endpoint", "http://app.test:8080/api/users")
+        and relation.target == ("service", "app.test:8080/tcp")
+        and relation.relation_type == "served_by"
+        for relation in obs.relations
+    )
+
+
 def test_extractor_discovers_namespaced_sitemap_loc_endpoints() -> None:
     obs = extract_observation(
         json.dumps(
