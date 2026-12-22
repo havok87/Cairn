@@ -2371,6 +2371,15 @@ def test_accepted_boolean_aliases_are_supported() -> None:
     )
     assert obs.entities[0].key == ("domain", "alias.example.test")
     assert validate_probe_payload({"accepted": "false", "data": {}})[0] == "rejected"
+    assert (
+        validate_probe_payload(
+            {
+                "accepted": "“**TRUE**”",
+                "data": {"description": "smart accepted", "techniques": []},
+            }
+        )[0]
+        == "fact"
+    )
 
 
 def test_output_parser_recovers_nested_structured_payload_from_wrapper() -> None:

@@ -18,7 +18,7 @@ def _accepted_flag(value: Any) -> bool | None:
     if isinstance(value, (int, float)) and value in (0, 1):
         return bool(value)
     if isinstance(value, str):
-        cleaned = value.strip().strip("`\"'*").lower()
+        cleaned = value.strip().strip("`\"'*\u201c\u201d\u2018\u2019").strip().lower()
         if cleaned in ("true", "yes", "1"):
             return True
         if cleaned in ("false", "no", "0"):
