@@ -1233,7 +1233,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
         if "module" in attributes:
             module_value = attributes.get("module")
             if isinstance(module_value, str):
-                attributes["module"] = module_value.strip()
+                attributes["module"] = strip_markdown_wrappers(module_value)
             elif module_value is not None:
                 attributes.pop("module", None)
     elif key[0] == "credential":
@@ -1242,7 +1242,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 continue
             value = attributes.get(field)
             if isinstance(value, str):
-                attributes[field] = value.strip()
+                attributes[field] = strip_markdown_wrappers(value)
             elif value is not None:
                 attributes.pop(field, None)
         verified = attributes.get("verified")
