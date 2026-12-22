@@ -30,6 +30,24 @@ def _entity(client: TestClient, project_id: str, **body) -> dict:
     return response.json()
 
 
+def test_create_relation_service_normalizes_and_validates_type(
+    client: TestClient, project_id: str
+) -> None:
+    from cairn.server.db import get_conn
+    from cairn.server.state_services import create_relation
+
+    a = _entity(client, project_id, entity_type="host", name="10.0.0.1")["entity"]["id"]
+    b = _entity(client, project_id, entity_type="service", name="10.0.0.1:443/tcp")["entity"]["id"]
+    with get_conn() as conn:
+        relation = create_relation(conn, project_id, f" {a} ", f" {b} ", "  Served_By ")
+    assert relation.relation_type == "served_by"
+    assert relation.from_entity_id == a
+    assert relation.to_entity_id == b
+    with get_conn() as conn:
+        with pytest.raises(Exception):
+            create_relation(conn, project_id, a, b, "   ")
+
+
 def test_upsert_entity_rejects_blank_trimmed_name(client: TestClient, project_id: str) -> None:
     response = client.post(
         f"/projects/{project_id}/state/entities",

@@ -468,6 +468,11 @@ def create_relation(
     to_entity_id: str,
     relation_type: str,
 ) -> EntityRelation:
+    from_entity_id = from_entity_id.strip()
+    to_entity_id = to_entity_id.strip()
+    relation_type = relation_type.strip().lower()
+    if not relation_type:
+        raise HTTPException(422, "relation_type must not be blank")
     get_entity_or_404(conn, project_id, from_entity_id)
     get_entity_or_404(conn, project_id, to_entity_id)
     conn.execute(
