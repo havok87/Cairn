@@ -611,7 +611,7 @@ def clean_surface_token(value: str) -> str:
 def normalize_parameter_name(value: str) -> str:
     """Normalize a parameter name by removing wrappers and query-string syntax."""
     cleaned = clean_surface_token(value).lstrip("?&")
-    cleaned = cleaned.split("=", 1)[0].rstrip("#").strip()
+    cleaned = cleaned.split("#", 1)[0].split("=", 1)[0].strip()
     return cleaned
 
 
@@ -703,15 +703,15 @@ def extract_url_params(url: str) -> list[str]:
         return []
     params: set[str] = set()
     for template_param in re.findall(r"\{([^{}/]+)\}", parsed.path):
-        clean_param = strip_markdown_wrappers(template_param.split(":", 1)[0])
+        clean_param = normalize_parameter_name(template_param.split(":", 1)[0])
         if clean_param:
             params.add(clean_param)
     for colon_param in re.findall(r"(?:^|/):([A-Za-z_][A-Za-z0-9_-]*)", parsed.path):
-        clean_colon_param = strip_markdown_wrappers(colon_param)
+        clean_colon_param = normalize_parameter_name(colon_param)
         if clean_colon_param:
             params.add(clean_colon_param)
     for matrix_param in re.findall(r";([^/;=]+)=", parsed.path):
-        clean_matrix_param = strip_markdown_wrappers(matrix_param)
+        clean_matrix_param = normalize_parameter_name(matrix_param)
         if clean_matrix_param:
             params.add(clean_matrix_param)
     query = parsed.query
@@ -721,7 +721,7 @@ def extract_url_params(url: str) -> list[str]:
         params.update(
             clean_key
             for key in parse_qs(query, keep_blank_values=True)
-            if (clean_key := strip_markdown_wrappers(key))
+            if (clean_key := normalize_parameter_name(key))
         )
     return sorted(params)
 
