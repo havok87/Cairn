@@ -571,6 +571,10 @@ def extract_url_params(url: str) -> list[str]:
             params.add(clean_param)
     for colon_param in re.findall(r"(?:^|/):([A-Za-z_][A-Za-z0-9_-]*)", parsed.path):
         params.add(colon_param)
+    for matrix_param in re.findall(r";([^/;=]+)=", parsed.path):
+        clean_matrix_param = matrix_param.strip()
+        if clean_matrix_param:
+            params.add(clean_matrix_param)
     query = parsed.query
     if query:
         query = re.sub(r"(?i)&amp;|&#38;|&#x26;", "&", query)
