@@ -3812,3 +3812,24 @@ def test_output_parser_decodes_bom_prefixed_encoded_fenced_payload() -> None:
     payload = {"accepted": True, "data": {"description": "bom encoded", "techniques": []}}
     raw = "Answer:\n```json\n\ufeff" + json.dumps(json.dumps(payload)) + "\n```"
     assert extract_json_object(raw) == payload
+
+
+def test_extractor_accepts_uri_base_url_and_camel_case_host_name_keys() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {"type": "endpoint", "baseUrl": "`https://app.test/base`"},
+                    {"type": "endpoint", "uri": "https://app.test/uri"},
+                    {"type": "host", "hostName": "**10.0.0.100**"},
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert [entity.key for entity in obs.entities] == [
+        ("endpoint", "https://app.test/base"),
+        ("endpoint", "https://app.test/uri"),
+        ("host", "10.0.0.100"),
+    ]
