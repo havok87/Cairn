@@ -1364,10 +1364,20 @@ def _coerce_bool_flag(value: object) -> bool | None:
 
 
 def _normalize_confidence(value: object) -> float:
-    try:
-        confidence = float(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
-        return 1.0
+    if isinstance(value, str):
+        cleaned = clean_surface_token(value)
+        try:
+            if cleaned.endswith("%"):
+                confidence = float(cleaned[:-1].strip()) / 100.0
+            else:
+                confidence = float(cleaned)
+        except ValueError:
+            return 1.0
+    else:
+        try:
+            confidence = float(value)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            return 1.0
     if not math.isfinite(confidence):
         return 1.0
     return max(0.0, min(1.0, confidence))

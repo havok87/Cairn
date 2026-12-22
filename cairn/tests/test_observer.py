@@ -2979,3 +2979,32 @@ def test_delimited_smart_quoted_surface_strings_split_cleanly() -> None:
     attributes = obs.entities[0].attributes
     assert attributes["methods"] == ["GET", "POST"]
     assert attributes["params"] == ["id", "page"]
+
+
+def test_extractor_normalizes_wrapped_and_percentage_confidence_values() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "host",
+                        "name": "10.0.0.13",
+                        "confidence": "**90%**",
+                    },
+                    {
+                        "type": "host",
+                        "name": "10.0.0.14",
+                        "confidence": "“0.5”",
+                    },
+                    {
+                        "type": "host",
+                        "name": "10.0.0.15",
+                        "score": "bad",
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert [entity.confidence for entity in obs.entities] == [0.9, 0.5, 1.0]
