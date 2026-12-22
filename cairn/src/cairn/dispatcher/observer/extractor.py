@@ -2359,6 +2359,36 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                 candidate_urls.append(
                     (raw_js, normalize_endpoint_url(resolved_js), js_methods)
                 )
+            for xml_link_match in re.finditer(
+                r"""(?is)<(?:[A-Za-z0-9_.-]+:)?(?:address|endpoint|resource|import)\b[^>]*?\b(?:location|href|url|schemaLocation)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""",
+                body_text,
+            ):
+                raw_xml_link = strip_url_wrappers(
+                    html.unescape(
+                        next(
+                            (group for group in xml_link_match.groups() if group),
+                            "",
+                        )
+                    )
+                )
+                lowered_xml_link = raw_xml_link.lower()
+                if (
+                    not raw_xml_link
+                    or lowered_xml_link.startswith(
+                        ("#", "data:", "javascript:", "mailto:", "tel:", "about:", "blob:")
+                    )
+                    or not raw_xml_link.startswith(("./", "../", "/", "//"))
+                    and not lowered_xml_link.startswith(("http://", "https://"))
+                ):
+                    continue
+                resolved_xml_link = urljoin(entity.name, raw_xml_link)
+                candidate_urls.append(
+                    (
+                        raw_xml_link,
+                        normalize_endpoint_url(resolved_xml_link),
+                        [],
+                    )
+                )
             for markdown_match in re.finditer(
                 r"\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+['\"][^'\"]*['\"])?\s*\)",
                 body_text,

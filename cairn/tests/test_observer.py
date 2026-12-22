@@ -5582,6 +5582,39 @@ def test_extractor_synthesizes_service_and_served_by_for_explicit_port_endpoint(
     )
 
 
+def test_extractor_discovers_soap_and_wadl_resource_endpoints() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/service.wsdl",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "<wsdl:definitions>"
+                                    "<soap:address location='https://app.test/ws?wsdl=1'/>"
+                                    "<resource href='/api/soap'/>"
+                                    "<xsd:import schemaLocation='/schemas/service.xsd'/>"
+                                    "</wsdl:definitions>"
+                                )
+                            }
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert by_key[("endpoint", "https://app.test/ws")].attributes["params"] == [
+        "wsdl"
+    ]
+    assert ("endpoint", "https://app.test/api/soap") in by_key
+    assert ("endpoint", "https://app.test/schemas/service.xsd") in by_key
+
+
 def test_extractor_discovers_namespaced_sitemap_loc_endpoints() -> None:
     obs = extract_observation(
         json.dumps(
