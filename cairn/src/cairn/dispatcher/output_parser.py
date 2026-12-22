@@ -94,6 +94,50 @@ def strip_trailing_json_commas(text: str) -> str:
     return "".join(output)
 
 
+def strip_json_comments(text: str) -> str:
+    """Remove line and block comments outside JSON strings."""
+    output: list[str] = []
+    in_string = False
+    escaped = False
+    index = 0
+    length = len(text)
+    while index < length:
+        char = text[index]
+        if in_string:
+            output.append(char)
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            index += 1
+            continue
+        if char == '"':
+            in_string = True
+            output.append(char)
+            index += 1
+            continue
+        if char == "/" and index + 1 < length:
+            next_char = text[index + 1]
+            if next_char == "/":
+                index += 2
+                while index < length and text[index] not in "\r\n":
+                    index += 1
+                continue
+            if next_char == "*":
+                index += 2
+                while index + 1 < length and not (
+                    text[index] == "*" and text[index + 1] == "/"
+                ):
+                    index += 1
+                index = index + 2 if index + 1 < length else index
+                continue
+        output.append(char)
+        index += 1
+    return "".join(output)
+
+
 def escape_invalid_json_control_chars(text: str) -> str:
     """Escape raw control characters inside JSON strings while preserving valid escapes."""
     output: list[str] = []
@@ -129,7 +173,8 @@ def load_json_tolerant(text: str) -> Any:
     try:
         return json.loads(text)
     except json.JSONDecodeError as exc:
-        sanitized = strip_trailing_json_commas(text)
+        commented = strip_json_comments(text)
+        sanitized = strip_trailing_json_commas(commented)
         try:
             return json.loads(sanitized)
         except json.JSONDecodeError:
@@ -207,11 +252,14 @@ def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
             continue
         seen.add(segment)
         variants = [segment]
-        sanitized = strip_trailing_json_commas(segment)
-        if sanitized != segment:
+        commented = strip_json_comments(segment)
+        if commented != segment:
+            variants.append(commented)
+        sanitized = strip_trailing_json_commas(commented)
+        if sanitized != commented and sanitized not in variants:
             variants.append(sanitized)
         escaped_variant = escape_invalid_json_control_chars(sanitized)
-        if escaped_variant != sanitized:
+        if escaped_variant != sanitized and escaped_variant not in variants:
             variants.append(escaped_variant)
         for variant in variants:
             variant = variant.strip()

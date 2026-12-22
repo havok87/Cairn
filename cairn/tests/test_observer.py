@@ -5288,3 +5288,18 @@ def test_output_parser_tolerates_raw_control_newlines_inside_json_strings() -> N
         "accepted": True,
         "data": {"description": "line1\nline2", "techniques": []},
     }
+
+
+def test_output_parser_tolerates_json_comments_outside_strings() -> None:
+    raw = (
+        '// probe output\n'
+        '{"accepted": true, /* inline */ "data": {'
+        '"description": "see https://app.test/path", "techniques": [],},}'
+    )
+    assert extract_json_object(raw) == {
+        "accepted": True,
+        "data": {
+            "description": "see https://app.test/path",
+            "techniques": [],
+        },
+    }
