@@ -4644,3 +4644,35 @@ def test_extractor_accepts_additional_method_param_and_role_attribute_aliases() 
     assert endpoint.attributes["methods"] == ["GET", "POST"]
     assert endpoint.attributes["params"] == ["id", "page"]
     assert credential.attributes["role"] == "admin"
+
+
+def test_extractor_maps_word_and_numeric_result_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "target": "e001",
+                        "result": "true",
+                    },
+                    {
+                        "technique": "web/xss",
+                        "target": "e001",
+                        "result": "0",
+                    },
+                    {
+                        "technique": "web/ssrf",
+                        "target": "e001",
+                        "result": "yes",
+                    },
+                ],
+            }
+        )
+    )
+    assert [item.result for item in obs.techniques] == [
+        "vulnerable",
+        "not_vulnerable",
+        "vulnerable",
+    ]
