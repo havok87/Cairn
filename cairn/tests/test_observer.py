@@ -1766,3 +1766,27 @@ def test_extractor_splits_mixed_method_separators_and_semicolon_query_params() -
     endpoint = obs.entities[0]
     assert endpoint.attributes["methods"] == ["GET", "PATCH", "POST"]
     assert endpoint.attributes["params"] == ["a", "b"]
+
+
+def test_extractor_reads_refresh_and_redirect_attribute_targets() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/page",
+                        "attributes": {
+                            "headers": {"Refresh": "0; url=/next?x=1"},
+                            "redirect": "../other",
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    names = {entity.name for entity in obs.entities}
+    assert "https://app.test/next" in names
+    assert "https://app.test/other" in names
