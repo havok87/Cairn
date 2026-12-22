@@ -1209,3 +1209,25 @@ def test_plan_does_not_skip_udp_service_discovery_for_tcp_endpoint() -> None:
     assert ("e001", "web/content_discovery") in {
         (command.target.id, command.technique) for command in commands
     }
+
+
+def test_policy_scope_wildcard_normalizes_unicode_authority_and_root() -> None:
+    entities = [
+        _entity("e001", "endpoint", "https://xn--bcher-kva.example"),
+        _entity("e002", "endpoint", "https://xn--bcher-kva.example/api"),
+        _entity("e003", "endpoint", "https://other.test/api"),
+    ]
+    gaps = [
+        _scoped_cell("e001", "web/sqli", priority=0.5),
+        _scoped_cell("e002", "web/sqli", priority=0.5),
+        _scoped_cell("e003", "web/sqli", priority=0.5),
+    ]
+    commands = plan_probes(
+        gaps,
+        entities,
+        EngagementPolicy(scope=["https://BÜCHER.example/*"]),
+        [],
+        set(),
+        9,
+    )
+    assert {command.target.id for command in commands} == {"e001", "e002"}
