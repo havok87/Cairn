@@ -2046,3 +2046,17 @@ def test_upsert_wrapper_only_metadata_values_clear_previous_state(
         attributes={"content_type": "``"},
     )["entity"]
     assert "content_type" not in cleared_endpoint["attributes"]
+
+
+def test_upsert_strips_markdown_wrappers_from_attribute_keys(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/wrapped-attribute-key",
+        attributes={"`content_type`": "`application/javascript`", "**methods**": ["`get`"]},
+    )["entity"]
+    assert endpoint["attributes"]["content_type"] == "application/javascript"
+    assert endpoint["attributes"]["methods"] == ["GET"]
