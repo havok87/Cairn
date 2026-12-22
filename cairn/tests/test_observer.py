@@ -2383,3 +2383,24 @@ def test_output_parser_recovers_nested_structured_payload_from_wrapper() -> None
     payload = extract_json_object(raw)
     assert payload["description"] == "nested probe result"
     assert payload["entities"][0]["name"] == "10.0.0.10"
+
+
+def test_extractor_accepts_typed_string_entities() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    "credential:alice:secret",
+                    "host:10.0.0.5",
+                    "service:10.0.0.5:443/tcp",
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert [entity.key for entity in obs.entities] == [
+        ("credential", "alice:secret"),
+        ("host", "10.0.0.5"),
+        ("service", "10.0.0.5:443/tcp"),
+    ]

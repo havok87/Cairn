@@ -1224,6 +1224,8 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     if key is None:
         observation.warnings.append(f"skipped malformed entity {item!r:.120}")
         return
+    if isinstance(item, str):
+        item = {"type": key[0], "name": key[1], "attributes": {}}
     attributes = item.get("attributes")
     if not isinstance(attributes, dict):
         attributes = item.get("attrs")
