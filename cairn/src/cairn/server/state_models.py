@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from cairn.dispatcher.observer.extractor import (
     camel_to_snake,
     clean_surface_token,
+    coerce_json_mapping,
     normalize_entity_type,
     normalize_parameter_name,
     normalize_technique_id,
@@ -229,6 +230,11 @@ class UpsertEntityRequest(BaseModel):
     @classmethod
     def strip_entity_name(cls, value: Any) -> Any:
         return value.strip() if isinstance(value, str) else value
+
+    @field_validator("attributes", mode="before")
+    @classmethod
+    def parse_json_attributes(cls, value: Any) -> Any:
+        return coerce_json_mapping(value) if isinstance(value, str) else value
 
     @field_validator("confidence", mode="before")
     @classmethod
@@ -455,6 +461,11 @@ class InventoryEndpoint(BaseModel):
             return value
         return value.strip() or None
 
+    @field_validator("attributes", mode="before")
+    @classmethod
+    def parse_json_attributes(cls, value: Any) -> Any:
+        return coerce_json_mapping(value) if isinstance(value, str) else value
+
 
 class InventoryCredential(BaseModel):
     name: str = Field(min_length=1)
@@ -472,6 +483,11 @@ class InventoryCredential(BaseModel):
         if not isinstance(value, str):
             return value
         return value.strip() or None
+
+    @field_validator("attributes", mode="before")
+    @classmethod
+    def parse_json_attributes(cls, value: Any) -> Any:
+        return coerce_json_mapping(value) if isinstance(value, str) else value
 
 
 class ImportInventoryRequest(BaseModel):

@@ -2363,3 +2363,44 @@ def test_policy_normalizes_wrapped_and_percentage_weight_and_threshold(
     policy = response.json()["policy"]
     assert policy["weights"] == {"web/sqli": 1.5, "web/xss": 0.8}
     assert policy["coverage_threshold"] == 0.8
+
+
+def test_state_and_inventory_accept_json_stringified_attributes(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/string-attrs",
+        attributes=json.dumps({"methods": ["get"], "params": ["id"]}),
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["GET"]
+    assert endpoint["attributes"]["params"] == ["id"]
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                {
+                    "url": "https://app.test/string-inventory-attrs",
+                    "attributes": json.dumps(
+                        {"headers": {"Content-Type": "image/png"}}
+                    ),
+                }
+            ],
+            "credentials": [
+                {
+                    "name": "erin:secret",
+                    "attributes": json.dumps({"username": "erin", "verified": "yes"}),
+                }
+            ],
+        },
+    )
+    assert response.status_code == 200, response.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    by_name = {entity["name"]: entity for entity in state["entities"]}
+    inv = by_name["https://app.test/string-inventory-attrs"]
+    assert inv["attributes"]["headers"] == {"Content-Type": "image/png"}
+    cred = by_name["erin:secret"]
+    assert cred["attributes"]["username"] == "erin"
+    assert cred["attributes"]["verified"] is True
