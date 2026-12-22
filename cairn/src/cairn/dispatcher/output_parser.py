@@ -94,15 +94,50 @@ def strip_trailing_json_commas(text: str) -> str:
     return "".join(output)
 
 
+def escape_invalid_json_control_chars(text: str) -> str:
+    """Escape raw control characters inside JSON strings while preserving valid escapes."""
+    output: list[str] = []
+    in_string = False
+    escaped = False
+    for char in text:
+        if in_string:
+            if escaped:
+                output.append(char)
+                escaped = False
+                continue
+            if char == "\\":
+                output.append(char)
+                escaped = True
+                continue
+            if char == '"':
+                output.append(char)
+                in_string = False
+                continue
+            if ord(char) < 32:
+                output.append(json.dumps(char)[1:-1])
+                continue
+            output.append(char)
+            continue
+        if char == '"':
+            in_string = True
+        output.append(char)
+    return "".join(output)
+
+
 def load_json_tolerant(text: str) -> Any:
-    """Parse JSON, retrying after removing trailing commas outside strings."""
+    """Parse JSON, retrying after comma and control-character sanitization."""
     try:
         return json.loads(text)
     except json.JSONDecodeError as exc:
         sanitized = strip_trailing_json_commas(text)
-        if sanitized != text:
+        try:
+            return json.loads(sanitized)
+        except json.JSONDecodeError:
+            pass
+        escaped = escape_invalid_json_control_chars(sanitized)
+        if escaped != sanitized:
             try:
-                return json.loads(sanitized)
+                return json.loads(escaped)
             except json.JSONDecodeError:
                 pass
         raise exc
@@ -175,6 +210,9 @@ def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
         sanitized = strip_trailing_json_commas(segment)
         if sanitized != segment:
             variants.append(sanitized)
+        escaped_variant = escape_invalid_json_control_chars(sanitized)
+        if escaped_variant != sanitized:
+            variants.append(escaped_variant)
         for variant in variants:
             variant = variant.strip()
             if not variant:

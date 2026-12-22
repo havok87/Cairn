@@ -5280,3 +5280,11 @@ def test_confidence_percent_with_wrappers_around_number_only() -> None:
         )
     )
     assert abs(obs.entities[0].confidence - 0.85) < 1e-6
+
+
+def test_output_parser_tolerates_raw_control_newlines_inside_json_strings() -> None:
+    raw = '{"accepted": true, "data": {"description": "line1\nline2", "techniques": []}}'
+    assert extract_json_object(raw) == {
+        "accepted": True,
+        "data": {"description": "line1\nline2", "techniques": []},
+    }
