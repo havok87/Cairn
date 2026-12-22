@@ -3886,3 +3886,23 @@ def test_nested_response_unknown_keys_strip_markdown_wrappers() -> None:
     response = obs.entities[0].attributes["response"]
     assert response["X-Custom"] == "value"
     assert response["content_type"] == "text/css"
+
+
+def test_string_relation_endpoints_unwrap_url_style_wrappers() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "relations": [
+                    {
+                        "source": "<https://app.test/child>",
+                        "target": "(https://app.test/parent)",
+                        "relation_type": "discovered_from",
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.relations[0].source == ("endpoint", "https://app.test/child")
+    assert obs.relations[0].target == ("endpoint", "https://app.test/parent")

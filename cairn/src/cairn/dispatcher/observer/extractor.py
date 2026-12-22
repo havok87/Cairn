@@ -1365,7 +1365,7 @@ def _raw_entity_name(value: dict[str, Any]) -> Any:
 
 
 def _entity_key_from_string(value: str) -> EntityKey | None:
-    clean = strip_markdown_wrappers(value)
+    clean = strip_url_wrappers(value)
     if not clean:
         return None
     prefix, separator, remainder = clean.partition(":")
