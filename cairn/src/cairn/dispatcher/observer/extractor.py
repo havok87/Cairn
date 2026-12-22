@@ -1106,8 +1106,16 @@ def _parse_header_list(raw_headers: list[object]) -> dict[str, object]:
                 header_item.get("name")
                 or header_item.get("key")
                 or header_item.get("header")
+                or header_item.get("header_name")
+                or header_item.get("headerName")
+                or header_item.get("field")
             )
             raw_value = header_item.get("value", "")
+            if "value" not in header_item:
+                for value_key in ("header_value", "headerValue", "val"):
+                    if value_key in header_item:
+                        raw_value = header_item[value_key]
+                        break
             parsed_headers_entry = (
                 (raw_name, raw_value)
                 if isinstance(raw_name, str) and raw_name.strip()

@@ -2088,3 +2088,24 @@ def test_upsert_strips_wrappers_from_header_names(client: TestClient, project_id
         "Content-Type": "application/json",
         "X-Test": "1",
     }
+
+
+def test_upsert_accepts_header_name_and_value_aliases(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/header-aliases",
+        attributes={
+            "headers": [
+                {"headerName": "Location", "headerValue": "/next"},
+                {"field": "X-Test", "val": "1"},
+            ]
+        },
+    )["entity"]
+    assert endpoint["attributes"]["headers"] == {
+        "Location": "/next",
+        "X-Test": "1",
+    }

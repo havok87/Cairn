@@ -123,8 +123,16 @@ def _coerce_header_map(value: Any) -> dict[str, Any] | None:
                     header_item.get("name")
                     or header_item.get("key")
                     or header_item.get("header")
+                    or header_item.get("header_name")
+                    or header_item.get("headerName")
+                    or header_item.get("field")
                 )
                 raw_value = header_item.get("value", "")
+                if "value" not in header_item:
+                    for value_key in ("header_value", "headerValue", "val"):
+                        if value_key in header_item:
+                            raw_value = header_item[value_key]
+                            break
                 if (
                     isinstance(raw_name, str)
                     and raw_name.strip()

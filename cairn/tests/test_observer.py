@@ -2245,3 +2245,30 @@ def test_innovator_merges_wrapped_duplicate_scope_and_header_values() -> None:
     attributes = innovation.details["attributes"]
     assert attributes["methods"] == ["GET", "post"]
     assert attributes["headers"] == {"X-Test": "2"}
+
+
+def test_extractor_accepts_header_name_and_value_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/header-aliases",
+                        "attributes": {
+                            "headers": [
+                                {"headerName": "Content-Type", "headerValue": "image/png"},
+                                {"field": "X-Test", "val": "1"},
+                            ]
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.entities[0].attributes["headers"] == {
+        "Content-Type": "image/png",
+        "X-Test": "1",
+    }
