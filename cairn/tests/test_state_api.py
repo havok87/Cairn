@@ -1848,3 +1848,22 @@ def test_upsert_infers_methods_from_cors_header_and_canonicalizes_portless_servi
         json={"entity_type": "service", "name": "app.test:abc/tcp", "attributes": {}},
     )
     assert invalid.status_code == 422
+
+
+def test_upsert_rejects_malformed_dns_labels_and_canonicalizes_service_trailing_slash(
+    client: TestClient, project_id: str
+) -> None:
+    bad_host = client.post(
+        f"/projects/{project_id}/state/entities",
+        json={"entity_type": "host", "name": "-bad.test", "attributes": {}},
+    )
+    assert bad_host.status_code == 422
+    bad_domain = client.post(
+        f"/projects/{project_id}/state/entities",
+        json={"entity_type": "domain", "name": "bad-.test", "attributes": {}},
+    )
+    assert bad_domain.status_code == 422
+    service = _entity(
+        client, project_id, entity_type="service", name="app.test:443/tcp/"
+    )["entity"]
+    assert service["name"] == "app.test:443/tcp"

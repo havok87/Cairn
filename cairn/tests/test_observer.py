@@ -1626,3 +1626,24 @@ def test_extractor_discovers_header_endpoints_and_allow_methods() -> None:
     assert by_name["https://app.test/next"].attributes["params"] == ["x"]
     assert "https://app.test/api" in by_name
     assert by_name["https://app.test/start"].attributes["methods"] == ["GET", "POST"]
+
+
+def test_extractor_extracts_path_template_params_and_merges_header_params() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/users/{id:int}",
+                        "attributes": {"headers": {"Location": "?next=1"}},
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = obs.entities[0]
+    assert endpoint.name == "https://app.test/users/{id:int}"
+    assert endpoint.attributes["params"] == ["id", "next"]
