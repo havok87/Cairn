@@ -1659,6 +1659,205 @@ def _add_html_discovered_endpoints(observation: ExtractedObservation) -> None:
     observation.entities.extend(extra)
 
 
+OPENAPI_METHOD_KEYS = frozenset(
+    {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
+)
+
+
+def _iter_api_spec_mappings(value: object, depth: int = 0) -> list[dict[str, Any]]:
+    """Collect JSON API-spec mappings from nested attributes or JSON strings."""
+    if depth > 3:
+        return []
+    if isinstance(value, dict):
+        found = [value]
+        for nested in value.values():
+            found.extend(_iter_api_spec_mappings(nested, depth + 1))
+        return found
+    if isinstance(value, list):
+        found: list[dict[str, Any]] = []
+        for nested in value[:25]:
+            found.extend(_iter_api_spec_mappings(nested, depth + 1))
+        return found
+    if isinstance(value, str):
+        stripped = value.lstrip("\ufeff").strip()
+        if len(stripped) < 2_000_000 and stripped.startswith(("{", "{")):
+            try:
+                parsed = load_json_tolerant(stripped)
+            except json.JSONDecodeError:
+                return []
+            if isinstance(parsed, dict):
+                found = [parsed]
+                for nested in parsed.values():
+                    found.extend(_iter_api_spec_mappings(nested, depth + 1))
+                return found
+        return []
+    return []
+
+
+def _api_operation_params(path_item: object, operation: object) -> list[str]:
+    params: set[str] = set()
+    for container in (path_item, operation):
+        if not isinstance(container, dict):
+            continue
+        raw_params = container.get("parameters")
+        if not isinstance(raw_params, list):
+            continue
+        for parameter in raw_params:
+            if not isinstance(parameter, dict):
+                continue
+            raw_name = parameter.get("name")
+            if isinstance(raw_name, str):
+                clean_param = normalize_parameter_name(raw_name)
+                if clean_param:
+                    params.add(clean_param)
+    return sorted(params)
+
+
+def _add_api_spec_endpoints(observation: ExtractedObservation) -> None:
+    """Materialize endpoint operations from embedded OpenAPI/Swagger JSON specs."""
+    endpoints_by_key = {
+        (entity.entity_type, endpoint_canonical_key(entity.name)): entity
+        for entity in observation.entities
+        if entity.entity_type == "endpoint"
+    }
+    seen_relations = {
+        (relation.source, relation.target, relation.relation_type)
+        for relation in observation.relations
+    }
+    extra: list[EntityObservation] = []
+    for entity in list(observation.entities):
+        if entity.entity_type != "endpoint":
+            continue
+        parent_url = entity.name
+        if not parent_url.lower().startswith(("http://", "https://")):
+            continue
+        try:
+            parent_split = urlsplit(parent_url)
+            parent_host = (parent_split.hostname or "").lower()
+        except ValueError:
+            continue
+        if not parent_host:
+            continue
+        root_url = f"{parent_split.scheme}://{parent_split.netloc}"
+        seen_specs: set[str] = set()
+        for mapping in _iter_api_spec_mappings(entity.attributes):
+            marker = mapping.get("openapi") or mapping.get("swagger")
+            paths = mapping.get("paths")
+            if not marker or not isinstance(paths, dict):
+                continue
+            spec_key = json.dumps(mapping, sort_keys=True, default=str)[:4000]
+            if spec_key in seen_specs:
+                continue
+            seen_specs.add(spec_key)
+            base_url = root_url
+            servers = mapping.get("servers")
+            if isinstance(servers, list):
+                for server in servers:
+                    if not isinstance(server, dict):
+                        continue
+                    raw_server = server.get("url")
+                    if not isinstance(raw_server, str) or not raw_server.strip():
+                        continue
+                    cleaned_server = strip_url_wrappers(raw_server)
+                    if cleaned_server.lower().startswith(("http://", "https://")):
+                        try:
+                            server_host = (urlsplit(cleaned_server).hostname or "").lower()
+                        except ValueError:
+                            continue
+                        if server_host == parent_host:
+                            base_url = cleaned_server.rstrip("/")
+                            break
+                    elif cleaned_server.startswith("/"):
+                        base_url = urljoin(root_url + "/", cleaned_server).rstrip("/")
+                        break
+            elif isinstance(mapping.get("host"), str) and mapping.get("host", "").strip():
+                schemes = mapping.get("schemes")
+                scheme = parent_split.scheme
+                if isinstance(schemes, list) and schemes and isinstance(schemes[0], str):
+                    candidate_scheme = schemes[0].strip().lower()
+                    if candidate_scheme in ("http", "https"):
+                        scheme = candidate_scheme
+                base_path = mapping.get("basePath") if isinstance(mapping.get("basePath"), str) else ""
+                base_url = f"{scheme}://{mapping['host'].strip()}{base_path}".rstrip("/")
+            elif isinstance(mapping.get("basePath"), str) and mapping.get("basePath"):
+                base_url = urljoin(root_url + "/", strip_url_wrappers(mapping["basePath"])).rstrip("/")
+            for raw_path, path_item in paths.items():
+                if not isinstance(raw_path, str) or not isinstance(path_item, dict):
+                    continue
+                clean_path = raw_path.strip()
+                if not clean_path:
+                    continue
+                if clean_path.lower().startswith(("http://", "https://")):
+                    full_url = clean_path
+                else:
+                    full_url = f"{base_url}/{clean_path.lstrip('/')}"
+                try:
+                    resolved_host = (urlsplit(full_url).hostname or "").lower()
+                except ValueError:
+                    continue
+                if resolved_host != parent_host:
+                    continue
+                methods = sorted(
+                    key.upper()
+                    for key in path_item
+                    if isinstance(key, str) and key.lower() in OPENAPI_METHOD_KEYS
+                )
+                if not methods:
+                    continue
+                params = set(extract_url_params(full_url))
+                for method_key in path_item:
+                    if isinstance(method_key, str) and method_key.lower() in OPENAPI_METHOD_KEYS:
+                        params.update(_api_operation_params(path_item, path_item[method_key]))
+                name = _canonical_entity_name("endpoint", full_url)
+                if name is None:
+                    continue
+                if len(extra) >= 100:
+                    break
+                key = ("endpoint", endpoint_canonical_key(name))
+                known_endpoint = endpoints_by_key.get(key)
+                if known_endpoint is not None:
+                    existing_methods = known_endpoint.attributes.get("methods")
+                    merged_methods = set(methods)
+                    if isinstance(existing_methods, list):
+                        merged_methods.update(
+                            normalize_http_method(item)
+                            for item in existing_methods
+                            if isinstance(item, str) and item.strip()
+                        )
+                    known_endpoint.attributes["methods"] = sorted(merged_methods)
+                    if params:
+                        existing_params = known_endpoint.attributes.get("params")
+                        merged_params = set(params)
+                        if isinstance(existing_params, list):
+                            merged_params.update(
+                                normalize_parameter_name(str(item))
+                                for item in existing_params
+                                if isinstance(item, str) and item.strip()
+                            )
+                        known_endpoint.attributes["params"] = sorted(
+                            param for param in merged_params if param
+                        )
+                else:
+                    attrs: dict[str, object] = {"methods": methods}
+                    if params:
+                        attrs["params"] = sorted(params)
+                    discovered = EntityObservation(
+                        "endpoint",
+                        name,
+                        attrs,
+                        max(entity.confidence, TEXT_FALLBACK_CONFIDENCE),
+                    )
+                    endpoints_by_key[key] = discovered
+                    extra.append(discovered)
+                if key != entity.key:
+                    relation = RelationObservation(key, entity.key, "discovered_from")
+                    relation_key = (relation.source, relation.target, relation.relation_type)
+                    if relation_key not in seen_relations:
+                        seen_relations.add(relation_key)
+                        observation.relations.append(relation)
+    observation.entities.extend(extra)
+
+
 def is_static_asset(name: str, attributes: dict[str, object] | None = None) -> bool:
     """Whether an entity name or declared content type points at a static asset."""
     raw = name.split("?", 1)[0].split("#", 1)[0]
@@ -2081,6 +2280,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         _add_text_hosts(observation, seen_text_keys, description)
     _add_header_discovered_endpoints(observation)
     _add_html_discovered_endpoints(observation)
+    _add_api_spec_endpoints(observation)
     _add_header_credentials(observation)
     _add_structured_credentials(observation)
     _add_url_credentials(observation)

@@ -1635,6 +1635,44 @@ def test_extractor_discovers_header_endpoints_and_allow_methods() -> None:
     assert by_name["https://app.test/start"].attributes["methods"] == ["GET", "POST"]
 
 
+def test_extractor_discovers_endpoints_from_embedded_openapi_spec() -> None:
+    spec = {
+        "openapi": "3.0.0",
+        "servers": [{"url": "https://app.test/api"}],
+        "paths": {
+            "/pets/{petId}": {
+                "parameters": [{"name": "petId", "in": "path"}],
+                "get": {"responses": {}},
+                "post": {
+                    "parameters": [{"name": "dryRun", "in": "query"}],
+                    "responses": {},
+                },
+            },
+            "/health": {"get": {"responses": {}}},
+        },
+    }
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/docs",
+                        "attributes": {"response": {"body": json.dumps(spec)}},
+                    }
+                ],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    pets = by_key[("endpoint", "https://app.test/api/pets/{petId}")]
+    assert pets.attributes["methods"] == ["GET", "POST"]
+    assert pets.attributes["params"] == ["dryRun", "petId"]
+    health = by_key[("endpoint", "https://app.test/api/health")]
+    assert health.attributes["methods"] == ["GET"]
+
+
 def test_extractor_discovers_same_host_endpoints_from_csp_headers() -> None:
     obs = extract_observation(
         json.dumps(
