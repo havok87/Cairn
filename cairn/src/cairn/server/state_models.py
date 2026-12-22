@@ -14,7 +14,10 @@ CoverageBasis = Literal["discovered", "inventory"]
 
 
 def _normalize_policy_technique(value: str) -> str:
-    return normalize_technique_id(value)
+    normalized = normalize_technique_id(value)
+    if normalized and not any(char.isalnum() for char in normalized):
+        return ""
+    return normalized
 
 
 class Entity(BaseModel):
@@ -116,26 +119,28 @@ class EngagementPolicy(BaseModel):
     @classmethod
     def clean_blocked_techniques(cls, value: Any) -> Any:
         if isinstance(value, list):
-            return list(
-                dict.fromkeys(
-                    _normalize_policy_technique(item)
-                    for item in value
-                    if isinstance(item, str) and item.strip()
-                )
-            )
+            cleaned: list[str] = []
+            for item in value:
+                if not isinstance(item, str) or not item.strip():
+                    continue
+                normalized = _normalize_policy_technique(item)
+                if normalized:
+                    cleaned.append(normalized)
+            return list(dict.fromkeys(cleaned))
         return value
 
     @field_validator("allowed_categories", mode="before")
     @classmethod
     def clean_allowed_categories(cls, value: Any) -> Any:
         if isinstance(value, list):
-            return list(
-                dict.fromkeys(
-                    item.strip().lower()
-                    for item in value
-                    if isinstance(item, str) and item.strip()
-                )
-            )
+            cleaned: list[str] = []
+            for item in value:
+                if not isinstance(item, str) or not item.strip():
+                    continue
+                normalized = item.strip().lower()
+                if any(char.isalnum() for char in normalized):
+                    cleaned.append(normalized)
+            return list(dict.fromkeys(cleaned))
         return value
 
     @field_validator("weights", mode="before")
