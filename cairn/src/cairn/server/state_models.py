@@ -618,16 +618,27 @@ class ProcessObservationRequest(BaseModel):
 class InventoryEndpoint(BaseModel):
     url: str = Field(
         min_length=1,
-        validation_alias=AliasChoices("url", "uri", "link"),
+        validation_alias=AliasChoices(
+            "url", "uri", "link", "endpoint", "endpointUrl", "endpoint_url", "href"
+        ),
     )
     methods: list[str] = Field(
         default_factory=list,
-        validation_alias=AliasChoices("methods", "method", "verbs"),
+        validation_alias=AliasChoices(
+            "methods", "method", "verbs", "http_methods", "httpMethods"
+        ),
     )
     params: list[str] = Field(
         default_factory=list,
         validation_alias=AliasChoices(
-            "params", "parameters", "parameter", "params_list"
+            "params",
+            "parameters",
+            "parameter",
+            "params_list",
+            "query_params",
+            "queryParams",
+            "body_params",
+            "bodyParams",
         ),
     )
     module: str | None = Field(
@@ -652,6 +663,13 @@ class InventoryEndpoint(BaseModel):
             isinstance(item, (str, dict, list)) for item in value
         ):
             return surface_list_items(value)
+        if isinstance(value, dict):
+            return [
+                clean_item
+                for key in value
+                if isinstance(key, str)
+                and (clean_item := clean_surface_token(key))
+            ]
         return value
 
     @field_validator("module", mode="before")

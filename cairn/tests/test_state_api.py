@@ -3675,3 +3675,28 @@ def test_processed_observation_accepts_field_aliases(client: TestClient, project
     body = response.json()
     assert body["structured"] == {"entities": []}
     assert body["innovations"] == [{"kind": "attribute_update"}]
+
+
+def test_inventory_endpoint_accepts_uri_method_and_param_field_aliases(
+    client: TestClient, project_id: str
+) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                {
+                    "endpointUrl": "https://app.test/alias-openapi",
+                    "httpMethods": "GET|POST",
+                    "queryParams": {"id": "query", "page": 2},
+                }
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    endpoint = next(
+        entity
+        for entity in client.get(f"/projects/{project_id}/state").json()["entities"]
+        if entity["name"] == "https://app.test/alias-openapi"
+    )
+    assert endpoint["attributes"]["methods"] == ["GET", "POST"]
+    assert endpoint["attributes"]["params"] == ["id", "page"]
