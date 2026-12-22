@@ -101,6 +101,10 @@ TECHNIQUE_ALIASES: dict[str, str] = {
     "service_fingerprint": "recon/service_version",
     "port_scanning": "recon/port_scan",
     "known_vulnerability_check": "vuln/known_cve",
+    "rce": "web/command_injection",
+    "lfi": "web/path_traversal",
+    "cve": "vuln/known_cve",
+    "authz": "web/authz_bypass",
 }
 
 

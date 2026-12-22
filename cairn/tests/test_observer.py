@@ -2719,6 +2719,9 @@ def test_normalize_technique_id_accepts_category_qualified_aliases() -> None:
     assert normalize_technique_id("web/content_discovery") == "web/content_discovery"
     assert normalize_technique_id("`web/sql_injection.`") == "web/sqli"
     assert normalize_technique_id(" **web/xss,** ") == "web/xss"
+    assert normalize_technique_id("rce") == "web/command_injection"
+    assert normalize_technique_id("`LFI`") == "web/path_traversal"
+    assert normalize_technique_id("CVE") == "vuln/known_cve"
 
 
 def test_extractor_accepts_next_actions_and_recommendations_follow_up_aliases() -> None:
