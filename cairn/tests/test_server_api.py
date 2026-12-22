@@ -371,6 +371,12 @@ def test_models_accept_common_field_aliases() -> None:
     )
     assert complete.from_ == ["f001"]
     assert complete.description == "done"
+    assert CompleteRequest.model_validate(
+        {"facts": ["f002"], "details": "facts done", "worker": "w1"}
+    ).from_ == ["f002"]
+    assert CreateIntentRequest.model_validate(
+        {"evidence": ["f003"], "text": "probe", "author": "alice"}
+    ).from_ == ["f003"]
     assert ReopenRequest.model_validate(
         {"reason": "retry", "author": "alice"}
     ).description == "retry"

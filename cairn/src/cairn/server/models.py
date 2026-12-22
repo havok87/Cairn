@@ -164,7 +164,9 @@ class CreateHintRequest(BaseModel):
 class CreateIntentRequest(BaseModel):
     from_: list[str] = Field(
         alias="from",
-        validation_alias=AliasChoices("from", "from_", "sources"),
+        validation_alias=AliasChoices(
+            "from", "from_", "sources", "facts", "evidence", "inputs", "dependencies"
+        ),
         min_length=1,
     )
     description: str = Field(
@@ -233,7 +235,9 @@ class ConcludeRequest(BaseModel):
 class CompleteRequest(BaseModel):
     from_: list[str] = Field(
         alias="from",
-        validation_alias=AliasChoices("from", "from_", "sources"),
+        validation_alias=AliasChoices(
+            "from", "from_", "sources", "facts", "evidence", "inputs", "dependencies"
+        ),
         min_length=1,
     )
     description: str = Field(
