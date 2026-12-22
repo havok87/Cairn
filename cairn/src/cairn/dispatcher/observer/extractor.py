@@ -684,12 +684,16 @@ def _unwrap(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _description(data: dict[str, Any]) -> str:
-    description = data.get("description")
-    if isinstance(description, str):
-        return description.strip()
+    for key in ("description", "summary", "message"):
+        description = data.get(key)
+        if isinstance(description, str) and description.strip():
+            return description.strip()
     fact = data.get("fact")
-    if isinstance(fact, dict) and isinstance(fact.get("description"), str):
-        return fact["description"].strip()
+    if isinstance(fact, dict):
+        for key in ("description", "summary", "message"):
+            description = fact.get(key)
+            if isinstance(description, str) and description.strip():
+                return description.strip()
     return ""
 
 
