@@ -533,9 +533,21 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     for item in _list(data, "techniques_applied", observation.warnings, allow_single_mapping=True):
         _add_technique(observation, item)
     seen_follow_ups: set[str] = set()
-    follow_up_items = _list(data, "follow_up_suggestions", observation.warnings)
+    follow_up_items = _list(
+        data,
+        "follow_up_suggestions",
+        observation.warnings,
+        allow_single_string=True,
+    )
     if "follow_ups" in data:
-        follow_up_items.extend(_list(data, "follow_ups", observation.warnings))
+        follow_up_items.extend(
+            _list(
+                data,
+                "follow_ups",
+                observation.warnings,
+                allow_single_string=True,
+            )
+        )
     for item in follow_up_items:
         if not isinstance(item, str):
             continue
@@ -572,12 +584,19 @@ def _description(data: dict[str, Any]) -> str:
 
 
 def _list(
-    data: dict[str, Any], key: str, warnings: list[str], *, allow_single_mapping: bool = False
+    data: dict[str, Any],
+    key: str,
+    warnings: list[str],
+    *,
+    allow_single_mapping: bool = False,
+    allow_single_string: bool = False,
 ) -> list[Any]:
     value = data.get(key, [])
     if isinstance(value, list):
         return value
     if allow_single_mapping and isinstance(value, dict):
+        return [value]
+    if allow_single_string and isinstance(value, str) and value.strip():
         return [value]
     warnings.append(f"{key} is not a list")
     return []
