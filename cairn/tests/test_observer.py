@@ -922,6 +922,16 @@ def test_text_fallback_skips_malformed_absolute_urls() -> None:
     assert obs.entities[0].attributes == {"params": ["role", "scope"]}
 
 
+def test_extractor_idna_encodes_wildcard_domain_suffix() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[{"type": "domain", "name": "*.BÜCHER.Example"}],
+        )
+    )
+    assert obs.entities[0].name == "*.xn--bcher-kva.example"
+
+
 def test_low_confidence_entity_is_suppressed() -> None:
     obs = extract_observation(
         json.dumps({"description": "d", "entities": [{"type": "host", "name": "h", "confidence": 0.1}]})

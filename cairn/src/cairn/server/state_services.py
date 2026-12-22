@@ -396,11 +396,14 @@ def upsert_entity(
             if ch != "."
         ):
             raise HTTPException(422, "domain name contains invalid label characters")
+        wildcard_prefix = "*." if entity_name.startswith("*.") else ""
+        encode_target = entity_name[2:] if wildcard_prefix else entity_name
         try:
-            entity_name = entity_name.encode("idna").decode("ascii")
+            encoded_target = encode_target.encode("idna").decode("ascii")
         except (UnicodeError, ValueError):
-            pass
-        normalized_candidate = entity_name[2:] if entity_name.startswith("*.") else entity_name
+            encoded_target = encode_target
+        entity_name = f"{wildcard_prefix}{encoded_target}" if wildcard_prefix else encoded_target
+        normalized_candidate = entity_name[2:] if wildcard_prefix else entity_name
         if not _valid_dns_labels(normalized_candidate):
             raise HTTPException(422, "domain name contains invalid label characters")
     elif body.entity_type == "network":

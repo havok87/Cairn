@@ -175,6 +175,10 @@ def test_upsert_domain_canonicalizes_idna(client: TestClient, project_id: str) -
         client, project_id, entity_type="domain", name="*.Example.COM."
     )["entity"]
     assert wildcard["name"] == "*.example.com"
+    unicode_wildcard = _entity(
+        client, project_id, entity_type="domain", name="*.BÜCHER.Example"
+    )["entity"]
+    assert unicode_wildcard["name"] == "*.xn--bcher-kva.example"
 
 
 def test_upsert_host_and_service_canonicalize_idna(client: TestClient, project_id: str) -> None:

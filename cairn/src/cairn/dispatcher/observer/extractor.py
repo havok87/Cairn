@@ -470,11 +470,14 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
         candidate = value[2:] if value.startswith("*.") else value
         if not candidate or candidate == "*" or any(not label for label in candidate.split(".")):
             return None
+        wildcard_prefix = "*." if value.startswith("*.") else ""
+        encode_target = value[2:] if wildcard_prefix else value
         try:
-            encoded = value.encode("idna").decode("ascii")
+            encoded_target = encode_target.encode("idna").decode("ascii")
         except (UnicodeError, ValueError):
-            encoded = value
-        candidate_encoded = encoded[2:] if encoded.startswith("*.") else encoded
+            encoded_target = encode_target
+        encoded = f"{wildcard_prefix}{encoded_target}" if wildcard_prefix else encoded_target
+        candidate_encoded = encoded[2:] if wildcard_prefix else encoded
         return encoded if _valid_dns_labels(candidate_encoded) else None
     if entity_type == "host":
         value = clean.lower().rstrip(".")
