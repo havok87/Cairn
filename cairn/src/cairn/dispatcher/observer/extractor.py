@@ -327,7 +327,7 @@ def _allow_header_methods(headers: object) -> set[str]:
             if not isinstance(item, str):
                 continue
             for token in re.split(r"[,\s;]+", item):
-                method = token.strip().upper()
+                method = token.strip().strip("\"'`*").upper()
                 if method and re.fullmatch(r"[A-Z][A-Z0-9_-]{0,31}", method):
                     methods.add(method)
     return methods
