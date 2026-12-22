@@ -1051,6 +1051,16 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 )
             else:
                 cleaned_response[canonical_key] = value
+        for first_key, second_key in (
+            ("content_type", "content-type"),
+            ("mime_type", "mime-type"),
+        ):
+            if first_key in cleaned_response and second_key in cleaned_response:
+                cleaned_response[first_key] = _merge_surface_attribute_values(
+                    first_key,
+                    cleaned_response[first_key],
+                    cleaned_response.pop(second_key),
+                )
         for header_field in ("headers", "response_headers"):
             if header_field not in cleaned_response:
                 continue
