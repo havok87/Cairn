@@ -7,7 +7,7 @@ from typing import Any
 
 
 FENCED_BLOCK_RE = re.compile(
-    r"(?P<fence>`{3,}|~{3,})(?:[ \t]*json)?[ \t]*\r?\n?(.*?)(?P=fence)",
+    r"(?P<fence>`{3,}|~{3,})[ \t]*(?:(?:jsonc?|json5|javascript|js))?[ \t]*\r?\n?(.*?)(?P=fence)",
     re.IGNORECASE | re.DOTALL,
 )
 

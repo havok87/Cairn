@@ -2628,6 +2628,14 @@ def test_output_parser_accepts_python_literal_dict_objects() -> None:
     assert ("endpoint", "https://app.test/py") in {e.key for e in obs.entities}
 
 
+def test_output_parser_accepts_jsonc_and_javascript_fence_labels() -> None:
+    for label in ("jsonc", "JSON5", "javascript", "js"):
+        payload = extract_json_object(
+            f"```{label}\n{{\"description\":\"{label}\",\"techniques\":[]}}\n```"
+        )
+        assert payload["description"] == label
+
+
 def test_output_parser_strips_utf8_bom() -> None:
     payload = extract_json_object(
         '\ufeff```json\n{"description":"bom","techniques":[]}\n```'
