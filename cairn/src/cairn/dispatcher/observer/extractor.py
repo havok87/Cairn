@@ -52,6 +52,30 @@ MAX_EXTRACTED_WARNINGS = 50
 IPV4_RE = re.compile(r"\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b")
 URL_RE = re.compile(r"\bhttps?://[^\s\"'<>`]+", re.IGNORECASE)
 
+TECHNIQUE_ALIASES: dict[str, str] = {
+    "host_discovery": "recon/host_discovery",
+    "port_scan": "recon/port_scan",
+    "subdomain_enum": "recon/subdomain_enum",
+    "service_version": "recon/service_version",
+    "content_discovery": "web/content_discovery",
+    "known_cve": "vuln/known_cve",
+    "default_credentials": "auth/default_credentials",
+    "authz_bypass": "web/authz_bypass",
+    "sqli": "web/sqli",
+    "command_injection": "web/command_injection",
+    "path_traversal": "web/path_traversal",
+    "ssrf": "web/ssrf",
+    "xss": "web/xss",
+    "credential_reuse": "auth/credential_reuse",
+    "verify_and_extract": "exploit/verify_and_extract",
+}
+
+
+def normalize_technique_id(value: str) -> str:
+    cleaned = re.sub(r"\s*/\s*", "/", value.strip().lower())
+    cleaned = re.sub(r"\s+", "_", cleaned)
+    return TECHNIQUE_ALIASES.get(cleaned, cleaned)
+
 EntityKey = tuple[str, str]
 
 STATIC_ASSET_EXTENSIONS = (
@@ -1011,7 +1035,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
     parameter = raw_param.strip() if isinstance(raw_param, str) and raw_param.strip() else None
     observation.techniques.append(
         TechniqueResult(
-            technique=re.sub(r"\s*/\s*", "/", technique.strip().lower()),
+            technique=normalize_technique_id(technique),
             result=result,
             details=details if isinstance(details, str) else str(details),
             target_id=target_id,

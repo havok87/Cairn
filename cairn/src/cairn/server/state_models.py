@@ -6,13 +6,15 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from cairn.dispatcher.observer.extractor import normalize_technique_id
+
 EntityType = Literal["host", "service", "endpoint", "credential", "domain", "network", "module"]
 CoverageStatus = Literal["untested", "queued", "testing", "vulnerable", "not_vulnerable", "error"]
 CoverageBasis = Literal["discovered", "inventory"]
 
 
 def _normalize_policy_technique(value: str) -> str:
-    return re.sub(r"\s*/\s*", "/", value.strip().lower())
+    return normalize_technique_id(value)
 
 
 class Entity(BaseModel):
@@ -218,7 +220,7 @@ class SeedCoverageItem(BaseModel):
     def normalize_technique(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        return re.sub(r"\s*/\s*", "/", value.strip().lower())
+        return normalize_technique_id(value)
 
     @field_validator("identity_id", mode="before")
     @classmethod
