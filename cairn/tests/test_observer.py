@@ -1721,3 +1721,27 @@ def test_observer_resolves_relation_endpoint_alias_against_existing_state(live_s
         and relation.relation_type == "discovered_from"
         for relation in state.relations
     )
+
+
+def test_observer_resolves_coverage_for_observed_endpoint_alias_without_diff(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    endpoint = client.upsert_entity(pid, "endpoint", "https://app.test/root", {})[0]
+    raw = _wrapped(
+        description="d",
+        entities=[{"type": "endpoint", "name": "https://app.test/root/", "attributes": {}}],
+        techniques_applied=[
+            {
+                "target": {"type": "endpoint", "name": "https://app.test/root/"},
+                "technique": "web/xss",
+                "result": "not_vulnerable",
+            }
+        ],
+    )
+    process_worker_output(client, pid, "w1", raw)
+    state = client.get_system_state(pid)
+    assert any(
+        cell.target_entity_id == endpoint.id
+        and cell.technique == "web/xss"
+        and cell.status == "not_vulnerable"
+        for cell in state.coverage
+    )

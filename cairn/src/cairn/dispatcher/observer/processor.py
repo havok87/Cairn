@@ -95,6 +95,15 @@ def process_worker_output(
     return result
 
 
+def _lookup_entity_id(
+    ids_by_key: dict[EntityKey, str], key: EntityKey
+) -> str | None:
+    entity_id = ids_by_key.get(key)
+    if entity_id is None and key[0] == "endpoint":
+        entity_id = ids_by_key.get((key[0], endpoint_canonical_key(key[1])))
+    return entity_id
+
+
 def _apply(
     client: CairnClient,
     project_id: str,
@@ -200,14 +209,28 @@ def _apply(
                     client.seed_coverage(project_id, seed)
         return
     if innovation.kind == "new_relation":
-        source = ids_by_key[tuple(innovation.details["from"])]
-        target = ids_by_key[tuple(innovation.details["to"])]
+        source = _lookup_entity_id(ids_by_key, tuple(innovation.details["from"]))
+        target = _lookup_entity_id(ids_by_key, tuple(innovation.details["to"]))
+        if source is None or target is None:
+            LOG.warning(
+                "observer relation endpoint lookup failed project=%s relation=%s",
+                project_id,
+                innovation.details,
+            )
+            return
         client.create_relation(project_id, source, target, innovation.details["relation_type"])
         return
     entity_id = innovation.entity_id
     if entity_id is None:
         assert innovation.entity_key is not None
-        entity_id = ids_by_key[innovation.entity_key]
+        entity_id = _lookup_entity_id(ids_by_key, innovation.entity_key)
+        if entity_id is None:
+            LOG.warning(
+                "observer coverage endpoint lookup failed project=%s key=%s",
+                project_id,
+                innovation.entity_key,
+            )
+            return
         innovation.entity_id = entity_id
     identity_id = str(innovation.details.get("identity_id") or "anonymous")
     http_method = str(innovation.details.get("http_method") or "")
