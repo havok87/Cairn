@@ -872,7 +872,7 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
             if not _valid_dns_labels(host):
                 return None
             value = f"{host}{slash}{proto}"
-        return value
+        return value.rstrip("/") or value
     return clean
 
 

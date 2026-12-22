@@ -545,6 +545,7 @@ def upsert_entity(
             if not _valid_dns_labels(host):
                 raise HTTPException(422, "service host has invalid labels")
             entity_name = f"{host}{slash}{proto}"
+        entity_name = entity_name.rstrip("/") or entity_name
     if body.entity_type == "endpoint":
         from cairn.dispatcher.observer.extractor import extract_url_params, normalize_endpoint_url
 
