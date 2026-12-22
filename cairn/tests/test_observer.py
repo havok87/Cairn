@@ -4579,3 +4579,13 @@ def test_normalize_technique_id_accepts_expanded_web_aliases() -> None:
     assert normalize_technique_id("web/local-file-inclusion") == "web/path_traversal"
     assert normalize_technique_id("Remote Code Execution") == "web/command_injection"
     assert normalize_technique_id("access_control_bypass") == "web/authz_bypass"
+
+
+def test_normalize_entity_type_accepts_plural_and_api_endpoint_aliases() -> None:
+    assert normalize_entity_type("routes") == "endpoint"
+    assert normalize_entity_type("API Endpoint") == "endpoint"
+    assert normalize_entity_type("hostnames") == "host"
+    assert normalize_entity_type("fqdns") == "domain"
+    assert normalize_entity_type("subdomains") == "domain"
+    assert normalize_entity_type("users") == "credential"
+    assert normalize_entity_type("accounts") == "credential"
