@@ -2003,3 +2003,19 @@ def test_extractor_strips_wrappers_from_types_techniques_and_relations() -> None
     assert obs.techniques[0].technique == "web/sqli"
     assert obs.techniques[0].result == "vulnerable"
     assert obs.techniques[0].identity_id == "anonymous"
+
+
+def test_extractor_strips_backticks_from_content_type() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/asset",
+                    "attributes": {"content_type": "`image/png`"},
+                }
+            ],
+        )
+    )
+    assert obs.entities[0].attributes["content_type"] == "image/png"
