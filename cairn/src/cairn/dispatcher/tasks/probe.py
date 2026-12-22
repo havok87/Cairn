@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from cairn.dispatcher.config import DispatchConfig, ProbeTaskConfig, WorkerConfig
 from cairn.dispatcher.contracts import parse_json_output, validate_probe_payload
 from cairn.dispatcher.controller.planner import ProbeCommand
+from cairn.dispatcher.observer.extractor import endpoint_canonical_key
 from cairn.dispatcher.observer.processor import process_worker_output
 from cairn.dispatcher.prompting import load_prompt, probe_prompt_replacements, render_prompt
 from cairn.dispatcher.protocol.client import CairnClient
@@ -282,6 +283,12 @@ def _observe(probe: _Probe, model_output: str, fact_id: str | None) -> str:
         _set_cell(probe, "error", "observer failed to process the probe result")
         return "failed"
     target_key = (probe.command.target.entity_type, probe.command.target.name)
+    identity_aliases = {identity_id.casefold()}
+    if probe.command.identity is not None:
+        identity_aliases.add(probe.command.identity.name.casefold())
+        username = probe.command.identity.attributes.get("username")
+        if isinstance(username, str) and username.strip():
+            identity_aliases.add(username.strip().casefold())
     answered_exact = False
     answered_specialized = False
     specialized_statuses: list[str] = []
@@ -306,13 +313,27 @@ def _observe(probe: _Probe, model_output: str, fact_id: str | None) -> str:
     for result in observation.extracted.techniques:
         if result.technique != technique:
             continue
-        if (result.identity_id or identity_id) != identity_id:
+        result_identity = result.identity_id or identity_id
+        if result_identity.casefold() not in identity_aliases:
             continue
-        if not (
+        target_matches = (
             result.target_id == target_id
             or (result.target_id is None and result.target_key is None)
             or result.target_key == target_key
+        )
+        if (
+            not target_matches
+            and result.target_id is None
+            and isinstance(result.target_key, tuple)
+            and len(result.target_key) == 2
+            and result.target_key[0] == "endpoint"
+            and target_key[0] == "endpoint"
         ):
+            target_matches = (
+                endpoint_canonical_key(result.target_key[1])
+                == endpoint_canonical_key(target_key[1])
+            )
+        if not target_matches:
             continue
         kind = _scope_relation(http_method, parameter, result.http_method, result.parameter)
         if kind == "exact":
