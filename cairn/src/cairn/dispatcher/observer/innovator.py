@@ -358,6 +358,22 @@ def _resolve_target(
 ) -> tuple[EntityKey, str | None] | None:
     if result.target_id is not None and result.target_id in keys_by_id:
         return keys_by_id[result.target_id], result.target_id
+    if result.target_id is not None:
+        raw_target = result.target_id.casefold()
+        key_matches = [
+            (key, entity_id)
+            for entity_id, key in keys_by_id.items()
+            if key[1].casefold() == raw_target
+        ]
+        if len(key_matches) == 1:
+            return key_matches[0]
+        observed_matches = [
+            (key, ids_by_key.get(key))
+            for key in observed_keys
+            if key[1].casefold() == raw_target
+        ]
+        if len(observed_matches) == 1:
+            return observed_matches[0]
     if result.target_key is not None:
         matched = _match_entity_key(
             result.target_key, ids_by_key, observed_keys, observed_aliases
