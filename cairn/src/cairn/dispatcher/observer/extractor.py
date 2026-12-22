@@ -471,7 +471,7 @@ def _has_static_content_type(attributes: dict[str, object] | None) -> bool:
 
 def _header_lookup_name(value: object) -> str:
     normalized = camel_to_snake(strip_markdown_wrappers(str(value)))
-    return re.sub(r"[\s_-]+", "-", normalized).strip("-")
+    return re.sub(r"[\s_-]+", "-", normalized).strip("-:.,;")
 
 
 def _allow_header_methods(headers: object) -> set[str]:

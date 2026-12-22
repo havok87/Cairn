@@ -3572,7 +3572,7 @@ def test_header_lookup_normalizes_spaced_and_underscored_header_names() -> None:
                         "attributes": {
                             "headers": {
                                 "Access Control Allow Methods": "`GET, POST`",
-                                "Content - Type": "text/css",
+                                "Content - Type:": "text/css",
                             }
                         },
                     }
@@ -3583,7 +3583,7 @@ def test_header_lookup_normalizes_spaced_and_underscored_header_names() -> None:
     )
     endpoint = obs.entities[0]
     assert endpoint.attributes["methods"] == ["GET", "POST"]
-    assert endpoint.attributes["headers"]["Content - Type"] == "text/css"
+    assert endpoint.attributes["headers"]["Content - Type:"] == "text/css"
 
 
 def test_extractor_preserves_unknown_flat_entity_metadata_fields() -> None:
