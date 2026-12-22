@@ -2839,8 +2839,10 @@ def test_state_cleans_nested_wrappers_on_module_role_and_username_attributes(
 def test_policy_allowed_categories_clean_nested_wrappers() -> None:
     from cairn.server.state_models import EngagementPolicy
 
-    policy = EngagementPolicy(allowed_categories=["(**web**)./", " auth "])
-    assert policy.allowed_categories == ["web", "auth"]
+    policy = EngagementPolicy(
+        allowed_categories=["(**web**)./", " auth ", "[recon]."]
+    )
+    assert policy.allowed_categories == ["web", "auth", "recon"]
 
 
 def test_state_accepts_trailing_commas_in_stringified_payload_fields(

@@ -205,7 +205,7 @@ class EngagementPolicy(BaseModel):
                 if not isinstance(item, str) or not item.strip():
                     continue
                 normalized = re.sub(
-                    r"[\s-]+", "_", clean_edge_wrapped_token(item, "/").lower()
+                    r"[\s-]+", "_", clean_edge_wrapped_token(item, "/[]{}").lower()
                 ).strip("_/.,;:!?")
                 if any(char.isalnum() for char in normalized):
                     cleaned.append(normalized)
