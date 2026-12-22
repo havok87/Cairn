@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from cairn.dispatcher.observer.extractor import strip_markdown_wrappers
+from cairn.dispatcher.observer.extractor import clean_surface_token
 
 
 class Settings(BaseModel):
@@ -243,7 +243,7 @@ class UpdateProjectStatusRequest(BaseModel):
     def normalize_status(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        return strip_markdown_wrappers(value).lower().strip(".,;:!?")
+        return clean_surface_token(value).lower().strip(".,;:!?")
 
 
 class UpdateProjectTitleRequest(BaseModel):

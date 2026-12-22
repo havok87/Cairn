@@ -99,7 +99,7 @@ def test_create_project_deduplicates_inline_hints(client: TestClient) -> None:
 
 def test_update_project_status_normalizes_case_and_whitespace() -> None:
     assert UpdateProjectStatusRequest(status=" STOPPED ").status == "stopped"
-    assert UpdateProjectStatusRequest(status="“**ACTIVE.**”").status == "active"
+    assert UpdateProjectStatusRequest(status="“<**ACTIVE.**>”").status == "active"
 
 
 def test_project_hints_keep_creation_order_with_same_timestamp(client: TestClient) -> None:
