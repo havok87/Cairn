@@ -81,7 +81,7 @@ def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
     fallback_candidate: dict[str, Any] | None = None
 
     for candidate in _candidate_segments(text):
-        segment = candidate.strip()
+        segment = candidate.lstrip("\ufeff").strip()
         if not segment or segment in seen:
             continue
         seen.add(segment)

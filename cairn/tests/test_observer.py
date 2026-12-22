@@ -3803,3 +3803,9 @@ def test_extractor_decodes_bom_prefixed_stringified_technique_fields() -> None:
     assert result.target_key == ("endpoint", "https://app.test/bom-field")
     assert result.identity_id == "cred007"
     assert result.result == "vulnerable"
+
+
+def test_output_parser_decodes_bom_prefixed_encoded_fenced_payload() -> None:
+    payload = {"accepted": True, "data": {"description": "bom encoded", "techniques": []}}
+    raw = "Answer:\n```json\n\ufeff" + json.dumps(json.dumps(payload)) + "\n```"
+    assert extract_json_object(raw) == payload
