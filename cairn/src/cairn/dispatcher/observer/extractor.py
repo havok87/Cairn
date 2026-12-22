@@ -643,6 +643,8 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
             params = extract_url_params(raw_url)
             attrs = {"params": params} if params else {}
             _add_text_entity(observation, seen_text_keys, "endpoint", url, attrs)
+        for match in IPV4_RE.finditer(description):
+            _add_text_entity(observation, seen_text_keys, "host", match.group(0))
     _add_header_discovered_endpoints(observation)
     for item in _list(data, "relations", observation.warnings, allow_single_mapping=True):
         _add_relation(observation, item)
