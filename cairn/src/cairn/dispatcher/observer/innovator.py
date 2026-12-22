@@ -130,13 +130,15 @@ def detect_innovations(
     for entity in state.entities:
         if entity.entity_type != "credential":
             continue
-        _register("name", entity.name, entity.id)
-        _register("name_folded", entity.name.casefold(), entity.id)
+        clean_name = strip_markdown_wrappers(entity.name)
+        _register("name", clean_name, entity.id)
+        _register("name_folded", clean_name.casefold(), entity.id)
         username = entity.attributes.get("username")
-        if isinstance(username, str) and username.strip():
-            clean_username = username.strip()
-            _register("username", clean_username, entity.id)
-            _register("username_folded", clean_username.casefold(), entity.id)
+        if isinstance(username, str):
+            clean_username = strip_markdown_wrappers(username).strip()
+            if clean_username:
+                _register("username", clean_username, entity.id)
+                _register("username_folded", clean_username.casefold(), entity.id)
     for key_kind, values in ambiguous.items():
         mapping = {
             "name": credential_ids_by_name,

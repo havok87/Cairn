@@ -888,12 +888,15 @@ def _resolve_identity_id(conn: sqlite3.Connection, project_id: str, identity_id:
         attributes = json.loads(row["attributes"] or "{}")
         username = attributes.get("username") if isinstance(attributes, dict) else None
         if isinstance(username, str):
-            clean_username = username.strip()
+            clean_username = strip_markdown_wrappers(username).strip()
             if clean_username == identity_id:
                 exact_username_matches.append(row["id"])
             if clean_username.casefold() == target_folded:
                 folded_username_matches.append(row["id"])
-        if isinstance(row["name"], str) and row["name"].casefold() == target_folded:
+        if (
+            isinstance(row["name"], str)
+            and strip_markdown_wrappers(row["name"]).casefold() == target_folded
+        ):
             folded_name_matches.append(row["id"])
     for matches in (exact_username_matches, folded_name_matches, folded_username_matches):
         if len(matches) == 1:

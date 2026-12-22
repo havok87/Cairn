@@ -3219,3 +3219,32 @@ def test_extractor_normalizes_scalar_metadata_consistently_across_entity_types()
         "password": "secret",
         "verified": True,
     }
+
+
+def test_innovator_resolves_identity_against_wrapped_legacy_credential_metadata() -> None:
+    credential = _entity(
+        "e005",
+        "credential",
+        "“`alice:secret`”",
+        username="**alice**",
+    )
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "target": "e001",
+                        "identity_id": "alice",
+                        "result": "vulnerable",
+                    }
+                ],
+            }
+        )
+    )
+    endpoint = _entity("e001", "endpoint", "https://app.test/legacy")
+    [innovation] = detect_innovations(
+        obs, _state(entities=[endpoint, credential])
+    ).innovations
+    assert innovation.details["identity_id"] == "e005"

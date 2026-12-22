@@ -5,6 +5,7 @@ import re
 from importlib import resources
 from typing import Any
 
+from cairn.dispatcher.observer.extractor import strip_markdown_wrappers
 from cairn.server.state_models import CoverageSummary, EngagementPolicy, Entity, SystemState
 
 MAX_PROBE_HINTS = 25
@@ -139,10 +140,13 @@ def probe_prompt_replacements(
                 for e in state.entities
                 if e.entity_type == "credential"
                 and (
-                    e.name.casefold() == folded_identity
+                    strip_markdown_wrappers(e.name).casefold() == folded_identity
                     or (
                         isinstance(e.attributes.get("username"), str)
-                        and e.attributes["username"].strip().casefold() == folded_identity
+                        and strip_markdown_wrappers(e.attributes["username"])
+                        .strip()
+                        .casefold()
+                        == folded_identity
                     )
                 )
             ]
