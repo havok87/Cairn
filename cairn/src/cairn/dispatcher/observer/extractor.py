@@ -1314,7 +1314,11 @@ def _add_relation(observation: ExtractedObservation, item: Any) -> None:
         or item.get("kind")
     )
     relation_type = (
-        re.sub(r"[\s_-]+", "_", camel_to_snake(raw_relation_type)).strip("_")
+        re.sub(
+            r"[\s_-]+",
+            "_",
+            camel_to_snake(strip_markdown_wrappers(raw_relation_type)),
+        ).strip("_")
         if isinstance(raw_relation_type, str)
         else ""
     )
