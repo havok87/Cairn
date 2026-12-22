@@ -4424,3 +4424,34 @@ def test_extractor_cleans_nested_wrappers_on_module_role_and_username() -> None:
     assert credential.attributes["role"] == "admin"
     assert credential.attributes["password"] == "p."
     assert credential.name == "alice:p."
+
+
+def test_extractor_synthesizes_entity_names_from_nested_metadata_fields() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "credential",
+                        "attributes": {
+                            "username": "**alice**",
+                            "password": "**s3cret**",
+                        },
+                    },
+                    {
+                        "type": "service",
+                        "attributes": {
+                            "host": "<app.test>",
+                            "port": 443,
+                            "protocol": "https",
+                        },
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert ("credential", "alice:s3cret") in by_key
+    assert ("service", "app.test:443/tcp") in by_key

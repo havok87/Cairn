@@ -1448,6 +1448,27 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
     return clean
 
 
+def _entity_metadata_sources(value: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return the entity mapping plus nested metadata mappings for field lookup."""
+    sources = [value]
+    for key in ("attributes", "attrs", "metadata", "meta", "properties", "props"):
+        candidate = coerce_json_mapping(value.get(key))
+        if isinstance(candidate, dict):
+            sources.append(candidate)
+    return sources
+
+
+def _first_entity_field(sources: list[dict[str, Any]], keys: tuple[str, ...]) -> Any:
+    for source in sources:
+        for key in keys:
+            candidate = source.get(key)
+            if candidate is not None and (
+                not isinstance(candidate, str) or candidate.strip()
+            ):
+                return candidate
+    return None
+
+
 def _raw_entity_name(value: dict[str, Any]) -> Any:
     name = value.get("name")
     if isinstance(name, str) and name.strip():
@@ -1545,19 +1566,17 @@ def _entity_key(value: Any) -> EntityKey | None:
         or value.get("kind")
     )
     entity_type = normalize_entity_type(raw_type) if isinstance(raw_type, str) else None
+    metadata_sources = _entity_metadata_sources(value)
     name = _raw_entity_name(value)
     if not isinstance(name, str) or not name.strip():
         for name_key in TYPE_SPECIFIC_NAME_KEYS.get(entity_type, ()):
-            candidate_name = value.get(name_key)
+            candidate_name = _first_entity_field(metadata_sources, (name_key,))
             if isinstance(candidate_name, str) and candidate_name.strip():
                 name = candidate_name
                 break
     if entity_type == "service":
-        raw_host = (
-            value.get("host")
-            or value.get("hostname")
-            or value.get("ip")
-            or value.get("address")
+        raw_host = _first_entity_field(
+            metadata_sources, ("host", "hostname", "ip", "address")
         )
         if raw_host is None and isinstance(name, str):
             candidate_host = clean_surface_token(name)
@@ -1570,10 +1589,8 @@ def _entity_key(value: Any) -> EntityKey | None:
                 )
             ):
                 raw_host = name
-        raw_port = (
-            value.get("port")
-            if value.get("port") is not None
-            else value.get("port_number", value.get("portNumber"))
+        raw_port = _first_entity_field(
+            metadata_sources, ("port", "port_number", "portNumber")
         )
         if isinstance(raw_host, str) and raw_host.strip() and raw_port is not None:
             clean_host = clean_surface_token(raw_host)
@@ -1589,7 +1606,9 @@ def _entity_key(value: Any) -> EntityKey | None:
                 or clean_surface_token(name).strip() == clean_host
             ):
                 if "/" not in port_text:
-                    raw_proto = value.get("protocol") or value.get("proto") or "tcp"
+                    raw_proto = _first_entity_field(
+                        metadata_sources, ("protocol", "proto")
+                    ) or "tcp"
                     clean_proto = clean_surface_token(str(raw_proto)).lower() or "tcp"
                     if clean_proto in ("http", "https", "tls", "ssl", "ws", "wss"):
                         clean_proto = "tcp"
@@ -1599,15 +1618,11 @@ def _entity_key(value: Any) -> EntityKey | None:
         entity_type == "credential"
         and (not isinstance(name, str) or not name.strip())
     ):
-        username = value.get("username") or value.get("user") or value.get("login")
+        username = _first_entity_field(metadata_sources, ("username", "user", "login"))
         if isinstance(username, str) and username.strip():
             clean_username = clean_edge_wrapped_token(username)
-            password = (
-                value.get("password")
-                or value.get("pass")
-                or value.get("passwd")
-                or value.get("pwd")
-                or value.get("secret")
+            password = _first_entity_field(
+                metadata_sources, ("password", "pass", "passwd", "pwd", "secret")
             )
             clean_password = (
                 normalize_secret_value(password)
