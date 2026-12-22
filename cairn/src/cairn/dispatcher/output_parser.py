@@ -46,6 +46,15 @@ STRONG_CONTRACT_HINT_KEYS = frozenset(
     }
 )
 WEAK_CONTRACT_HINT_KEYS = frozenset({"data", "description", "summary", "message"})
+COMPACT_TECHNIQUE_SIGNAL_KEYS = frozenset({
+    "result",
+    "status",
+    "outcome",
+    "verdict",
+    "vulnerable",
+    "is_vulnerable",
+    "isVulnerable",
+})
 
 
 def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
@@ -89,25 +98,16 @@ def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
             keys = set(parsed)
             if segment_fallback is None:
                 segment_fallback = parsed
-            result_signals = {
-                "result",
-                "status",
-                "outcome",
-                "vulnerable",
-                "target",
-                "target_id",
-                "targetId",
-            }
             compact_value = (
                 parsed.get("technique")
                 or parsed.get("technique_id")
                 or parsed.get("techniqueId")
             )
             has_compact_technique = isinstance(compact_value, (str, dict)) and (
-                bool(keys & result_signals)
+                bool(keys & COMPACT_TECHNIQUE_SIGNAL_KEYS)
                 or (
                     isinstance(compact_value, dict)
-                    and bool(set(compact_value) & result_signals)
+                    and bool(set(compact_value) & COMPACT_TECHNIQUE_SIGNAL_KEYS)
                 )
             )
             if keys & STRONG_CONTRACT_HINT_KEYS or has_compact_technique:

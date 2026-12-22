@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from cairn.dispatcher.output_parser import extract_json_object
+from cairn.dispatcher.output_parser import (
+    COMPACT_TECHNIQUE_SIGNAL_KEYS,
+    extract_json_object,
+)
 
 
 def parse_json_output(stdout: str) -> dict[str, Any]:
@@ -230,17 +233,16 @@ def validate_probe_payload(payload: dict[str, Any]) -> tuple[str, str | None]:
     if accepted is False:
         return "rejected", None
     if accepted is None:
-        result_signals = {"result", "status", "outcome", "vulnerable"}
         compact_value = (
             payload.get("technique")
             or payload.get("technique_id")
             or payload.get("techniqueId")
         )
         has_compact_technique = isinstance(compact_value, (str, dict)) and (
-            bool(result_signals & set(payload))
+            bool(COMPACT_TECHNIQUE_SIGNAL_KEYS & set(payload))
             or (
                 isinstance(compact_value, dict)
-                and bool(result_signals & set(compact_value))
+                and bool(COMPACT_TECHNIQUE_SIGNAL_KEYS & set(compact_value))
             )
         )
         if _probe_description(payload) is None or not (

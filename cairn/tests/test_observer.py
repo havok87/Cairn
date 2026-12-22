@@ -2852,3 +2852,24 @@ def test_extractor_accepts_boolean_alias_flags_for_technique_results() -> None:
         "not_vulnerable",
         "vulnerable",
     ]
+
+
+def test_compact_technique_payload_accepts_verdict_and_snake_case_flag() -> None:
+    from cairn.dispatcher.contracts import validate_probe_payload
+
+    verdict_payload = {
+        "description": "verdict compact",
+        "technique": "web/sqli",
+        "verdict": "vulnerable",
+    }
+    assert validate_probe_payload(verdict_payload)[0] == "fact"
+    assert extract_observation(json.dumps(verdict_payload)).techniques[0].result == "vulnerable"
+    nested_payload = {
+        "description": "nested flag compact",
+        "technique": {
+            "technique": "web/xss",
+            "is_vulnerable": "**no**",
+        },
+    }
+    assert validate_probe_payload(nested_payload)[0] == "fact"
+    assert extract_observation(json.dumps(nested_payload)).techniques[0].result == "not_vulnerable"

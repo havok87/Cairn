@@ -8,7 +8,10 @@ from typing import Any
 
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-from cairn.dispatcher.output_parser import extract_json_object
+from cairn.dispatcher.output_parser import (
+    COMPACT_TECHNIQUE_SIGNAL_KEYS,
+    extract_json_object,
+)
 
 ENTITY_TYPES = frozenset({"host", "service", "endpoint", "credential", "domain", "network", "module"})
 RESULT_ALIASES: dict[str, str] = {
@@ -781,17 +784,16 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         "nextActions",
         "recommendations",
     }
-    result_signals = {"result", "status", "outcome", "vulnerable"}
     compact_value = (
         data.get("technique")
         or data.get("technique_id")
         or data.get("techniqueId")
     )
     has_compact_technique = isinstance(compact_value, (str, dict)) and (
-        bool(result_signals & set(data))
+        bool(COMPACT_TECHNIQUE_SIGNAL_KEYS & set(data))
         or (
             isinstance(compact_value, dict)
-            and bool(result_signals & set(compact_value))
+            and bool(COMPACT_TECHNIQUE_SIGNAL_KEYS & set(compact_value))
         )
     )
     if not (structured_keys & set(data) or has_compact_technique):
