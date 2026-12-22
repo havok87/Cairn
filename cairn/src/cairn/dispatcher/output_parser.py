@@ -21,12 +21,16 @@ STRONG_CONTRACT_HINT_KEYS = frozenset(
         "entities",
         "relations",
         "techniques_applied",
+        "techniquesApplied",
         "techniques",
         "technique_results",
         "follow_up_suggestions",
+        "followUpSuggestions",
         "follow_ups",
+        "followUps",
         "follow_up",
         "next_steps",
+        "nextSteps",
     }
 )
 WEAK_CONTRACT_HINT_KEYS = frozenset({"data", "description", "summary", "message"})

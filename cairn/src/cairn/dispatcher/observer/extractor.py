@@ -651,12 +651,16 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         "entities",
         "relations",
         "techniques_applied",
+        "techniquesApplied",
         "techniques",
         "technique_results",
         "follow_up_suggestions",
+        "followUpSuggestions",
         "follow_ups",
+        "followUps",
         "follow_up",
         "next_steps",
+        "nextSteps",
     }
     if not structured_keys & set(data):
         return _from_text(description)
@@ -678,7 +682,12 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     _add_header_discovered_endpoints(observation)
     for item in _list(data, "relations", observation.warnings, allow_single_mapping=True):
         _add_relation(observation, item)
-    for technique_key in ("techniques_applied", "techniques", "technique_results"):
+    for technique_key in (
+        "techniques_applied",
+        "techniquesApplied",
+        "techniques",
+        "technique_results",
+    ):
         if technique_key not in data:
             continue
         for item in _list(
@@ -692,7 +701,13 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         observation.warnings,
         allow_single_string=True,
     )
-    for follow_up_key in ("follow_ups", "follow_up", "next_steps"):
+    for follow_up_key in (
+        "follow_ups",
+        "followUps",
+        "follow_up",
+        "next_steps",
+        "nextSteps",
+    ):
         if follow_up_key in data:
             follow_up_items.extend(
                 _list(
@@ -914,7 +929,12 @@ def _raw_entity_name(value: dict[str, Any]) -> Any:
 def _entity_key(value: Any) -> EntityKey | None:
     if not isinstance(value, dict):
         return None
-    raw_type = value.get("type") or value.get("entity_type") or value.get("kind")
+    raw_type = (
+        value.get("type")
+        or value.get("entity_type")
+        or value.get("entityType")
+        or value.get("kind")
+    )
     entity_type = normalize_entity_type(raw_type) if isinstance(raw_type, str) else None
     name = _raw_entity_name(value)
     if entity_type not in ENTITY_TYPES or not isinstance(name, str) or not name.strip():
@@ -1201,15 +1221,25 @@ def _add_relation(observation: ExtractedObservation, item: Any) -> None:
         observation.warnings.append(f"skipped malformed relation {item!r:.120}")
         return
     source = _entity_key(
-        item.get("from") or item.get("source") or item.get("from_entity")
+        item.get("from")
+        or item.get("source")
+        or item.get("from_entity")
+        or item.get("fromEntity")
     )
-    target = _entity_key(item.get("to") or item.get("target") or item.get("to_entity"))
+    target = _entity_key(
+        item.get("to")
+        or item.get("target")
+        or item.get("to_entity")
+        or item.get("toEntity")
+    )
     raw_relation_type = (
         item.get("relation_type")
+        or item.get("relationType")
         or item.get("type")
         or item.get("relation")
         or item.get("relationship")
         or item.get("relationship_type")
+        or item.get("relationshipType")
         or item.get("kind")
     )
     relation_type = (
@@ -1233,7 +1263,10 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         observation.warnings.append(f"skipped malformed technique {item!r:.120}")
         return
     raw_technique = (
-        item.get("technique") or item.get("technique_id") or item.get("name")
+        item.get("technique")
+        or item.get("technique_id")
+        or item.get("techniqueId")
+        or item.get("name")
     )
     technique = normalize_technique_id(raw_technique) if isinstance(raw_technique, str) else None
     raw_result_value = item.get("result")
@@ -1270,10 +1303,12 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         return
     target = item.get("target")
     if target is None:
-        target = item.get("target_id")
+        target = item.get("target_id") or item.get("targetId")
     target_id = target.strip() if isinstance(target, str) and target.strip() else None
     if target_id is None and isinstance(target, dict):
-        raw_target_id = target.get("id") or target.get("entity_id")
+        raw_target_id = (
+            target.get("id") or target.get("entity_id") or target.get("entityId")
+        )
         if isinstance(raw_target_id, str) and raw_target_id.strip():
             target_id = raw_target_id.strip()
     details = (
@@ -1286,23 +1321,37 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
     )
     raw_identity = (
         item.get("identity_id")
+        or item.get("identityId")
         or item.get("identity")
         or item.get("identity_name")
+        or item.get("identityName")
         or item.get("as_identity")
+        or item.get("asIdentity")
     )
     if isinstance(raw_identity, dict):
         raw_identity = (
             raw_identity.get("id")
             or raw_identity.get("entity_id")
+            or raw_identity.get("entityId")
             or raw_identity.get("name")
             or raw_identity.get("username")
         )
     identity_id = raw_identity.strip() if isinstance(raw_identity, str) and raw_identity.strip() else None
     if identity_id is not None and identity_id.casefold() == "anonymous":
         identity_id = "anonymous"
-    raw_method = item.get("http_method") or item.get("method") or item.get("verb")
+    raw_method = (
+        item.get("http_method")
+        or item.get("httpMethod")
+        or item.get("method")
+        or item.get("verb")
+    )
     http_method = raw_method.strip().upper() if isinstance(raw_method, str) and raw_method.strip() else None
-    raw_param = item.get("parameter") or item.get("param") or item.get("param_name")
+    raw_param = (
+        item.get("parameter")
+        or item.get("param")
+        or item.get("param_name")
+        or item.get("paramName")
+    )
     parameter = raw_param.strip() if isinstance(raw_param, str) and raw_param.strip() else None
     observation.techniques.append(
         TechniqueResult(
