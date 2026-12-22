@@ -1006,7 +1006,9 @@ def extract_html_surface(attributes: dict[str, object]) -> tuple[list[str], list
             tag_name = tag_match.group(1).lower()
             tag_attributes = _parse_html_attributes(tag_match.group(2))
             if tag_name == "form":
-                raw_method = tag_attributes.get("method", "")
+                raw_method = tag_attributes.get("method", "") or tag_attributes.get(
+                    "data-method", ""
+                )
                 if raw_method.strip():
                     methods.update(_method_tokens(raw_method))
                 else:
@@ -1067,7 +1069,7 @@ def extract_html_links(
             action = form_attrs.get("action", "").strip()
             if not action:
                 continue
-            raw_method = form_attrs.get("method", "")
+            raw_method = form_attrs.get("method", "") or form_attrs.get("data-method", "")
             methods = _method_tokens(raw_method) if raw_method.strip() else {"GET"}
             params: set[str] = set()
             for input_match in input_pattern.finditer(form_match.group(2)):
@@ -1099,7 +1101,7 @@ def extract_html_links(
             action = form_attrs.get("action", "").strip()
             if not action:
                 continue
-            raw_method = form_attrs.get("method", "")
+            raw_method = form_attrs.get("method", "") or form_attrs.get("data-method", "")
             methods = (
                 sorted(_method_tokens(raw_method))
                 if raw_method.strip()
