@@ -183,8 +183,12 @@ KNOWN_ATTRIBUTE_KEYS = frozenset({
 })
 ATTRIBUTE_KEY_ALIASES = {
     "contenttype": "content_type",
+    "mediatype": "content_type",
+    "media_type": "content_type",
     "mimetype": "mime_type",
+    "mime": "mime_type",
     "responseheaders": "response_headers",
+    "httpheaders": "headers",
     "responseheader": "response_headers",
     "method": "methods",
     "methods": "methods",

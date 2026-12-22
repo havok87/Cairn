@@ -3050,6 +3050,8 @@ def test_canonical_attribute_keys_accept_method_and_parameter_aliases() -> None:
                             "httpMethods": ["`get`"],
                             "parameters": ["**id**"],
                             "verbs": ["post"],
+                            "mediaType": "`text/css`",
+                            "httpHeaders": {"X-Test": "1"},
                         },
                     }
                 ],
@@ -3060,3 +3062,5 @@ def test_canonical_attribute_keys_accept_method_and_parameter_aliases() -> None:
     attributes = obs.entities[0].attributes
     assert attributes["methods"] == ["GET", "POST"]
     assert attributes["params"] == ["id"]
+    assert attributes["content_type"] == "text/css"
+    assert attributes["headers"] == {"X-Test": "1"}
