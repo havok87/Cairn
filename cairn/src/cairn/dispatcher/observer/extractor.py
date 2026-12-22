@@ -483,7 +483,7 @@ def _coerce_header_map(value: object) -> dict[str, object] | None:
             header_name, header_value = header_line.split(":", 1)
             header_name = header_name.strip()
             if header_name:
-                parsed_headers[header_name] = header_value.strip()
+                parsed_headers[header_name] = clean_header_value(header_value)
         if parsed_headers:
             return _normalize_header_mapping(parsed_headers)
     return None
@@ -609,7 +609,7 @@ def _merge_surface_attribute_values(
                 clean_name = str(header_name).strip()
                 if not clean_name:
                     continue
-                clean_value = header_value.strip() if isinstance(header_value, str) else header_value
+                clean_value = clean_header_value(header_value)
                 lowered = clean_name.lower()
                 for existing_name in list(merged):
                     if str(existing_name).strip().lower() == lowered:
@@ -647,7 +647,7 @@ def _merge_surface_attribute_values(
                         if not clean_name:
                             continue
                         clean_value = (
-                            header_value.strip() if isinstance(header_value, str) else header_value
+                            clean_header_value(header_value)
                         )
                         lowered = clean_name.lower()
                         for existing_name in list(merged_headers):
@@ -694,7 +694,7 @@ def _content_type_values(
                     continue
                 header_name, header_value = item.split(":", 1)
                 if canonical_attribute_key(header_name.strip()) in content_type_keys:
-                    candidates.append(header_value.strip())
+                    candidates.append(clean_header_value(header_value))
     return candidates
 
 
@@ -789,6 +789,13 @@ def params_from_request_metadata(attributes: dict[str, object]) -> list[str]:
         elif normalized_key in url_keys and isinstance(raw_value, str):
             params.update(extract_url_params(raw_value))
     return sorted(params)
+
+
+def clean_header_value(value: object) -> object:
+    """Trim outer whitespace and a leading BOM from a header value while preserving type."""
+    if isinstance(value, str):
+        return value.lstrip("\ufeff").strip()
+    return value
 
 
 def _header_lookup_name(value: object) -> str:
@@ -2006,7 +2013,7 @@ def _parse_header_list(raw_headers: list[object]) -> dict[str, object]:
             clean_name = clean_surface_token(header_name)
             if not clean_name:
                 continue
-            clean_value = raw_value.strip() if isinstance(raw_value, str) else raw_value
+            clean_value = clean_header_value(raw_value)
             if clean_value is None:
                 continue
             lowered = clean_name.lower()
@@ -2021,7 +2028,7 @@ def _parse_header_list(raw_headers: list[object]) -> dict[str, object]:
                 clean_name = clean_surface_token(header_name)
                 if clean_name:
                     clean_value = (
-                        header_value.strip() if isinstance(header_value, str) else header_value
+                        clean_header_value(header_value)
                     )
                     if clean_value is None:
                         continue
@@ -2041,7 +2048,7 @@ def _parse_header_list(raw_headers: list[object]) -> dict[str, object]:
         for existing_name in list(parsed_headers):
             if existing_name.strip().lower() == lowered:
                 parsed_headers.pop(existing_name)
-        parsed_headers[header_name] = header_value.strip()
+        parsed_headers[header_name] = clean_header_value(header_value)
     return parsed_headers
 
 
@@ -2051,7 +2058,7 @@ def _normalize_header_mapping(raw_headers: dict[object, object]) -> dict[str, ob
         header_name = clean_surface_token(str(raw_name))
         if not header_name:
             continue
-        header_value = raw_value.strip() if isinstance(raw_value, str) else raw_value
+        header_value = clean_header_value(raw_value)
         if header_value is None:
             continue
         lowered = header_name.lower()

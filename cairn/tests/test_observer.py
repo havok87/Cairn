@@ -4922,3 +4922,29 @@ def test_extractor_maps_confidence_words_to_scores() -> None:
         )
     )
     assert [entity.confidence for entity in obs.entities] == [1.0, 0.7, 0.4]
+
+
+def test_extractor_strips_bom_from_header_values() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/bom-header-value",
+                        "attributes": {
+                            "headers": {
+                                "X-Test": "\ufeffvalue",
+                                "Location": "\ufeff/path",
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = obs.entities[0]
+    assert endpoint.attributes["headers"]["X-Test"] == "value"
+    assert endpoint.attributes["headers"]["Location"] == "/path"

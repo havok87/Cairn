@@ -3104,3 +3104,14 @@ def test_state_maps_confidence_words_to_scores(client: TestClient, project_id: s
     )["entity"]
     assert medium["confidence"] == pytest.approx(0.7)
     assert low["confidence"] == pytest.approx(0.4)
+
+
+def test_state_strips_bom_from_header_values(client: TestClient, project_id: str) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/bom-header-value-state",
+        attributes={"headers": {"X-Test": "\ufeffvalue"}},
+    )["entity"]
+    assert endpoint["attributes"]["headers"]["X-Test"] == "value"

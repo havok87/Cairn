@@ -18,6 +18,7 @@ from cairn.dispatcher.output_parser import load_json_tolerant
 from cairn.dispatcher.observer.extractor import (
     URL_WRAPPER_PAIRS,
     canonical_attribute_key,
+    clean_header_value,
     credential_username_aliases,
     clean_edge_wrapped_token,
     clean_surface_token,
@@ -119,7 +120,7 @@ def _merge_header_map(existing: dict[str, Any], incoming: dict[str, Any]) -> dic
         clean_name = clean_surface_token(str(header_name))
         if not clean_name:
             continue
-        clean_value = header_value.strip() if isinstance(header_value, str) else header_value
+        clean_value = clean_header_value(header_value)
         if clean_value is None:
             continue
         lowered = clean_name.lower()
@@ -172,16 +173,14 @@ def _coerce_header_map(value: Any) -> dict[str, Any] | None:
                     and raw_name.strip()
                     and raw_value is not None
                 ):
-                    parsed_headers[raw_name.strip()] = (
-                        raw_value.strip() if isinstance(raw_value, str) else raw_value
-                    )
+                    parsed_headers[raw_name.strip()] = clean_header_value(raw_value)
                 continue
             if not isinstance(header_item, str) or ":" not in header_item:
                 continue
             header_name, header_value = header_item.split(":", 1)
             header_name = header_name.strip()
             if header_name:
-                parsed_headers[header_name] = header_value.strip()
+                parsed_headers[header_name] = clean_header_value(header_value)
         return _merge_header_map({}, parsed_headers)
     if isinstance(value, str):
         stripped_value = value.lstrip("\ufeff").strip()
@@ -201,7 +200,7 @@ def _coerce_header_map(value: Any) -> dict[str, Any] | None:
             header_name, header_value = header_line.split(":", 1)
             header_name = header_name.strip()
             if header_name:
-                parsed_headers[header_name] = header_value.strip()
+                parsed_headers[header_name] = clean_header_value(header_value)
         if parsed_headers:
             return _merge_header_map({}, parsed_headers)
     return None
