@@ -355,6 +355,34 @@ def test_plan_defers_identity_scoped_cells_until_anonymous_baseline_is_concluded
     assert commands[0].priority > commands[1].priority
 
 
+def test_hint_boosts_matching_http_method_and_parameter_scopes() -> None:
+    get_id = _scoped_cell(
+        "e001", "web/sqli", http_method="GET", parameter="id", priority=0.5
+    )
+    post_name = _scoped_cell(
+        "e001", "web/sqli", http_method="POST", parameter="name", priority=0.5
+    )
+    commands = plan_probes(
+        [get_id, post_name],
+        ENTITIES,
+        EngagementPolicy(),
+        ["test the POST name field"],
+        set(),
+        2,
+    )
+    assert commands[0].parameter == "name"
+    assert commands[0].priority == pytest.approx(0.75)
+    commands = plan_probes(
+        [get_id, post_name],
+        ENTITIES,
+        EngagementPolicy(),
+        ["test the id query parameter"],
+        set(),
+        2,
+    )
+    assert commands[0].parameter == "id"
+
+
 def test_plan_spreads_probes_across_techniques_and_targets() -> None:
     gaps = [_scoped_cell("e001", "web/sqli", priority=0.6), _scoped_cell("e002", "recon/port_scan", priority=0.6)]
     coverage = [

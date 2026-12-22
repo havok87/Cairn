@@ -235,7 +235,13 @@ def plan_probes(
         ):
             continue
         score = cell.priority * technique_weight(policy, cell.technique)
-        score *= _hint_boost(hint_text, entity, cell.technique)
+        score *= _hint_boost(
+            hint_text,
+            entity,
+            cell.technique,
+            http_method=cell.http_method,
+            parameter=cell.parameter,
+        )
         if (
             is_static_asset(entity.name, entity.attributes)
             and cell.technique != "web/content_discovery"
@@ -359,7 +365,14 @@ def _entity_mentioned_in_hint(hint_text: str, entity: Entity) -> bool:
     return re.search(alias, hint_text) is not None
 
 
-def _hint_boost(hint_text: str, entity: Entity, technique: str) -> float:
+def _hint_boost(
+    hint_text: str,
+    entity: Entity,
+    technique: str,
+    *,
+    http_method: str = "",
+    parameter: str = "",
+) -> float:
     if not hint_text:
         return 1.0
     category = technique.split("/", 1)[0]
@@ -369,8 +382,18 @@ def _hint_boost(hint_text: str, entity: Entity, technique: str) -> float:
     registry_entry = TECHNIQUE_REGISTRY.get(technique)
     display_name = registry_entry.name.lower() if registry_entry is not None else ""
     alias_phrases = TECHNIQUE_HINT_ALIASES.get(technique, ())
+    method_mentioned = bool(http_method) and re.search(
+        rf"(?<![A-Za-z0-9_]){re.escape(http_method.lower())}(?![A-Za-z0-9_])",
+        hint_text,
+    ) is not None
+    parameter_mentioned = bool(parameter) and re.search(
+        rf"(?<![A-Za-z0-9_-]){re.escape(parameter.lower())}(?![A-Za-z0-9_-])",
+        hint_text,
+    ) is not None
     mentioned = (
         _entity_mentioned_in_hint(hint_text, entity)
+        or method_mentioned
+        or parameter_mentioned
         or technique in hint_text
         or short_technique in hint_text
         or (spaced_technique != short_technique and spaced_technique in hint_text)
