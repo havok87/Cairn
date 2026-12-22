@@ -5257,3 +5257,22 @@ def test_identifier_normalizers_unwrap_bracket_and_brace_wrappers() -> None:
     assert normalize_entity_type("[endpoint]") == "endpoint"
     assert normalize_technique_id("{web/sqli}") == "web/sqli"
     assert normalize_relation_type("[discovered from]") == "discovered_from"
+
+
+def test_confidence_percent_with_wrappers_around_number_only() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "host",
+                        "name": "10.0.0.51",
+                        "confidence": "**85**%.",
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert abs(obs.entities[0].confidence - 0.85) < 1e-6

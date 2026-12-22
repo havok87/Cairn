@@ -3338,3 +3338,16 @@ def test_inventory_decodes_stringified_endpoint_and_credential_items(
     names = {(e["entity_type"], e["name"]) for e in state["entities"]}
     assert ("endpoint", "https://app.test/stringified-inventory") in names
     assert ("credential", "stringified:cred") in names
+
+
+def test_state_confidence_percent_with_wrappers_around_number_only(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="host",
+        name="10.0.0.52",
+        confidence="(**75**)%;",
+    )["entity"]
+    assert endpoint["confidence"] == pytest.approx(0.75)

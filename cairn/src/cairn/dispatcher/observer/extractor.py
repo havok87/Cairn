@@ -2464,8 +2464,13 @@ def normalize_numeric_text(value: str) -> str:
         updated = clean_surface_token(cleaned).strip()
         updated = updated.rstrip(".,;:!?").lstrip(",;:!?").strip()
         if updated == cleaned:
-            return cleaned
+            break
         cleaned = updated
+    if cleaned.endswith("%"):
+        prefix = clean_surface_token(cleaned[:-1]).strip()
+        prefix = prefix.rstrip(".,;:!?").lstrip(",;:!?").strip()
+        cleaned = f"{prefix}%" if prefix else ""
+    return cleaned
 
 
 def confidence_word_score(value: str) -> float | None:
