@@ -875,9 +875,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         )
         if compact_key is not None:
             compact_technique = data.get(compact_key)
-            has_top_level_result = any(
-                key in data for key in ("result", "status", "outcome", "vulnerable")
-            )
+            has_top_level_result = bool(COMPACT_TECHNIQUE_SIGNAL_KEYS & set(data))
             if isinstance(compact_technique, dict) and not has_top_level_result:
                 _add_technique(observation, compact_technique)
             else:

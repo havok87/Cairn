@@ -2873,3 +2873,14 @@ def test_compact_technique_payload_accepts_verdict_and_snake_case_flag() -> None
     }
     assert validate_probe_payload(nested_payload)[0] == "fact"
     assert extract_observation(json.dumps(nested_payload)).techniques[0].result == "not_vulnerable"
+
+
+def test_compact_technique_object_keeps_top_level_verdict_signal() -> None:
+    payload = {
+        "description": "object plus verdict",
+        "technique": {"id": "web/sqli"},
+        "verdict": "vulnerable",
+    }
+    obs = extract_observation(json.dumps(payload))
+    assert obs.techniques[0].technique == "web/sqli"
+    assert obs.techniques[0].result == "vulnerable"
