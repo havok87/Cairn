@@ -5172,6 +5172,7 @@ def test_extractor_discovers_endpoints_and_form_details_from_html_bodies() -> No
                                     "<input name='user'><input name='_method' value='PATCH'>"
                                     "</form>"
                                     "<script src='/app.js'></script>"
+                                    "<meta http-equiv='refresh' content='0; url=/refreshed'>"
                                 )
                             }
                         },
@@ -5188,6 +5189,7 @@ def test_extractor_discovers_endpoints_and_form_details_from_html_bodies() -> No
     ]
     assert ("endpoint", "https://app.test/login") in by_key
     assert ("endpoint", "https://app.test/app.js") in by_key
+    assert ("endpoint", "https://app.test/refreshed") in by_key
     assert ("endpoint", "https://other.test/ext") not in by_key
     login = by_key[("endpoint", "https://app.test/login")]
     assert login.attributes["methods"] == ["PATCH", "POST"]

@@ -861,7 +861,7 @@ def extract_html_links(
         r"<\s*(input|select|textarea)\b([^>]*)>", re.IGNORECASE
     )
     link_tag_pattern = re.compile(
-        r"<\s*(a|link|script|iframe)\b([^>]*)>", re.IGNORECASE
+        r"<\s*(a|link|script|iframe|meta)\b([^>]*)>", re.IGNORECASE
     )
     for raw_markup in _html_markup_values(attributes):
         if "<" not in raw_markup:
@@ -895,8 +895,17 @@ def extract_html_links(
         for tag_match in link_tag_pattern.finditer(raw_markup):
             tag_name = tag_match.group(1).lower()
             tag_attrs = _parse_html_attributes(tag_match.group(2))
-            key = "src" if tag_name in ("script", "iframe") else "href"
-            target = tag_attrs.get(key, "").strip()
+            if tag_name == "meta":
+                if tag_attrs.get("http-equiv", "").strip().lower() != "refresh":
+                    continue
+                refresh_match = re.search(
+                    r"(?i)url\s*=\s*['\"]?([^'\";\s>]+)",
+                    tag_attrs.get("content", ""),
+                )
+                target = refresh_match.group(1).strip("'\"").strip() if refresh_match else ""
+            else:
+                key = "src" if tag_name in ("script", "iframe") else "href"
+                target = tag_attrs.get(key, "").strip()
             if target and target not in seen_links:
                 seen_links.add(target)
                 links.append((target, [], []))
