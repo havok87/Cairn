@@ -3035,3 +3035,28 @@ def test_extractor_preserves_password_values_while_normalizing_alias_keys() -> N
     assert alice.attributes["password"] == "s3cret"
     bob = next(e for e in obs.entities if e.key == ("credential", "bob:old"))
     assert bob.attributes["password"] == " secret "
+
+
+def test_canonical_attribute_keys_accept_method_and_parameter_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/attr-aliases",
+                        "attributes": {
+                            "httpMethods": ["`get`"],
+                            "parameters": ["**id**"],
+                            "verbs": ["post"],
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attributes = obs.entities[0].attributes
+    assert attributes["methods"] == ["GET", "POST"]
+    assert attributes["params"] == ["id"]
