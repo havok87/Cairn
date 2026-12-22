@@ -519,6 +519,9 @@ def test_normalize_endpoint_url_lowercases_scheme_and_host_preserves_path() -> N
     assert normalize_endpoint_url("https://[2001:0DB8::0001]:443/Path") == (
         "https://[2001:db8::1]/Path"
     )
+    assert normalize_endpoint_url("https://App.test/a/../b//c/?x=1") == (
+        "https://app.test/b/c/"
+    )
     assert normalize_endpoint_url("https://BÜCHER.Example/Path") == (
         "https://xn--bcher-kva.example/Path"
     )

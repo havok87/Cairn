@@ -6,6 +6,7 @@ import html
 import ipaddress
 import json
 import math
+import posixpath
 import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -2669,6 +2670,13 @@ def normalize_endpoint_url(url: str) -> str:
                 except (UnicodeError, ValueError):
                     pass
         authority = f"{userinfo}@{hostport}" if at else hostport
+        if path:
+            normalized_path = posixpath.normpath(path)
+            if normalized_path == ".":
+                normalized_path = ""
+            if path.endswith("/") and normalized_path and not normalized_path.endswith("/"):
+                normalized_path += "/"
+            path = normalized_path
         clean = f"{scheme}://{authority}{slash}{path}"
     return clean
 
