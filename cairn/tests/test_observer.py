@@ -2205,3 +2205,16 @@ def test_header_endpoint_discovery_resolves_scheme_relative_urls() -> None:
     names = [entity.name for entity in obs.entities if entity.entity_type == "endpoint"]
     assert "https://cdn.test/target" in names
     assert "//cdn.test/rejected" not in names
+
+
+def test_extractor_accepts_single_mapping_follow_up() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques": [],
+                "follow_up_suggestions": {"suggestion": "Verify upload handling"},
+            }
+        )
+    )
+    assert obs.follow_ups == ["Verify upload handling"]

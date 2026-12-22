@@ -793,6 +793,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         data,
         "follow_up_suggestions",
         observation.warnings,
+        allow_single_mapping=True,
         allow_single_string=True,
     )
     for follow_up_key in (
@@ -809,6 +810,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
                     data,
                     follow_up_key,
                     observation.warnings,
+                    allow_single_mapping=True,
                     allow_single_string=True,
                 )
             )
