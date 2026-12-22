@@ -5500,6 +5500,8 @@ def test_extractor_discovers_endpoints_from_media_and_button_html_attributes() -
                                     "<blockquote cite='/quote'></blockquote>"
                                     "<a href='/go' ping='/track1 /track2'>Go</a>"
                                     "<svg><use href='/icons.svg#a'></use></svg>"
+                                    "<img data-src='/img/lazy.png'>"
+                                    "<div data-url='/widget'></div>"
                                 )
                             }
                         },
@@ -5521,6 +5523,8 @@ def test_extractor_discovers_endpoints_from_media_and_button_html_attributes() -
         "https://app.test/track1",
         "https://app.test/track2",
         "https://app.test/icons.svg",
+        "https://app.test/img/lazy.png",
+        "https://app.test/widget",
     ):
         assert ("endpoint", path) in by_key
 

@@ -1092,6 +1092,31 @@ def extract_html_links(
             if link_key not in seen_links:
                 seen_links.add(link_key)
                 links.append((action, methods, []))
+        for lazy_match in re.finditer(
+            r"""(?is)\bdata-(src|href|url|srcset)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""",
+            markup,
+        ):
+            lazy_value = html.unescape(
+                next((group for group in lazy_match.groups()[1:] if group is not None), "")
+            ).strip()
+            if not lazy_value:
+                continue
+            lazy_targets = (
+                [
+                    candidate.strip().split(None, 1)[0]
+                    for candidate in lazy_value.split(",")
+                    if candidate.strip()
+                ]
+                if lazy_match.group(1).lower() == "srcset"
+                else [lazy_value]
+            )
+            for lazy_target in lazy_targets:
+                if not lazy_target or lazy_target.startswith(("#", "javascript:", "mailto:", "tel:")):
+                    continue
+                lazy_key = (lazy_target, ())
+                if lazy_key not in seen_links:
+                    seen_links.add(lazy_key)
+                    links.append((lazy_target, [], []))
         for htmx_match in re.finditer(
             r"""(?is)\b(?:data-)?hx-(get|post|put|patch|delete|options|head)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""",
             markup,
