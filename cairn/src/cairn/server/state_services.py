@@ -9,6 +9,13 @@ from urllib.parse import urlsplit
 
 from fastapi import HTTPException
 
+from cairn.dispatcher.observer.extractor import (
+    extract_url_params,
+    is_static_asset,
+    methods_from_allow_headers,
+    normalize_endpoint_url,
+    normalize_technique_id,
+)
 from cairn.server.services import _next_scoped_id, utcnow
 from cairn.server.state_models import (
     CoverageBasis,
@@ -348,8 +355,6 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             normalized["response"] = cleaned_response
         else:
             normalized.pop("response", None)
-    from cairn.dispatcher.observer.extractor import methods_from_allow_headers
-
     allow_methods = methods_from_allow_headers(normalized)
     if allow_methods:
         existing_methods = normalized.get("methods")
@@ -569,8 +574,6 @@ def upsert_entity(
             entity_name = f"{host}{slash}{proto}"
         entity_name = entity_name.rstrip("/") or entity_name
     if body.entity_type == "endpoint":
-        from cairn.dispatcher.observer.extractor import extract_url_params, normalize_endpoint_url
-
         url_params = extract_url_params(entity_name)
         entity_name = normalize_endpoint_url(entity_name)
         if url_params:
@@ -883,8 +886,6 @@ def update_coverage(
     body: UpdateCoverageRequest,
 ) -> CoverageCell:
     target_entity_id = target_entity_id.strip()
-    from cairn.dispatcher.observer.extractor import normalize_technique_id
-
     technique = normalize_technique_id(technique)
     if not technique or not any(char.isalnum() for char in technique):
         raise HTTPException(422, "technique must not be blank")
@@ -1007,8 +1008,6 @@ def import_inventory(
         coverage_seed,
         endpoint_surface_seed,
     )
-    from cairn.dispatcher.observer.extractor import extract_url_params, is_static_asset, normalize_endpoint_url
-
     entities_created = 0
     cells_to_seed: list[SeedCoverageItem] = []
 
