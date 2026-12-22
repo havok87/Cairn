@@ -2445,3 +2445,9 @@ def test_extractor_accepts_compact_single_technique_result_payload() -> None:
     assert obs.techniques[0].technique == "web/sqli"
     assert obs.techniques[0].result == "vulnerable"
     assert obs.techniques[0].target_id == "https://app.test/compact"
+
+
+def test_technique_only_payload_is_not_treated_as_compact_result() -> None:
+    obs = extract_observation(json.dumps({"description": "d", "technique": "web/sqli"}))
+    assert obs.structured is False
+    assert obs.techniques == []

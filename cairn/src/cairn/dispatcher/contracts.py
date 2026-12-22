@@ -193,7 +193,6 @@ PROBE_STRUCTURED_KEYS = frozenset(
         "technique_results",
         "technique_result",
         "techniqueResult",
-        "technique",
         "entities",
         "hosts",
         "domains",
@@ -228,7 +227,12 @@ def validate_probe_payload(payload: dict[str, Any]) -> tuple[str, str | None]:
     if accepted is False:
         return "rejected", None
     if accepted is None:
-        if _probe_description(payload) is None or not PROBE_STRUCTURED_KEYS & set(payload):
+        has_compact_technique = "technique" in payload and any(
+            key in payload for key in ("result", "status", "outcome", "vulnerable")
+        )
+        if _probe_description(payload) is None or not (
+            PROBE_STRUCTURED_KEYS & set(payload) or has_compact_technique
+        ):
             raise ValueError("accepted must be true or false")
         data = payload
     assert data is not None

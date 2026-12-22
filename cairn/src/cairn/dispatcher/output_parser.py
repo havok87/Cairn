@@ -33,7 +33,6 @@ STRONG_CONTRACT_HINT_KEYS = frozenset(
         "technique_results",
         "technique_result",
         "techniqueResult",
-        "technique",
         "follow_up_suggestions",
         "followUpSuggestions",
         "follow_ups",
@@ -87,7 +86,19 @@ def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
             keys = set(parsed)
             if segment_fallback is None:
                 segment_fallback = parsed
-            if keys & STRONG_CONTRACT_HINT_KEYS:
+            has_compact_technique = "technique" in keys and bool(
+                keys
+                & {
+                    "result",
+                    "status",
+                    "outcome",
+                    "vulnerable",
+                    "target",
+                    "target_id",
+                    "targetId",
+                }
+            )
+            if keys & STRONG_CONTRACT_HINT_KEYS or has_compact_technique:
                 skip_until = start + end
                 segment_strong = parsed
             elif keys & WEAK_CONTRACT_HINT_KEYS and segment_weak is None:

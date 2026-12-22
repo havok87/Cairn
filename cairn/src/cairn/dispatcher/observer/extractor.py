@@ -717,7 +717,6 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         "technique_results",
         "technique_result",
         "techniqueResult",
-        "technique",
         "follow_up_suggestions",
         "followUpSuggestions",
         "follow_ups",
@@ -726,7 +725,10 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         "next_steps",
         "nextSteps",
     }
-    if not structured_keys & set(data):
+    has_compact_technique = "technique" in data and any(
+        key in data for key in ("result", "status", "outcome", "vulnerable")
+    )
+    if not (structured_keys & set(data) or has_compact_technique):
         return _from_text(description)
 
     observation = ExtractedObservation(description=description, structured=True)
