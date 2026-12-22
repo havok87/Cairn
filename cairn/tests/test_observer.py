@@ -839,6 +839,35 @@ def test_observation_can_clear_endpoint_module(live_server) -> None:
     ]
 
 
+def test_observation_can_clear_credential_verified(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    found = _wrapped(
+        description="verified credential",
+        entities=[
+            {
+                "type": "credential",
+                "name": "alice@app.test",
+                "attributes": {"username": "alice", "verified": True},
+            }
+        ],
+    )
+    process_worker_output(client, pid, "w1", found)
+    cleared = _wrapped(
+        description="verification unknown",
+        entities=[
+            {
+                "type": "credential",
+                "name": "alice@app.test",
+                "attributes": {"verified": "   "},
+            }
+        ],
+    )
+    process_worker_output(client, pid, "w1", cleared)
+    state = client.get_system_state(pid)
+    credential = next(e for e in state.entities if e.name == "alice@app.test")
+    assert "verified" not in credential.attributes
+
+
 def test_processor_limits_static_asset_coverage_to_content_discovery(live_server) -> None:
     client, pid = live_server.client, live_server.project_id
     raw = _wrapped(
