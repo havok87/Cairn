@@ -1092,6 +1092,20 @@ def extract_html_links(
             if link_key not in seen_links:
                 seen_links.add(link_key)
                 links.append((action, methods, []))
+        for htmx_match in re.finditer(
+            r"""(?is)\b(?:data-)?hx-(get|post|put|patch|delete|options|head)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""",
+            markup,
+        ):
+            htmx_value = html.unescape(
+                next((group for group in htmx_match.groups()[1:] if group is not None), "")
+            ).strip()
+            if not htmx_value:
+                continue
+            htmx_methods = [htmx_match.group(1).upper()]
+            htmx_key = (htmx_value, tuple(htmx_methods))
+            if htmx_key not in seen_links:
+                seen_links.add(htmx_key)
+                links.append((htmx_value, htmx_methods, []))
         for robots_match in re.finditer(
             r"(?im)^\s*(?:allow|disallow|sitemap)\s*:\s*(\S+)", markup
         ):

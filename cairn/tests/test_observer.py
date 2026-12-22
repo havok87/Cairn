@@ -5660,6 +5660,40 @@ def test_extractor_extracts_form_methods_and_parameters_from_html_bodies() -> No
     assert attrs["params"] == ["password", "q", "username"]
 
 
+def test_extractor_discovers_htmx_request_endpoints_and_methods() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/page",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "<button hx-post='/api/click?mode=fast'>Go</button>"
+                                    "<div data-hx-delete='/api/item/1'></div>"
+                                )
+                            }
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert by_key[("endpoint", "https://app.test/api/click")].attributes[
+        "methods"
+    ] == ["POST"]
+    assert by_key[("endpoint", "https://app.test/api/click")].attributes[
+        "params"
+    ] == ["mode"]
+    assert by_key[("endpoint", "https://app.test/api/item/1")].attributes[
+        "methods"
+    ] == ["DELETE"]
+
+
 def test_extractor_discovers_action_from_unclosed_form_markup() -> None:
     obs = extract_observation(
         json.dumps(
