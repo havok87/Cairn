@@ -3918,6 +3918,7 @@ def test_entity_names_unwrap_url_style_wrappers_without_altering_wildcards() -> 
                     {"type": "host", "name": "(10.0.0.120)"},
                     {"type": "service", "name": "<10.0.0.120:443/tcp>"},
                     {"type": "domain", "name": "*.app.example.test"},
+                    {"type": "credential", "name": "<alice:secret>"},
                 ],
                 "techniques": [],
             }
@@ -3928,4 +3929,5 @@ def test_entity_names_unwrap_url_style_wrappers_without_altering_wildcards() -> 
         ("host", "10.0.0.120"),
         ("service", "10.0.0.120:443/tcp"),
         ("domain", "*.app.example.test"),
+        ("credential", "alice:secret"),
     ]

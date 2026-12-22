@@ -1224,7 +1224,6 @@ def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
     clean = strip_markdown_wrappers(clean)
     if (
         clean
-        and entity_type != "credential"
         and len(clean) >= 2
         and clean[0] in "<("
         and clean[-1] == URL_WRAPPER_PAIRS[clean[0]]
