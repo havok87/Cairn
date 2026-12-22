@@ -2089,6 +2089,38 @@ def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
     assert not any("other.test" in name for _, name in by_key)
 
 
+def test_extractor_resolves_openapi_server_variables_in_url() -> None:
+    spec = {
+        "openapi": "3.0.0",
+        "servers": [
+            {
+                "url": "https://{host}/api/{version}",
+                "variables": {
+                    "host": {"default": "app.test"},
+                    "version": {"default": "v1"},
+                },
+            }
+        ],
+        "paths": {"/users": {"get": {"responses": {}}}},
+    }
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/swagger.json",
+                        "attributes": {"response": {"body": json.dumps(spec)}},
+                    }
+                ],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert ("endpoint", "https://app.test/api/v1/users") in by_key
+
+
 def test_extractor_discovers_endpoints_from_relative_openapi_server_url() -> None:
     spec = {
         "openapi": "3.0.0",

@@ -2052,6 +2052,18 @@ def _add_api_spec_endpoints(observation: ExtractedObservation) -> None:
                     raw_server = server.get("url")
                     if not isinstance(raw_server, str) or not raw_server.strip():
                         continue
+                    server_variables = server.get("variables")
+                    if isinstance(server_variables, dict):
+                        for variable_name, variable_spec in server_variables.items():
+                            if not isinstance(variable_spec, dict):
+                                continue
+                            default_value = variable_spec.get("default")
+                            if isinstance(default_value, str):
+                                raw_server = raw_server.replace(
+                                    "{" + str(variable_name) + "}", default_value
+                                )
+                    if "{" in raw_server:
+                        continue
                     cleaned_server = strip_url_wrappers(raw_server)
                     if cleaned_server.lower().startswith(("http://", "https://")):
                         try:
