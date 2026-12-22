@@ -402,6 +402,7 @@ def _header_field_values(
 
 
 def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
+    """Resolve redirect/link metadata into endpoint observations and provenance."""
     endpoints_by_key = {
         (entity.entity_type, endpoint_canonical_key(entity.name)): entity
         for entity in observation.entities
@@ -535,6 +536,7 @@ def strip_url_wrappers(url: str) -> str:
 
 
 def strip_markdown_wrappers(value: str) -> str:
+    """Strip matching outer quote, backtick, or emphasis wrappers from a scalar value."""
     text = value.strip()
     while len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'`*":
         inner = text[1:-1].strip()

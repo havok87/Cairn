@@ -259,6 +259,7 @@ def _valid_dns_labels(value: str) -> bool:
 
 
 def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
+    """Normalize and alias-merge known surface metadata fields."""
     normalized = dict(attributes)
     for attr_key in list(normalized):
         canonical_key = canonical_attribute_key(attr_key)
