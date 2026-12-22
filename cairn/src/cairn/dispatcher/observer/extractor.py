@@ -1898,7 +1898,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
             or raw_identity.get("username")
         )
     identity_id = (
-        strip_markdown_wrappers(raw_identity)
+        clean_surface_token(raw_identity) or None
         if isinstance(raw_identity, str) and raw_identity.strip()
         else None
     )

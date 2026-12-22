@@ -3390,3 +3390,27 @@ def test_extractor_decodes_json_stringified_follow_up_objects() -> None:
         "Check admin authorization",
         "Review file upload handling",
     ]
+
+
+def test_extractor_treats_wildcard_identity_as_unspecified_scope() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {
+                        "technique": "web/sqli",
+                        "identity_id": " * ",
+                        "result": "vulnerable",
+                    },
+                    {
+                        "technique": "web/xss",
+                        "identity_id": "“`alice`”",
+                        "result": "not_vulnerable",
+                    },
+                ],
+            }
+        )
+    )
+    assert obs.techniques[0].identity_id is None
+    assert obs.techniques[1].identity_id == "alice"
