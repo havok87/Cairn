@@ -1479,7 +1479,7 @@ def _entity_key(value: Any) -> EntityKey | None:
     ):
         username = value.get("username") or value.get("user") or value.get("login")
         if isinstance(username, str) and username.strip():
-            clean_username = strip_markdown_wrappers(username)
+            clean_username = clean_surface_token(username)
             password = (
                 value.get("password")
                 or value.get("pass")

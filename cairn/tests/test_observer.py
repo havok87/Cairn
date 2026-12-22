@@ -2920,7 +2920,7 @@ def test_extractor_builds_credential_name_from_username_and_password_fields() ->
                     },
                     {
                         "type": "credential",
-                        "user": "bob",
+                        "username": "<bob>",
                     },
                 ],
                 "techniques": [],
