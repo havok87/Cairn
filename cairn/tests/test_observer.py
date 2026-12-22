@@ -3064,3 +3064,24 @@ def test_canonical_attribute_keys_accept_method_and_parameter_aliases() -> None:
     assert attributes["params"] == ["id"]
     assert attributes["content_type"] == "text/css"
     assert attributes["headers"] == {"X-Test": "1"}
+
+
+def test_extractor_accepts_identity_entity_id_and_reason_details_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {
+                        "technique": "web/authz_bypass",
+                        "identityEntityId": "`cred004`",
+                        "reason": "403 for anonymous, 200 with credential",
+                        "result": "vulnerable",
+                    }
+                ],
+            }
+        )
+    )
+    result = obs.techniques[0]
+    assert result.identity_id == "cred004"
+    assert result.details == "403 for anonymous, 200 with credential"

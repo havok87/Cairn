@@ -1787,11 +1787,17 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         or item.get("description")
         or item.get("evidence")
         or item.get("message")
+        or item.get("reason")
+        or item.get("notes")
+        or item.get("note")
+        or item.get("output")
         or ""
     )
     raw_identity = (
         item.get("identity_id")
         or item.get("identityId")
+        or item.get("identity_entity_id")
+        or item.get("identityEntityId")
         or item.get("identity")
         or item.get("identity_name")
         or item.get("identityName")
