@@ -6,7 +6,12 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from cairn.dispatcher.observer.extractor import camel_to_snake, normalize_entity_type, normalize_technique_id
+from cairn.dispatcher.observer.extractor import (
+    camel_to_snake,
+    normalize_entity_type,
+    normalize_technique_id,
+    strip_markdown_wrappers,
+)
 
 EntityType = Literal["host", "service", "endpoint", "credential", "domain", "network", "module"]
 CoverageStatus = Literal["untested", "queued", "testing", "vulnerable", "not_vulnerable", "error"]
@@ -247,12 +252,12 @@ class SeedCoverageItem(BaseModel):
     @field_validator("http_method", mode="before")
     @classmethod
     def normalize_http_method(cls, value: Any) -> Any:
-        return value.strip().upper() if isinstance(value, str) else value
+        return strip_markdown_wrappers(value).upper() if isinstance(value, str) else value
 
     @field_validator("parameter", mode="before")
     @classmethod
     def strip_parameter(cls, value: Any) -> Any:
-        return value.strip() if isinstance(value, str) else value
+        return strip_markdown_wrappers(value) if isinstance(value, str) else value
 
 
 class SeedCoverageRequest(BaseModel):
@@ -306,12 +311,12 @@ class UpdateCoverageRequest(BaseModel):
     @field_validator("http_method", mode="before")
     @classmethod
     def normalize_http_method(cls, value: Any) -> Any:
-        return value.strip().upper() if isinstance(value, str) else value
+        return strip_markdown_wrappers(value).upper() if isinstance(value, str) else value
 
     @field_validator("parameter", mode="before")
     @classmethod
     def strip_parameter(cls, value: Any) -> Any:
-        return value.strip() if isinstance(value, str) else value
+        return strip_markdown_wrappers(value) if isinstance(value, str) else value
 
     @field_validator("result_summary", "worker_name", "source_fact_id", mode="before")
     @classmethod

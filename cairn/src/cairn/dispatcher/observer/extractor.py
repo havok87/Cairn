@@ -1411,14 +1411,22 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         or item.get("method")
         or item.get("verb")
     )
-    http_method = raw_method.strip().upper() if isinstance(raw_method, str) and raw_method.strip() else None
+    http_method = (
+        strip_markdown_wrappers(raw_method).upper()
+        if isinstance(raw_method, str) and raw_method.strip()
+        else None
+    )
     raw_param = (
         item.get("parameter")
         or item.get("param")
         or item.get("param_name")
         or item.get("paramName")
     )
-    parameter = raw_param.strip() if isinstance(raw_param, str) and raw_param.strip() else None
+    parameter = (
+        strip_markdown_wrappers(raw_param)
+        if isinstance(raw_param, str) and raw_param.strip()
+        else None
+    )
     observation.techniques.append(
         TechniqueResult(
             technique=technique,
