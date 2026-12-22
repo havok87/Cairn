@@ -2236,6 +2236,140 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
     observation.entities.extend(extra)
 
 
+JSON_HYPERLINK_KEYS = frozenset(
+    {
+        "url",
+        "uri",
+        "href",
+        "endpoint",
+        "next",
+        "prev",
+        "previous",
+        "first",
+        "last",
+        "self",
+        "canonical",
+        "action",
+        "link",
+        "source",
+        "target",
+        "path",
+        "@id",
+    }
+)
+
+
+def _add_json_hyperlink_endpoints(observation: ExtractedObservation) -> None:
+    """Discover same-host URLs from HAL/JSON hypermedia link fields."""
+    endpoints_by_key = {
+        (entity.entity_type, endpoint_canonical_key(entity.name)): entity
+        for entity in observation.entities
+        if entity.entity_type == "endpoint"
+    }
+    seen_relations = {
+        (relation.source, relation.target, relation.relation_type)
+        for relation in observation.relations
+    }
+    extra: list[EntityObservation] = []
+    for entity in list(observation.entities):
+        if entity.entity_type != "endpoint" or not entity.name.lower().startswith(
+            ("http://", "https://")
+        ):
+            continue
+        try:
+            parent_host = (urlsplit(entity.name).hostname or "").lower()
+        except ValueError:
+            continue
+        if not parent_host:
+            continue
+        raw_targets: list[str] = []
+        for mapping in _iter_api_spec_mappings(entity.attributes):
+            for raw_key, raw_value in mapping.items():
+                normalized_key = camel_to_snake(
+                    clean_edge_wrapped_token(str(raw_key))
+                ).lower()
+                if isinstance(raw_value, dict):
+                    for nested_key in ("href", "url", "uri"):
+                        nested_value = raw_value.get(nested_key)
+                        if isinstance(nested_value, str):
+                            raw_targets.append(nested_value)
+                elif (
+                    isinstance(raw_value, str)
+                    and normalized_key in JSON_HYPERLINK_KEYS
+                ):
+                    raw_targets.append(raw_value)
+        for raw_target in raw_targets:
+            cleaned = strip_url_wrappers(raw_target.strip())
+            lowered = cleaned.lower()
+            if (
+                not cleaned
+                or any(ch.isspace() for ch in cleaned)
+                or lowered.startswith(
+                    ("data:", "javascript:", "mailto:", "tel:", "about:", "blob:", "#")
+                )
+            ):
+                continue
+            if not cleaned.startswith(("/", "./", "../", "//")) and not lowered.startswith(
+                ("http://", "https://")
+            ):
+                continue
+            resolved = urljoin(entity.name, cleaned)
+            try:
+                resolved_host = (urlsplit(resolved).hostname or "").lower()
+            except ValueError:
+                continue
+            if resolved_host != parent_host:
+                continue
+            name = _canonical_entity_name("endpoint", resolved)
+            if name is None:
+                continue
+            if len(extra) >= 50:
+                break
+            params = extract_url_params(cleaned)
+            key = ("endpoint", endpoint_canonical_key(name))
+            known_endpoint = endpoints_by_key.get(key)
+            if known_endpoint is not None:
+                if params:
+                    existing_params = known_endpoint.attributes.get("params")
+                    merged_params = set(params)
+                    if isinstance(existing_params, list):
+                        merged_params.update(
+                            normalize_parameter_name(str(item))
+                            for item in existing_params
+                            if isinstance(item, str) and item.strip()
+                        )
+                    known_endpoint.attributes["params"] = sorted(
+                        param for param in merged_params if param
+                    )
+                relation_key = (key, entity.key, "discovered_from")
+                if key != entity.key and relation_key not in seen_relations:
+                    seen_relations.add(relation_key)
+                    observation.relations.append(
+                        RelationObservation(key, entity.key, "discovered_from")
+                    )
+                continue
+            attrs: dict[str, object] = {}
+            if params:
+                attrs["params"] = sorted(set(params))
+            discovered = EntityObservation(
+                "endpoint",
+                name,
+                attrs,
+                max(entity.confidence, TEXT_FALLBACK_CONFIDENCE),
+            )
+            endpoints_by_key[key] = discovered
+            extra.append(discovered)
+            if discovered.key != entity.key:
+                relation = RelationObservation(key, entity.key, "discovered_from")
+                relation_key = (relation.source, relation.target, relation.relation_type)
+                if relation_key not in seen_relations:
+                    seen_relations.add(relation_key)
+                    observation.relations.append(relation)
+        if len(extra) >= 50:
+            break
+    observation.entities.extend(extra)
+
+
 def _add_graphql_introspection_params(observation: ExtractedObservation) -> None:
     """Add field argument names from GraphQL introspection payloads as endpoint params."""
     for entity in observation.entities:
@@ -2711,6 +2845,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     _add_api_spec_endpoints(observation)
     _add_json_asset_manifest_endpoints(observation)
     _add_body_text_endpoints(observation)
+    _add_json_hyperlink_endpoints(observation)
     _add_graphql_introspection_params(observation)
     _add_header_credentials(observation)
     _add_structured_credentials(observation)

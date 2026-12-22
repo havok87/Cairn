@@ -1809,6 +1809,43 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     assert not any("other.test" in name for _, name in by_key)
 
 
+def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/api/items",
+                        "attributes": {
+                            "response": {
+                                "body": json.dumps(
+                                    {
+                                        "_links": {
+                                            "next": {"href": "/api/items?page=2"},
+                                            "item": {"href": "/api/items/42"},
+                                            "external": {
+                                                "href": "https://other.test/x"
+                                            },
+                                        }
+                                    }
+                                )
+                            }
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert by_key[("endpoint", "https://app.test/api/items")].attributes[
+        "params"
+    ] == ["page"]
+    assert ("endpoint", "https://app.test/api/items/42") in by_key
+    assert not any("other.test" in name for _, name in by_key)
+
+
 def test_extractor_adds_graphql_introspection_argument_params() -> None:
     introspection = {
         "data": {
