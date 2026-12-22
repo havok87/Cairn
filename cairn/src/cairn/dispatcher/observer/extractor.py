@@ -121,9 +121,13 @@ def _merge_surface_attribute_values(
             return incoming_map
         return existing
     if canonical_key in ("module", "role", "username", "content_type", "content-type", "mime_type", "mime-type", "verified"):
-        if existing is None or (isinstance(existing, str) and not existing.strip()):
-            return incoming
-        return existing
+        if canonical_key == "verified":
+            valid_existing = isinstance(existing, (bool, str)) and (
+                not isinstance(existing, str) or bool(existing.strip())
+            )
+        else:
+            valid_existing = isinstance(existing, str) and bool(existing.strip())
+        return existing if valid_existing else incoming
     if canonical_key == "response":
         if isinstance(incoming, dict) and not isinstance(existing, dict):
             return incoming

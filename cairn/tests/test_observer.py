@@ -759,6 +759,29 @@ def test_identity_username_is_resolved_to_credential_entity_id() -> None:
     assert innovation.details["identity_id"] == "e004"
 
 
+def test_extractor_recovers_valid_scalar_metadata_over_invalid_alias() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {
+                    "type": "endpoint",
+                    "name": "https://app.test/scalar-recovery",
+                    "attributes": {
+                        "module": 7,
+                        "Module": "billing",
+                        "content_type": 9,
+                        "ContentType": " image/png ",
+                    },
+                }
+            ],
+        )
+    )
+    attrs = obs.entities[0].attributes
+    assert attrs["module"] == "billing"
+    assert attrs["content_type"] == "image/png"
+
+
 def test_extractor_normalizes_singular_attribute_aliases_and_header_text() -> None:
     obs = extract_observation(
         _wrapped(
