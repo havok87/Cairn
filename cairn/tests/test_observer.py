@@ -1886,3 +1886,9 @@ def test_extractor_normalizes_numeric_and_markdown_wrapped_outcomes() -> None:
         "not_vulnerable",
         "not_vulnerable",
     ]
+
+
+def test_output_parser_decodes_double_encoded_json_string() -> None:
+    payload = {"accepted": True, "data": {"description": "wrapped"}}
+    encoded = json.dumps(json.dumps(payload))
+    assert extract_json_object(encoded) == payload
