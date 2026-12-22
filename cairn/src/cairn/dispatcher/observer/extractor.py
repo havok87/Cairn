@@ -586,6 +586,8 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         "techniques_applied",
         "follow_up_suggestions",
         "follow_ups",
+        "follow_up",
+        "next_steps",
     }
     if not structured_keys & set(data):
         return _from_text(description)
@@ -605,15 +607,16 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         observation.warnings,
         allow_single_string=True,
     )
-    if "follow_ups" in data:
-        follow_up_items.extend(
-            _list(
-                data,
-                "follow_ups",
-                observation.warnings,
-                allow_single_string=True,
+    for follow_up_key in ("follow_ups", "follow_up", "next_steps"):
+        if follow_up_key in data:
+            follow_up_items.extend(
+                _list(
+                    data,
+                    follow_up_key,
+                    observation.warnings,
+                    allow_single_string=True,
+                )
             )
-        )
     for item in follow_up_items:
         if not isinstance(item, str):
             continue
