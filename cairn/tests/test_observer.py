@@ -2884,3 +2884,30 @@ def test_compact_technique_object_keeps_top_level_verdict_signal() -> None:
     obs = extract_observation(json.dumps(payload))
     assert obs.techniques[0].technique == "web/sqli"
     assert obs.techniques[0].result == "vulnerable"
+
+
+def test_extractor_builds_credential_name_from_username_and_password_fields() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "credential",
+                        "username": "`alice`",
+                        "password": "**s3cret**",
+                    },
+                    {
+                        "type": "credential",
+                        "user": "bob",
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert [entity.key for entity in obs.entities] == [
+        ("credential", "alice:s3cret"),
+        ("credential", "bob"),
+    ]
+    assert obs.entities[0].attributes["username"] == "alice"

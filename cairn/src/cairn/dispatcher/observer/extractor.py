@@ -1212,6 +1212,24 @@ def _entity_key(value: Any) -> EntityKey | None:
     )
     entity_type = normalize_entity_type(raw_type) if isinstance(raw_type, str) else None
     name = _raw_entity_name(value)
+    if (
+        entity_type == "credential"
+        and (not isinstance(name, str) or not name.strip())
+    ):
+        username = value.get("username") or value.get("user") or value.get("login")
+        if isinstance(username, str) and username.strip():
+            clean_username = strip_markdown_wrappers(username)
+            password = value.get("password") or value.get("pass") or value.get("secret")
+            clean_password = (
+                strip_markdown_wrappers(password)
+                if isinstance(password, str) and password.strip()
+                else ""
+            )
+            name = (
+                f"{clean_username}:{clean_password}"
+                if clean_password
+                else clean_username
+            )
     if entity_type not in ENTITY_TYPES or not isinstance(name, str) or not name.strip():
         return None
     clean = _canonical_entity_name(entity_type, name.strip())
