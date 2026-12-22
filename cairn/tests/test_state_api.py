@@ -643,6 +643,26 @@ def test_upsert_entity_trims_header_names_and_values(client: TestClient, project
     assert entity["attributes"]["headers"] == {"Content-Type": "text/css"}
 
 
+def test_upsert_entity_normalizes_nested_response_header_aliases(
+    client: TestClient, project_id: str
+) -> None:
+    entity = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/api/response-alias",
+        attributes={
+            "response": {
+                "ResponseHeaders": ["X-A: 1"],
+                "headers": {"Content-Type": "text/plain"},
+            }
+        },
+    )["entity"]
+    response = entity["attributes"]["response"]
+    assert response["response_headers"] == {"X-A": "1"}
+    assert response["headers"] == {"Content-Type": "text/plain"}
+
+
 def test_upsert_entity_merges_nested_response_headers(client: TestClient, project_id: str) -> None:
     _entity(
         client,
