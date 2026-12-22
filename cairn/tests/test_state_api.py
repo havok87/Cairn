@@ -1363,6 +1363,23 @@ def test_empty_coverage_summary(client: TestClient, project_id: str) -> None:
     assert summary["total"] == 0
 
 
+def test_upsert_entity_request_accepts_label_props_and_fact_id_aliases() -> None:
+    from cairn.server.state_models import UpsertEntityRequest
+
+    body = UpsertEntityRequest.model_validate(
+        {
+            "kind": "endpoint",
+            "label": "https://app.test/alias",
+            "props": {"methods": ["GET"]},
+            "factId": "f001",
+        }
+    )
+    assert body.entity_type == "endpoint"
+    assert body.name == "https://app.test/alias"
+    assert body.attributes == {"methods": ["GET"]}
+    assert body.source_fact_id == "f001"
+
+
 def test_process_observation_request_accepts_structured_and_delta_aliases() -> None:
     from cairn.server.state_models import ProcessObservationRequest
 

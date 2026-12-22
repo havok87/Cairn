@@ -281,7 +281,9 @@ class UpsertEntityRequest(BaseModel):
     )
     name: str = Field(
         min_length=1,
-        validation_alias=AliasChoices("name", "value", "entity_name", "entityName"),
+        validation_alias=AliasChoices(
+            "name", "value", "entity_name", "entityName", "label", "identifier"
+        ),
     )
     attributes: dict[str, Any] = Field(
         default_factory=dict,
@@ -297,7 +299,9 @@ class UpsertEntityRequest(BaseModel):
     )
     source_fact_id: str | None = Field(
         default=None,
-        validation_alias=AliasChoices("source_fact_id", "sourceFactId"),
+        validation_alias=AliasChoices(
+            "source_fact_id", "sourceFactId", "fact_id", "factId"
+        ),
     )
 
     @field_validator("name", mode="before")
