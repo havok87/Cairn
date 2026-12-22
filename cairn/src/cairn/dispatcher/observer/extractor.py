@@ -1468,6 +1468,17 @@ def _entity_key(value: Any) -> EntityKey | None:
             or value.get("ip")
             or value.get("address")
         )
+        if raw_host is None and isinstance(name, str):
+            candidate_host = clean_surface_token(name)
+            if candidate_host and (
+                (candidate_host.startswith("[") and candidate_host.endswith("]"))
+                or (
+                    ":" not in candidate_host
+                    and "/" not in candidate_host
+                    and not any(char.isspace() for char in candidate_host)
+                )
+            ):
+                raw_host = name
         raw_port = (
             value.get("port")
             if value.get("port") is not None

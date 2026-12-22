@@ -3704,6 +3704,11 @@ def test_extractor_synthesizes_service_names_from_host_port_fields() -> None:
                         "host": "legacy.example.test",
                         "port": 8443,
                     },
+                    {
+                        "type": "service",
+                        "name": "`name-port.example.test`",
+                        "port": 8080,
+                    },
                 ],
                 "techniques": [],
             }
@@ -3714,6 +3719,7 @@ def test_extractor_synthesizes_service_names_from_host_port_fields() -> None:
         ("service", "10.0.0.80:8443/tcp"),
         ("service", "[2001:db8::1]:443/tcp"),
         ("service", "legacy.example.test:8443/tcp"),
+        ("service", "name-port.example.test:8080/tcp"),
     ]
 
 
