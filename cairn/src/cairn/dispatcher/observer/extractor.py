@@ -340,7 +340,7 @@ def _surface_list_items(value: object) -> list[str]:
                 ]
         return [
             clean_part
-            for part in re.split(r"[,;\s]+", value)
+            for part in re.split(r"[,;\s&|]+", value)
             if (clean_part := clean_surface_token(part))
         ]
     if isinstance(value, list):
@@ -533,7 +533,7 @@ def _allow_header_methods(headers: object) -> set[str]:
         for item in values:
             if not isinstance(item, str):
                 continue
-            for token in re.split(r"[,\s;]+", item):
+            for token in re.split(r"[,\s;|/]+", item):
                 method = normalize_http_method(token)
                 if method and re.fullmatch(r"[A-Z][A-Z0-9_-]{0,31}", method):
                     methods.add(method)

@@ -496,7 +496,7 @@ class InventoryEndpoint(BaseModel):
                 ]
         return [
             clean_part
-            for part in re.split(r"[,;\s]+", value)
+            for part in re.split(r"[,;\s&|]+", value)
             if (clean_part := clean_surface_token(part))
         ]
 

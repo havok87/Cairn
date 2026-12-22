@@ -2898,3 +2898,20 @@ def test_state_accepts_common_verified_and_login_attribute_aliases(
     )["entity"]
     assert credential["attributes"]["username"] == "alice"
     assert credential["attributes"]["verified"] is True
+
+
+def test_state_splits_method_and_parameter_strings_with_query_and_pipe_separators(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/state-string-lists",
+        attributes={
+            "methods": "GET|POST",
+            "params": "?id=1&page=2|sort=asc",
+        },
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["GET", "POST"]
+    assert endpoint["attributes"]["params"] == ["id", "page", "sort"]

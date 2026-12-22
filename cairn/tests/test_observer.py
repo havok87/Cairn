@@ -4524,3 +4524,27 @@ def test_extractor_accepts_common_verified_and_login_attribute_aliases() -> None
     assert "login" not in attrs
     assert attrs["verified"] is True
     assert obs.entities[1].attributes["verified"] is False
+
+
+def test_extractor_splits_method_and_parameter_strings_with_query_and_pipe_separators() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/string-lists",
+                        "attributes": {
+                            "methods": "GET|POST",
+                            "params": "?id=1&page=2|sort=asc",
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attrs = obs.entities[0].attributes
+    assert attrs["methods"] == ["GET", "POST"]
+    assert attrs["params"] == ["id", "page", "sort"]
