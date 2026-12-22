@@ -4718,3 +4718,39 @@ def test_normalize_technique_id_accepts_common_discovery_and_auth_aliases() -> N
     assert normalize_technique_id("credential stuffing") == "auth/credential_reuse"
     assert normalize_technique_id("CVE check") == "vuln/known_cve"
     assert normalize_technique_id("banner grabbing") == "recon/service_version"
+
+
+def test_extractor_creates_credentials_from_basic_authorization_headers() -> None:
+    import base64
+
+    token = base64.b64encode(b"alice:s3cret").decode("ascii")
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/basic-auth",
+                        "attributes": {
+                            "headers": {
+                                "Authorization": f"**Basic {token}**.",
+                                "Proxy-Authorization": "Bearer not-basic",
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    credential = by_key[("credential", "alice:s3cret")]
+    assert credential.attributes["username"] == "alice"
+    assert credential.attributes["password"] == "s3cret"
+    assert any(
+        relation.source == ("credential", "alice:s3cret")
+        and relation.target == ("endpoint", "https://app.test/basic-auth")
+        and relation.relation_type == "found_on"
+        for relation in obs.relations
+    )

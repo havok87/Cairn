@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import binascii
 import html
 import ipaddress
 import json
@@ -474,6 +476,61 @@ def _coerce_header_map(value: object) -> dict[str, object] | None:
         if parsed_headers:
             return _normalize_header_mapping(parsed_headers)
     return None
+
+
+def _add_header_credentials(observation: ExtractedObservation) -> None:
+    """Extract credentials from Basic Authorization headers and relate them to endpoints."""
+    known_entities = {entity.key for entity in observation.entities}
+    seen_relations = {
+        (relation.source, relation.target, relation.relation_type)
+        for relation in observation.relations
+    }
+    extra_relations: list[RelationObservation] = []
+    for entity in list(observation.entities):
+        if entity.entity_type not in ("endpoint", "service"):
+            continue
+        for raw_value in _header_field_values(
+            entity.attributes, {"authorization", "proxy-authorization"}
+        ):
+            cleaned_value = clean_edge_wrapped_token(raw_value).strip()
+            match = re.match(r"(?i)^basic\s+(.+)$", cleaned_value)
+            if match is None:
+                continue
+            token = clean_edge_wrapped_token(match.group(1)).strip()
+            if not token:
+                continue
+            try:
+                padded = token + "=" * (-len(token) % 4)
+                decoded = base64.b64decode(padded, validate=True).decode("utf-8")
+            except (binascii.Error, UnicodeDecodeError, ValueError):
+                continue
+            username, separator, password = decoded.partition(":")
+            username = username.strip()
+            if not separator or not username or not password:
+                continue
+            credential_key = ("credential", f"{username}:{password}")
+            if credential_key not in known_entities:
+                observation.entities.append(
+                    EntityObservation(
+                        "credential",
+                        credential_key[1],
+                        {
+                            "username": username,
+                            "password": password,
+                            "role": "user",
+                        },
+                        0.8,
+                    )
+                )
+                known_entities.add(credential_key)
+            relation = RelationObservation(
+                credential_key, entity.key, "found_on"
+            )
+            relation_key = (relation.source, relation.target, relation.relation_type)
+            if relation_key not in seen_relations:
+                seen_relations.add(relation_key)
+                extra_relations.append(relation)
+    observation.relations.extend(extra_relations)
 
 
 def _merge_surface_attribute_values(
@@ -1177,6 +1234,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
             _add_text_entity(observation, seen_text_keys, "endpoint", url, attrs)
         _add_text_hosts(observation, seen_text_keys, description)
     _add_header_discovered_endpoints(observation)
+    _add_header_credentials(observation)
     for relation_key in ("relations", "relationships", "edges"):
         for item in _list(
             data, relation_key, observation.warnings, allow_single_mapping=True
