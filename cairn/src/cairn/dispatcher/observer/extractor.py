@@ -168,13 +168,13 @@ def _content_type_values(
     nested_keys = ("headers", "response_headers", "response")
     candidates: list[object] = []
     for key, value in attributes.items():
-        lowered = str(key).strip().lower()
-        if lowered in content_type_keys:
+        canonical_key = canonical_attribute_key(key)
+        if canonical_key in content_type_keys:
             candidates.append(value)
             continue
-        if depth < 2 and lowered in nested_keys and isinstance(value, dict):
+        if depth < 2 and canonical_key in nested_keys and isinstance(value, dict):
             candidates.extend(_content_type_values(value, depth=depth + 1))
-        elif depth < 2 and lowered in nested_keys and isinstance(value, list):
+        elif depth < 2 and canonical_key in nested_keys and isinstance(value, list):
             for item in value:
                 if not isinstance(item, str) or ":" not in item:
                     continue
