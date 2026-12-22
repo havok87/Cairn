@@ -179,6 +179,7 @@ def _merge_surface_attribute_values(
 def _valid_dns_labels(value: str) -> bool:
     return all(
         label
+        and label.isascii()
         and len(label) <= 63
         and all(ch.isalnum() or ch in "-_" for ch in label)
         for label in value.split(".")

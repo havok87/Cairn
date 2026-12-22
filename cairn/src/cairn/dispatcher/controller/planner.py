@@ -332,6 +332,7 @@ def _valid_origin_endpoint_url(url: str) -> bool:
         labels = parsed.hostname.split(".")
         if any(
             not label
+            or not label.isascii()
             or len(label) > 63
             or any(not (ch.isalnum() or ch in "-_") for ch in label)
             for label in labels
