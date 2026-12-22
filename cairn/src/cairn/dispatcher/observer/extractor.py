@@ -2411,6 +2411,19 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                         normalized_method = normalize_http_method(method_match.group(1))
                         if normalized_method:
                             js_methods = [normalized_method]
+                    if not js_methods:
+                        override_match = re.search(
+                            r"(?i)['\"]?x-(?:http-)?method(?:-override)?['\"]?\s*:\s*['\"]([A-Za-z]+)['\"]",
+                            after_call,
+                        )
+                        if override_match is not None:
+                            normalized_method = normalize_http_method(
+                                override_match.group(1)
+                            )
+                            if normalized_method:
+                                js_methods = [normalized_method]
+                    if js_methods:
+                        pass
                     elif "axios." in call_text:
                         axios_match = re.search(
                             r"axios\.(get|post|put|patch|delete|head|options)", call_text

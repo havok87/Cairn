@@ -1797,6 +1797,7 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "import('./lazy.js');\n"
                                     "fetch('/api/fetch?limit=10');\n"
                                     "fetch('/api/update', { method: 'PATCH' });\n"
+                                    "fetch('/api/delete-me', { headers: { 'X-HTTP-Method-Override': 'DELETE' } });\n"
                                     "fetch(`/api/users/${userId}?limit=10`);\n"
                                     "axios.post('/api/create', {});\n"
                                     "location.href = '/logout';\n"
@@ -1836,6 +1837,9 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     assert by_key[("endpoint", "https://app.test/api/update")].attributes[
         "methods"
     ] == ["PATCH"]
+    assert by_key[("endpoint", "https://app.test/api/delete-me")].attributes[
+        "methods"
+    ] == ["DELETE"]
     assert by_key[("endpoint", "https://app.test/api/create")].attributes[
         "methods"
     ] == ["POST"]
