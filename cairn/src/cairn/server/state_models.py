@@ -10,7 +10,6 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from cairn.dispatcher.output_parser import load_json_tolerant
 from cairn.dispatcher.observer.extractor import (
     RESULT_ALIASES,
-    camel_to_snake,
     clean_edge_wrapped_token,
     clean_surface_token,
     coerce_json_mapping,

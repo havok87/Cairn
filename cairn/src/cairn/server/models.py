@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from cairn.dispatcher.observer.extractor import clean_edge_wrapped_token, clean_surface_token
+from cairn.dispatcher.observer.extractor import clean_edge_wrapped_token
 
 
 class Settings(BaseModel):

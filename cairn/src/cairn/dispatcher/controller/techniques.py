@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from cairn.dispatcher.observer.extractor import (
-    clean_surface_token,
     normalize_http_method,
     normalize_parameter_name,
 )

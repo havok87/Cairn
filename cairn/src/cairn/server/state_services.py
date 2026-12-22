@@ -17,7 +17,6 @@ from cairn.dispatcher.controller.techniques import (
 from cairn.dispatcher.output_parser import load_json_tolerant
 from cairn.dispatcher.observer.extractor import (
     URL_WRAPPER_PAIRS,
-    camel_to_snake,
     canonical_attribute_key,
     credential_username_aliases,
     clean_edge_wrapped_token,
