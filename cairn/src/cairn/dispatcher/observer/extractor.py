@@ -1419,6 +1419,12 @@ def _entity_key_from_string(value: str) -> EntityKey | None:
 def _entity_key(value: Any) -> EntityKey | None:
     if isinstance(value, str):
         return _entity_key_from_string(value)
+    if (
+        isinstance(value, (list, tuple))
+        and len(value) == 2
+        and all(isinstance(part, str) for part in value)
+    ):
+        return _entity_key({"type": value[0], "name": value[1]})
     if not isinstance(value, dict):
         return None
     raw_type = (

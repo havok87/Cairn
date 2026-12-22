@@ -4056,3 +4056,23 @@ def test_extractor_normalizes_angle_wrapped_target_ids() -> None:
     )
     assert obs.techniques[0].target_id == "e001"
     assert obs.techniques[1].target_id == "e001"
+
+
+def test_extractor_accepts_pair_array_relation_endpoints() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "relations": [
+                    {
+                        "source": ["endpoint", "https://app.test/pair-source"],
+                        "target": ["host", "10.0.0.150"],
+                        "relation_type": "adjacent_to",
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.relations[0].source == ("endpoint", "https://app.test/pair-source")
+    assert obs.relations[0].target == ("host", "10.0.0.150")
