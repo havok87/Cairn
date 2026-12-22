@@ -1865,7 +1865,7 @@ OPENAPI_METHOD_KEYS = frozenset(
 
 def _iter_api_spec_mappings(value: object, depth: int = 0) -> list[dict[str, Any]]:
     """Collect JSON API-spec mappings from nested attributes or JSON strings."""
-    if depth > 3:
+    if depth > 6:
         return []
     if isinstance(value, dict):
         found = [value]
@@ -2736,7 +2736,7 @@ def _add_json_hyperlink_endpoints(observation: ExtractedObservation) -> None:
             continue
         if not parent_host:
             continue
-        raw_targets: list[str] = []
+        raw_targets: list[tuple[str, list[str]]] = []
 
         def collect_mapping_strings(value: object, depth: int = 3) -> list[str]:
             if depth < 0:
@@ -2758,31 +2758,75 @@ def _add_json_hyperlink_endpoints(observation: ExtractedObservation) -> None:
         mappings = _iter_api_spec_mappings(entity.attributes)
         mappings.extend(_iter_embedded_script_json_mappings(entity.attributes))
         for mapping in mappings:
+            mapping_methods: set[str] = set()
+            for method_key, method_value in mapping.items():
+                normalized_method_key = camel_to_snake(
+                    clean_edge_wrapped_token(str(method_key))
+                ).lower()
+                if normalized_method_key in (
+                    "method",
+                    "methods",
+                    "http_method",
+                    "http_methods",
+                    "verb",
+                    "verbs",
+                ):
+                    mapping_methods.update(
+                        method
+                        for method in _method_tokens(method_value)
+                        if method
+                    )
+            sorted_mapping_methods = sorted(mapping_methods)
             for raw_key, raw_value in mapping.items():
                 normalized_key = camel_to_snake(
                     clean_edge_wrapped_token(str(raw_key))
                 ).lower()
                 if normalized_key in ("imports", "scopes"):
-                    raw_targets.extend(collect_mapping_strings(raw_value))
+                    raw_targets.extend(
+                        (target, []) for target in collect_mapping_strings(raw_value)
+                    )
                 elif isinstance(raw_value, dict):
+                    nested_methods = sorted_mapping_methods
+                    nested_method_set: set[str] = set()
+                    for nested_method_key, nested_method_value in raw_value.items():
+                        normalized_nested_method_key = camel_to_snake(
+                            clean_edge_wrapped_token(str(nested_method_key))
+                        ).lower()
+                        if normalized_nested_method_key in (
+                            "method",
+                            "methods",
+                            "http_method",
+                            "http_methods",
+                            "verb",
+                            "verbs",
+                        ):
+                            nested_method_set.update(
+                                method
+                                for method in _method_tokens(nested_method_value)
+                                if method
+                            )
+                    if nested_method_set:
+                        nested_methods = sorted(nested_method_set)
                     for nested_key in ("href", "url", "uri"):
                         nested_value = raw_value.get(nested_key)
                         if isinstance(nested_value, str):
-                            raw_targets.append(nested_value)
+                            raw_targets.append((nested_value, nested_methods))
                 elif (
                     isinstance(raw_value, str)
                     and normalized_key in JSON_HYPERLINK_KEYS
                 ):
-                    raw_targets.append(raw_value)
+                    raw_targets.append((raw_value, sorted_mapping_methods))
                 elif (
                     isinstance(raw_value, list)
                     and normalized_key
                     in ("links", "urls", "endpoints", "resources")
                 ):
                     raw_targets.extend(
-                        item for item in raw_value[:50] if isinstance(item, str)
+                        (item, sorted_mapping_methods)
+                        for item in raw_value[:50]
+                        if isinstance(item, str)
                     )
-        for raw_target in raw_targets:
+        for raw_target, target_methods in raw_targets:
             cleaned = strip_url_wrappers(raw_target.strip())
             lowered = cleaned.lower()
             if (
@@ -2813,6 +2857,18 @@ def _add_json_hyperlink_endpoints(observation: ExtractedObservation) -> None:
             key = ("endpoint", endpoint_canonical_key(name))
             known_endpoint = endpoints_by_key.get(key)
             if known_endpoint is not None:
+                if target_methods:
+                    existing_methods = known_endpoint.attributes.get("methods")
+                    merged_methods = set(target_methods)
+                    if isinstance(existing_methods, list):
+                        merged_methods.update(
+                            normalize_http_method(item)
+                            for item in existing_methods
+                            if isinstance(item, str) and item.strip()
+                        )
+                    known_endpoint.attributes["methods"] = sorted(
+                        method for method in merged_methods if method
+                    )
                 if params:
                     existing_params = known_endpoint.attributes.get("params")
                     merged_params = set(params)
@@ -2833,6 +2889,8 @@ def _add_json_hyperlink_endpoints(observation: ExtractedObservation) -> None:
                     )
                 continue
             attrs: dict[str, object] = {}
+            if target_methods:
+                attrs["methods"] = sorted(set(target_methods))
             if params:
                 attrs["params"] = sorted(set(params))
             discovered = EntityObservation(

@@ -1920,6 +1920,9 @@ def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
                                             },
                                         },
                                         "links": ["/api/batch?page=1"],
+                                        "actions": [
+                                            {"url": "/api/action?step=2", "method": "PUT"}
+                                        ],
                                     }
                                 )
                             }
@@ -1940,6 +1943,9 @@ def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
     assert by_key[("endpoint", "https://app.test/api/array")].attributes[
         "params"
     ] == ["page"]
+    action = by_key[("endpoint", "https://app.test/api/action")]
+    assert action.attributes["methods"] == ["PUT"]
+    assert action.attributes["params"] == ["step"]
     assert not any("other.test" in name for _, name in by_key)
 
 
