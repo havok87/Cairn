@@ -2713,3 +2713,23 @@ def test_extractor_accepts_next_actions_and_recommendations_follow_up_aliases() 
     assert validate_probe_payload(payload)[0] == "fact"
     obs = extract_observation(json.dumps(payload))
     assert obs.follow_ups == ["Test `/admin`", "Review authentication checks"]
+
+
+def test_strip_markdown_wrappers_handles_smart_quotes() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "“https://app.test/smart”",
+                        "attributes": {"module": "‘billing’"},
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.entities[0].key == ("endpoint", "https://app.test/smart")
+    assert obs.entities[0].attributes["module"] == "billing"

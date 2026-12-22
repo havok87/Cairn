@@ -547,10 +547,20 @@ def strip_url_wrappers(url: str) -> str:
         text = updated
 
 
+MARKDOWN_WRAPPER_PAIRS = {
+    '"': '"',
+    "'": "'",
+    "`": "`",
+    "*": "*",
+    "\u201c": "\u201d",
+    "\u2018": "\u2019",
+}
+
+
 def strip_markdown_wrappers(value: str) -> str:
     """Strip matching outer quote, backtick, or emphasis wrappers from a scalar value."""
     text = value.strip()
-    while len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'`*":
+    while len(text) >= 2 and text[-1] == MARKDOWN_WRAPPER_PAIRS.get(text[0]):
         inner = text[1:-1].strip()
         if not inner:
             return ""
