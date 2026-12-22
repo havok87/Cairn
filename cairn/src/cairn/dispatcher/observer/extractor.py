@@ -317,6 +317,10 @@ def methods_from_allow_headers(attributes: dict[str, object]) -> list[str]:
     def collect(mapping: object, depth: int) -> None:
         if not isinstance(mapping, dict) or depth > 2:
             return
+        for raw_name, raw_value in mapping.items():
+            normalized_name = str(raw_name).strip().lower().replace("_", "-")
+            if normalized_name in ("allow", "access-control-allow-methods"):
+                methods.update(_allow_header_methods({normalized_name: raw_value}))
         for field in ("headers", "response_headers"):
             methods.update(_allow_header_methods(mapping.get(field)))
         collect(mapping.get("response"), depth + 1)
