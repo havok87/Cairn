@@ -702,6 +702,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         allow_single_string=True,
     )
     for follow_up_key in (
+        "followUpSuggestions",
         "follow_ups",
         "followUps",
         "follow_up",
