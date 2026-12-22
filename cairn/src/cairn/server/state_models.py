@@ -107,6 +107,12 @@ class EngagementPolicy(BaseModel):
                 if not isinstance(item, str):
                     continue
                 pattern = item.strip()
+                if (
+                    len(pattern) >= 2
+                    and pattern[0] == pattern[-1]
+                    and pattern[0] in "\"'`"
+                ):
+                    pattern = pattern[1:-1].strip()
                 key = pattern.casefold()
                 if not pattern or key in seen:
                     continue
