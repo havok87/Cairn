@@ -2041,3 +2041,28 @@ def test_extractor_records_header_endpoint_discovery_relation() -> None:
     assert relation.source == ("endpoint", "https://app.test/target")
     assert relation.target == ("endpoint", "https://app.test/source")
     assert relation.relation_type == "discovered_from"
+
+
+def test_extractor_normalizes_markdown_wrapped_attribute_and_header_keys() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/wrapped-keys",
+                        "attributes": {
+                            "`content_type`": "`application/javascript`",
+                            "headers": {"**Location**": "`/next`"},
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = obs.entities[0]
+    assert endpoint.attributes["content_type"] == "application/javascript"
+    assert ("endpoint", "https://app.test/next") in [e.key for e in obs.entities]
+    assert obs.relations[0].source == ("endpoint", "https://app.test/next")
