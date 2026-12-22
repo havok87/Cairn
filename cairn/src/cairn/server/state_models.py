@@ -212,6 +212,19 @@ class UpsertEntityRequest(BaseModel):
     def strip_entity_name(cls, value: Any) -> Any:
         return value.strip() if isinstance(value, str) else value
 
+    @field_validator("confidence", mode="before")
+    @classmethod
+    def normalize_confidence_input(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        cleaned = clean_surface_token(value)
+        try:
+            if cleaned.endswith("%"):
+                return float(cleaned[:-1].strip()) / 100.0
+            return float(cleaned)
+        except ValueError:
+            return value
+
     @field_validator("source_fact_id", mode="before")
     @classmethod
     def clean_entity_source_fact(cls, value: Any) -> Any:

@@ -2288,3 +2288,29 @@ def test_state_and_inventory_parse_json_stringified_surface_arrays(
     )
     assert inv["attributes"]["methods"] == ["GET", "POST"]
     assert inv["attributes"]["params"] == ["id", "page"]
+
+
+def test_upsert_entity_normalizes_wrapped_and_percentage_confidence(
+    client: TestClient, project_id: str
+) -> None:
+    wrapped = _entity(
+        client,
+        project_id,
+        entity_type="host",
+        name="10.0.0.30",
+        confidence="“**90%**”",
+    )["entity"]
+    assert wrapped["confidence"] == 0.9
+    numeric = _entity(
+        client,
+        project_id,
+        entity_type="host",
+        name="10.0.0.31",
+        confidence="`0.6`",
+    )["entity"]
+    assert numeric["confidence"] == 0.6
+    invalid = client.post(
+        f"/projects/{project_id}/state/entities",
+        json={"entity_type": "host", "name": "10.0.0.32", "confidence": "bad"},
+    )
+    assert invalid.status_code == 422
