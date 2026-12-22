@@ -738,6 +738,25 @@ def test_extractor_skips_malformed_colon_host_and_domain_entities() -> None:
     assert [(e.entity_type, e.name) for e in obs.entities] == [("host", "10.0.0.5")]
 
 
+def test_extractor_skips_invalid_absolute_endpoint_urls() -> None:
+    obs = extract_observation(
+        _wrapped(
+            description="d",
+            entities=[
+                {"type": "endpoint", "name": "http://"},
+                {"type": "endpoint", "name": "https://app.test:0/x"},
+                {"type": "endpoint", "name": "http://[bad:1]/x"},
+                {"type": "endpoint", "name": "https://app.test/ok"},
+                {"type": "endpoint", "name": "/relative/ok"},
+            ],
+        )
+    )
+    assert [e.name for e in obs.entities] == [
+        "https://app.test/ok",
+        "/relative/ok",
+    ]
+
+
 def test_low_confidence_entity_is_suppressed() -> None:
     obs = extract_observation(
         json.dumps({"description": "d", "entities": [{"type": "host", "name": "h", "confidence": 0.1}]})

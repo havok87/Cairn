@@ -347,10 +347,30 @@ def _list(data: dict[str, Any], key: str, warnings: list[str]) -> list[Any]:
     return []
 
 
+def _valid_absolute_endpoint_url(url: str) -> bool:
+    if not url.lower().startswith(("http://", "https://")):
+        return True
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+    except ValueError:
+        return False
+    if not parsed.hostname:
+        return False
+    if ":" in parsed.hostname:
+        try:
+            ipaddress.ip_address(parsed.hostname)
+        except ValueError:
+            return False
+    return port is None or 1 <= port <= 65535
+
+
 def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
     if entity_type == "endpoint":
         normalized_candidate = normalize_endpoint_url(clean)
-        return normalized_candidate or None
+        if not normalized_candidate or not _valid_absolute_endpoint_url(normalized_candidate):
+            return None
+        return normalized_candidate
     if entity_type == "domain":
         value = clean.lower().rstrip(".")
         if not value or ":" in value:
