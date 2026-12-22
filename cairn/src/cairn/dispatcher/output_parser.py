@@ -23,6 +23,10 @@ CONTRACT_HINT_KEYS = frozenset(
         "entities",
         "relations",
         "techniques_applied",
+        "follow_up_suggestions",
+        "follow_ups",
+        "follow_up",
+        "next_steps",
     }
 )
 
