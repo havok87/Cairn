@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import json
 import sqlite3
 from typing import Any
@@ -277,15 +278,11 @@ def upsert_entity(
         except (UnicodeError, ValueError):
             pass
     elif body.entity_type == "network":
-        import ipaddress
-
         try:
             entity_name = str(ipaddress.ip_network(entity_name, strict=False))
         except ValueError:
             pass
     elif body.entity_type == "host":
-        import ipaddress
-
         entity_name = entity_name.lower().rstrip(".") or entity_name.lower()
         if entity_name.startswith("[") and entity_name.endswith("]") and ":" in entity_name:
             entity_name = entity_name[1:-1]
@@ -299,7 +296,6 @@ def upsert_entity(
         if not entity_name or not entity_name.strip("."):
             raise HTTPException(422, "host name must not be blank")
     elif body.entity_type == "service":
-        import ipaddress
         import re
 
         entity_name = re.sub(r"\s*/\s*", "/", re.sub(r"\s*:\s*", ":", entity_name.lower()))
@@ -350,6 +346,11 @@ def upsert_entity(
             raise HTTPException(422, f"endpoint URL is malformed: {exc}") from exc
         if not parsed_endpoint.hostname:
             raise HTTPException(422, "endpoint URL host must not be blank")
+        if ":" in parsed_endpoint.hostname:
+            try:
+                ipaddress.ip_address(parsed_endpoint.hostname)
+            except ValueError as exc:
+                raise HTTPException(422, "endpoint URL IPv6 host is malformed") from exc
         if endpoint_port is not None and not 1 <= endpoint_port <= 65535:
             raise HTTPException(422, "endpoint URL port must be between 1 and 65535")
     row = conn.execute(

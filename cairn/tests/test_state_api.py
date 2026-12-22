@@ -695,6 +695,7 @@ def test_upsert_endpoint_rejects_absolute_urls_without_valid_host(client: TestCl
         "http://app.test:99999/",
         "http://app.test:0/",
         "http://[bad/",
+        "http://[bad:1]/",
     ):
         response = client.post(
             f"/projects/{project_id}/state/entities",
