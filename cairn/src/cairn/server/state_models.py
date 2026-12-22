@@ -143,11 +143,33 @@ class EngagementPolicy(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    allowed_categories: list[str] | None = None
-    blocked_techniques: list[str] = Field(default_factory=list)
-    scope: list[str] = Field(default_factory=list)
-    weights: dict[str, Annotated[float, Field(ge=0.0)]] = Field(default_factory=dict)
-    coverage_threshold: float | None = Field(default=None, gt=0.0, le=1.0)
+    allowed_categories: list[str] | None = Field(
+        default=None,
+        validation_alias=AliasChoices("allowed_categories", "allowedCategories"),
+    )
+    blocked_techniques: list[str] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices(
+            "blocked_techniques", "blockedTechniques", "blocked"
+        ),
+    )
+    scope: list[str] = Field(
+        default_factory=list, validation_alias=AliasChoices("scope", "scopes")
+    )
+    weights: dict[str, Annotated[float, Field(ge=0.0)]] = Field(
+        default_factory=dict,
+        validation_alias=AliasChoices(
+            "weights", "technique_weights", "techniqueWeights"
+        ),
+    )
+    coverage_threshold: float | None = Field(
+        default=None,
+        gt=0.0,
+        le=1.0,
+        validation_alias=AliasChoices(
+            "coverage_threshold", "coverageThreshold", "threshold"
+        ),
+    )
 
     @field_validator("scope", mode="before")
     @classmethod
@@ -586,11 +608,27 @@ class ProcessObservationRequest(BaseModel):
 
 
 class InventoryEndpoint(BaseModel):
-    url: str = Field(min_length=1)
-    methods: list[str] = Field(default_factory=list)
-    params: list[str] = Field(default_factory=list)
-    module: str | None = None
-    attributes: dict[str, Any] = Field(default_factory=dict)
+    url: str = Field(
+        min_length=1,
+        validation_alias=AliasChoices("url", "uri", "link"),
+    )
+    methods: list[str] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices("methods", "method", "verbs"),
+    )
+    params: list[str] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices(
+            "params", "parameters", "parameter", "params_list"
+        ),
+    )
+    module: str | None = Field(
+        default=None, validation_alias=AliasChoices("module", "component")
+    )
+    attributes: dict[str, Any] = Field(
+        default_factory=dict,
+        validation_alias=AliasChoices("attributes", "attrs", "metadata", "meta"),
+    )
 
     @field_validator("url", mode="before")
     @classmethod
@@ -622,9 +660,18 @@ class InventoryEndpoint(BaseModel):
 
 
 class InventoryCredential(BaseModel):
-    name: str = Field(min_length=1)
-    role: str | None = None
-    attributes: dict[str, Any] = Field(default_factory=dict)
+    name: str = Field(
+        min_length=1,
+        validation_alias=AliasChoices("name", "value", "credential"),
+    )
+    role: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("role", "privilege", "privileges"),
+    )
+    attributes: dict[str, Any] = Field(
+        default_factory=dict,
+        validation_alias=AliasChoices("attributes", "attrs", "metadata", "meta"),
+    )
 
     @field_validator("name", mode="before")
     @classmethod

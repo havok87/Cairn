@@ -3578,3 +3578,54 @@ def test_state_scope_and_relation_requests_accept_common_field_aliases(
     )
     assert observation.status_code == 201, observation.text
     assert observation.json()["worker_name"] == "w1"
+
+
+def test_policy_and_inventory_models_accept_common_field_aliases(
+    client: TestClient, project_id: str
+) -> None:
+    policy = client.put(
+        f"/projects/{project_id}/state/policy",
+        json={
+            "allowedCategories": ["web"],
+            "blockedTechniques": ["web/xss"],
+            "coverageThreshold": "90%.",
+        },
+    )
+    assert policy.status_code == 200, policy.text
+    body = policy.json()["policy"]
+    assert body["allowed_categories"] == ["web"]
+    assert body["blocked_techniques"] == ["web/xss"]
+    assert body["coverage_threshold"] == pytest.approx(0.9)
+    inventory = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "endpoints": [
+                {
+                    "uri": "https://app.test/alias-inventory",
+                    "verbs": "GET|POST",
+                    "parameters": [{"name": "id"}],
+                    "metadata": {"module": "aliasmod"},
+                }
+            ],
+            "credentials": [
+                {
+                    "value": "alias:cred",
+                    "privilege": "staff",
+                    "attrs": {"verified": "confirmed"},
+                }
+            ],
+        },
+    )
+    assert inventory.status_code == 200, inventory.text
+    state = client.get(f"/projects/{project_id}/state").json()
+    endpoint = next(
+        e for e in state["entities"] if e["name"] == "https://app.test/alias-inventory"
+    )
+    assert endpoint["attributes"]["methods"] == ["GET", "POST"]
+    assert endpoint["attributes"]["params"] == ["id"]
+    assert endpoint["attributes"]["module"] == "aliasmod"
+    credential = next(
+        e for e in state["entities"] if e["name"] == "alias:cred"
+    )
+    assert credential["attributes"]["role"] == "staff"
+    assert credential["attributes"]["verified"] is True
