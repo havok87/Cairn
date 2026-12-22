@@ -411,11 +411,8 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             normalized["verified"] = False
         else:
             normalized.pop("verified", None)
-    elif verified is not None and not isinstance(verified, bool):
+    elif verified is None or not isinstance(verified, bool):
         normalized.pop("verified", None)
-    else:
-        if verified is None:
-            normalized.pop("verified", None)
     return normalized
 
 
