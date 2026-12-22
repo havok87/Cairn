@@ -3555,3 +3555,29 @@ def test_extractor_promotes_flat_redirect_header_alias_fields() -> None:
     source = next(e for e in obs.entities if e.name == "https://app.test/redirect-source")
     assert source.attributes["headers"] == {"redirectUrl": "“`/redirect-target`”"}
     assert ("endpoint", "https://app.test/redirect-target") in [e.key for e in obs.entities]
+
+
+def test_header_lookup_normalizes_spaced_and_underscored_header_names() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/spaced-header",
+                        "attributes": {
+                            "headers": {
+                                "Access Control Allow Methods": "`GET, POST`",
+                                "Content - Type": "text/css",
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = obs.entities[0]
+    assert endpoint.attributes["methods"] == ["GET", "POST"]
+    assert endpoint.attributes["headers"]["Content - Type"] == "text/css"
