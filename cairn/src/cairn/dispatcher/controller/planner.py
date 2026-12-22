@@ -89,10 +89,16 @@ class ProbeCommand:
         return f"[probe {self.technique}{suffix}] {self.target.entity_type} {self.target.name}"
 
 
-def _endpoint_hosts(endpoints: list[Entity]) -> set[tuple[str, int | None]]:
+def _endpoint_hosts(
+    endpoints: list[Entity], policy: EngagementPolicy
+) -> set[tuple[str, int | None]]:
     hosts: set[tuple[str, int | None]] = set()
     for entity in endpoints:
-        if entity.entity_type != "endpoint" or "://" not in entity.name:
+        if (
+            entity.entity_type != "endpoint"
+            or "://" not in entity.name
+            or not in_scope(policy, entity.name)
+        ):
             continue
         try:
             parsed = urlsplit(entity.name)
@@ -164,7 +170,7 @@ def plan_probes(
             attempted_by_technique[cell.technique] = attempted_by_technique.get(cell.technique, 0) + 1
             attempted_by_target[cell.target_entity_id] = attempted_by_target.get(cell.target_entity_id, 0) + 1
     has_credentials = any(entity.entity_type == "credential" for entity in entities)
-    endpoint_hosts = _endpoint_hosts(entities)
+    endpoint_hosts = _endpoint_hosts(entities, policy)
     discovery_unfinished = False
     if coverage is not None:
         for cell in coverage:
