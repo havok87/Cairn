@@ -1019,6 +1019,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     description = _description(data) or raw_text.strip()
     structured_keys = {
         "entities",
+        "entity",
         "hosts",
         "domains",
         "networks",
@@ -1029,6 +1030,8 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         "credentials",
         "modules",
         "relations",
+        "relationships",
+        "edges",
         "techniques_applied",
         "techniquesApplied",
         "techniques",
@@ -1039,7 +1042,10 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         "followUpSuggestions",
         "follow_ups",
         "followUps",
+        "followups",
         "follow_up",
+        "suggested_actions",
+        "suggestedActions",
         "next_steps",
         "nextSteps",
         "next_actions",
@@ -1062,8 +1068,15 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         return _from_text(description)
 
     observation = ExtractedObservation(description=description, structured=True)
-    for item in _list(data, "entities", observation.warnings, allow_single_mapping=True):
-        _add_entity(observation, item)
+    for entity_key in ("entities", "entity"):
+        for item in _list(
+            data,
+            entity_key,
+            observation.warnings,
+            allow_single_mapping=True,
+            allow_single_string=entity_key == "entity",
+        ):
+            _add_entity(observation, item)
     for group_key, entity_type in (
         ("hosts", "host"),
         ("domains", "domain"),
@@ -1111,8 +1124,11 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
             _add_text_entity(observation, seen_text_keys, "endpoint", url, attrs)
         _add_text_hosts(observation, seen_text_keys, description)
     _add_header_discovered_endpoints(observation)
-    for item in _list(data, "relations", observation.warnings, allow_single_mapping=True):
-        _add_relation(observation, item)
+    for relation_key in ("relations", "relationships", "edges"):
+        for item in _list(
+            data, relation_key, observation.warnings, allow_single_mapping=True
+        ):
+            _add_relation(observation, item)
     for technique_key in (
         "techniques_applied",
         "techniquesApplied",
@@ -1158,11 +1174,14 @@ FOLLOW_UP_KEYS = (
     "followUpSuggestions",
     "follow_ups",
     "followUps",
+    "followups",
     "follow_up",
     "next_steps",
     "nextSteps",
     "next_actions",
     "nextActions",
+    "suggested_actions",
+    "suggestedActions",
     "recommendations",
 )
 

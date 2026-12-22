@@ -4455,3 +4455,27 @@ def test_extractor_synthesizes_entity_names_from_nested_metadata_fields() -> Non
     by_key = {entity.key: entity for entity in obs.entities}
     assert ("credential", "alice:s3cret") in by_key
     assert ("service", "app.test:443/tcp") in by_key
+
+
+def test_extractor_accepts_singular_entity_relationship_and_followups_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entity": {
+                    "type": "endpoint",
+                    "name": "https://app.test/alias-entity",
+                },
+                "relationships": {
+                    "from": {"type": "endpoint", "name": "https://app.test/alias-entity"},
+                    "to": {"type": "endpoint", "name": "https://app.test/alias-child"},
+                    "relation_type": "links_to",
+                },
+                "followups": ["Check the child endpoint"],
+                "techniques": [],
+            }
+        )
+    )
+    assert ("endpoint", "https://app.test/alias-entity") in [e.key for e in obs.entities]
+    assert obs.relations[0].relation_type == "links_to"
+    assert obs.follow_ups == ["Check the child endpoint"]
