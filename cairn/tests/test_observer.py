@@ -2324,3 +2324,21 @@ def test_output_parser_strips_utf8_bom() -> None:
         '\ufeff```json\n{"description":"bom","techniques":[]}\n```'
     )
     assert payload["description"] == "bom"
+
+
+def test_accepted_envelope_aliases_are_unwrapped_for_probes_and_observations() -> None:
+    from cairn.dispatcher.contracts import validate_probe_payload
+
+    payload = {
+        "accepted": True,
+        "result": {
+            "description": "wrapped result",
+            "techniques": [],
+            "entities": [{"type": "host", "name": "10.0.0.9"}],
+        },
+    }
+    kind, description = validate_probe_payload(payload)
+    assert kind == "fact"
+    assert description == "wrapped result"
+    obs = extract_observation(json.dumps(payload))
+    assert obs.entities[0].key == ("host", "10.0.0.9")

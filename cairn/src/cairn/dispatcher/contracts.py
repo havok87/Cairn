@@ -14,10 +14,11 @@ def _unwrap_wrapped_payload(payload: dict[str, Any]) -> tuple[bool | None, dict[
     if accepted is False:
         return False, None
     if accepted is True:
-        data = payload.get("data")
-        if not isinstance(data, dict):
-            raise ValueError("data must be an object")
-        return True, data
+        for key in ("data", "result", "response", "output", "payload"):
+            candidate = payload.get(key)
+            if isinstance(candidate, dict):
+                return True, candidate
+        raise ValueError("data must be an object")
     return None, None
 
 

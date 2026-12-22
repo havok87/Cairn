@@ -852,9 +852,11 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
 
 
 def _unwrap(payload: dict[str, Any]) -> dict[str, Any]:
-    data = payload.get("data")
-    if payload.get("accepted") is True and isinstance(data, dict):
-        return data
+    if payload.get("accepted") is True:
+        for key in ("data", "result", "response", "output", "payload"):
+            data = payload.get(key)
+            if isinstance(data, dict):
+                return data
     return payload
 
 
