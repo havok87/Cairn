@@ -246,6 +246,36 @@ def test_upsert_endpoint_canonicalizes_numeric_port_spellings(client: TestClient
         assert entity["name"] == expected
 
 
+def test_upsert_entity_clears_and_replaces_across_content_type_key_spellings(
+    client: TestClient, project_id: str
+) -> None:
+    _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/content-spelling",
+        attributes={"content_type": "image/png"},
+    )
+    replaced = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/content-spelling",
+        attributes={"content-type": "text/plain"},
+    )["entity"]
+    assert "content_type" not in replaced["attributes"]
+    assert replaced["attributes"]["content-type"] == "text/plain"
+    cleared = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/content-spelling",
+        attributes={"ContentType": "  "},
+    )["entity"]
+    assert "content_type" not in cleared["attributes"]
+    assert "content-type" not in cleared["attributes"]
+
+
 def test_upsert_entity_omits_empty_normalized_header_and_response_maps(
     client: TestClient, project_id: str
 ) -> None:

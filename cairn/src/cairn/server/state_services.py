@@ -389,7 +389,16 @@ def upsert_entity(
                 isinstance(raw_value, str) and not raw_value.strip()
             )
             clearable_blank[field] = clearable_blank.get(field, True) and is_blank
-    clear_keys = {field for field, all_blank in clearable_blank.items() if all_blank}
+    clear_keys: set[str] = set()
+    for field, all_blank in clearable_blank.items():
+        if not all_blank:
+            continue
+        if field in ("content_type", "content-type"):
+            clear_keys.update(("content_type", "content-type"))
+        elif field in ("mime_type", "mime-type"):
+            clear_keys.update(("mime_type", "mime-type"))
+        else:
+            clear_keys.add(field)
     incoming_attributes = _normalize_surface_attributes(body.attributes)
     for clear_key in clear_keys:
         incoming_attributes.pop(clear_key, None)
@@ -572,6 +581,10 @@ def upsert_entity(
     )
     merged: dict[str, Any] = _normalize_surface_attributes(old_attributes)
     for key, value in incoming_attributes.items():
+        if key in ("content_type", "content-type"):
+            merged.pop("content-type" if key == "content_type" else "content_type", None)
+        elif key in ("mime_type", "mime-type"):
+            merged.pop("mime-type" if key == "mime_type" else "mime_type", None)
         if key in ("methods", "params") and isinstance(value, list) and isinstance(merged.get(key), list):
             merged[key] = sorted({str(item) for item in [*merged[key], *value] if str(item).strip()})
         elif key in ("headers", "response_headers") and isinstance(value, dict) and isinstance(merged.get(key), dict):
