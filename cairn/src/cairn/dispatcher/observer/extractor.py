@@ -2441,6 +2441,7 @@ def _entity_key(value: Any) -> EntityKey | None:
                         metadata_sources, ("protocol", "proto")
                     ) or "tcp"
                     clean_proto = clean_edge_wrapped_token(str(raw_proto)).lower() or "tcp"
+                    clean_proto = clean_proto.split("/", 1)[0]
                     if clean_proto in ("http", "https", "tls", "ssl", "ws", "wss"):
                         clean_proto = "tcp"
                     port_text = f"{port_text}/{clean_proto}"

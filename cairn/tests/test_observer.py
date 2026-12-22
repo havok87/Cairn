@@ -5606,3 +5606,23 @@ def test_extractor_recurses_data_and_payload_wrappers_for_headers_markup_and_aut
         e.key for e in obs.entities
     }
     assert any(e.key == ("credential", "eve:pw") for e in obs.entities)
+
+
+def test_extractor_maps_scheme_protocol_with_version_suffix_to_tcp() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "service",
+                        "host": "app.test",
+                        "port": 443,
+                        "protocol": "HTTP/2",
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert [entity.key for entity in obs.entities] == [("service", "app.test:443/tcp")]
