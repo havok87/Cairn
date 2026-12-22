@@ -298,7 +298,7 @@ def _allow_header_methods(headers: object) -> set[str]:
     if not isinstance(headers, dict):
         return methods
     for name, value in headers.items():
-        if str(name).strip().lower() not in (
+        if str(name).strip().lower().replace("_", "-") not in (
             "allow",
             "access-control-allow-methods",
         ):
