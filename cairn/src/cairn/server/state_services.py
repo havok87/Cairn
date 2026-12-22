@@ -1119,16 +1119,21 @@ def import_inventory(
         url = normalize_endpoint_url(ep.url)
         if not url:
             raise HTTPException(422, "inventory endpoint url must not be blank after normalization")
-        methods = sorted({m.strip().upper() for m in ep.methods if m.strip()})
+        methods = sorted(
+            {strip_markdown_wrappers(m).upper() for m in ep.methods if m.strip()}
+        )
         url_params = extract_url_params(ep.url)
-        params = sorted({p.strip() for p in ep.params if p.strip()} | set(url_params))
+        params = sorted(
+            {strip_markdown_wrappers(p) for p in ep.params if p.strip()}
+            | set(url_params)
+        )
         attrs = _normalize_surface_attributes(dict(ep.attributes))
         attr_methods = attrs.get("methods")
         if isinstance(attr_methods, list):
             methods = sorted(
                 set(methods)
                 | {
-                    str(method).strip().upper()
+                    strip_markdown_wrappers(str(method)).upper()
                     for method in attr_methods
                     if str(method).strip()
                 }
@@ -1137,14 +1142,18 @@ def import_inventory(
         if isinstance(attr_params, list):
             params = sorted(
                 set(params)
-                | {str(param).strip() for param in attr_params if str(param).strip()}
+                | {
+                    strip_markdown_wrappers(str(param))
+                    for param in attr_params
+                    if str(param).strip()
+                }
             )
         if methods:
             attrs["methods"] = methods
         if params:
             attrs["params"] = params
         if ep.module and ep.module.strip():
-            attrs["module"] = ep.module.strip()
+            attrs["module"] = strip_markdown_wrappers(ep.module)
         normalized_endpoint_attrs = _normalize_surface_attributes(attrs)
         module_name = normalized_endpoint_attrs.get("module")
         if isinstance(module_name, str) and module_name.strip():
