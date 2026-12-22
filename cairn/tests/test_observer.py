@@ -60,6 +60,11 @@ def test_output_parser_prefers_fenced_final_payload_over_prose_json() -> None:
         "accepted": True,
         "data": {"description": "last"},
     }
+    tilde = "Intro\n~~~json\n{\"accepted\": true, \"data\": {\"description\": \"tilde\"}}\n~~~"
+    assert extract_json_object(tilde) == {
+        "accepted": True,
+        "data": {"description": "tilde"},
+    }
 
 
 def test_extractor_trims_module_and_credential_metadata() -> None:

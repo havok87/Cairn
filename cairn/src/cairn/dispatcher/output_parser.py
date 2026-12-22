@@ -5,7 +5,10 @@ import re
 from typing import Any
 
 
-FENCED_BLOCK_RE = re.compile(r"```(?:json)?\s*\n?(.*?)```", re.IGNORECASE | re.DOTALL)
+FENCED_BLOCK_RE = re.compile(
+    r"(```|~~~)(?:json)?[ \t]*\r?\n?(.*?)\1",
+    re.IGNORECASE | re.DOTALL,
+)
 
 
 def extract_json_object(text: str) -> dict[str, Any]:
@@ -38,7 +41,7 @@ def extract_json_object(text: str) -> dict[str, Any]:
 
 
 def _candidate_segments(text: str) -> list[str]:
-    segments = [match.group(1).strip() for match in FENCED_BLOCK_RE.finditer(text)]
+    segments = [match.group(2).strip() for match in FENCED_BLOCK_RE.finditer(text)]
     segments.reverse()
     segments.append(text.strip())
     return segments
