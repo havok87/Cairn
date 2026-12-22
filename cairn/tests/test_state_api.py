@@ -3656,3 +3656,22 @@ def test_inventory_request_accepts_common_collection_aliases(
     assert ("service", "10.0.0.91:80/tcp") in names
     assert ("endpoint", "https://app.test/alias-url") in names
     assert ("credential", "alias-collection:cred") in names
+
+
+def test_processed_observation_accepts_field_aliases(client: TestClient, project_id: str) -> None:
+    stored = client.post(
+        f"/projects/{project_id}/state/observations",
+        json={"workerName": "w1", "rawText": "raw"},
+    )
+    oid = stored.json()["id"]
+    response = client.post(
+        f"/projects/{project_id}/state/observations/{oid}/processed",
+        json={
+            "data": {"entities": []},
+            "updates": [{"kind": "attribute_update"}],
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["structured"] == {"entities": []}
+    assert body["innovations"] == [{"kind": "attribute_update"}]

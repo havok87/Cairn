@@ -575,8 +575,16 @@ class CreateObservationRequest(BaseModel):
 
 
 class ProcessObservationRequest(BaseModel):
-    structured: dict[str, Any]
-    innovations: list[dict[str, Any]]
+    structured: dict[str, Any] = Field(
+        validation_alias=AliasChoices(
+            "structured", "data", "observation", "extraction"
+        )
+    )
+    innovations: list[dict[str, Any]] = Field(
+        validation_alias=AliasChoices(
+            "innovations", "updates", "changes", "changeset"
+        )
+    )
 
     @field_validator("structured", mode="before")
     @classmethod
