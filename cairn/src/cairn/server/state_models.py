@@ -110,16 +110,26 @@ class EngagementPolicy(BaseModel):
         if isinstance(value, list):
             cleaned: list[str] = []
             seen: set[str] = set()
+            quote_pairs = {
+                '"': '"',
+                "'": "'",
+                "`": "`",
+                "\u201c": "\u201d",
+                "\u2018": "\u2019",
+            }
             for item in value:
                 if not isinstance(item, str):
                     continue
                 pattern = item.strip()
-                if (
+                while (
                     len(pattern) >= 2
-                    and pattern[0] == pattern[-1]
-                    and pattern[0] in "\"'`"
+                    and pattern[-1] == quote_pairs.get(pattern[0])
                 ):
-                    pattern = pattern[1:-1].strip()
+                    inner = pattern[1:-1].strip()
+                    if not inner:
+                        pattern = ""
+                        break
+                    pattern = inner
                 key = pattern.casefold()
                 if not pattern or key in seen:
                     continue
