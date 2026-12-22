@@ -3906,3 +3906,26 @@ def test_string_relation_endpoints_unwrap_url_style_wrappers() -> None:
     )
     assert obs.relations[0].source == ("endpoint", "https://app.test/child")
     assert obs.relations[0].target == ("endpoint", "https://app.test/parent")
+
+
+def test_entity_names_unwrap_url_style_wrappers_without_altering_wildcards() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {"type": "domain", "name": "<app.example.test>"},
+                    {"type": "host", "name": "(10.0.0.120)"},
+                    {"type": "service", "name": "<10.0.0.120:443/tcp>"},
+                    {"type": "domain", "name": "*.app.example.test"},
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert [entity.key for entity in obs.entities] == [
+        ("domain", "app.example.test"),
+        ("host", "10.0.0.120"),
+        ("service", "10.0.0.120:443/tcp"),
+        ("domain", "*.app.example.test"),
+    ]
