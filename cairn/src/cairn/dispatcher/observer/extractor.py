@@ -994,6 +994,12 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     attributes = item.get("attributes")
     if not isinstance(attributes, dict):
         attributes = item.get("attrs")
+    metadata = item.get("metadata")
+    if isinstance(metadata, dict):
+        combined_attributes = dict(metadata)
+        if isinstance(attributes, dict):
+            combined_attributes.update(attributes)
+        attributes = combined_attributes
     attributes = dict(attributes) if isinstance(attributes, dict) else {}
     raw_confidence = item.get("confidence")
     if raw_confidence is None:
