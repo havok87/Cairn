@@ -2298,7 +2298,7 @@ def test_upsert_entity_normalizes_wrapped_and_percentage_confidence(
         project_id,
         entity_type="host",
         name="10.0.0.30",
-        confidence="“**90%**”",
+        confidence="“**90%.**”",
     )["entity"]
     assert wrapped["confidence"] == 0.9
     numeric = _entity(
