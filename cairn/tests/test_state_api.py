@@ -120,7 +120,7 @@ def test_state_api_normalizes_entity_type_and_coverage_status(client: TestClient
     assert updated.json()["status"] == "not_vulnerable"
     normalized = client.put(
         f"/projects/{project_id}/state/coverage/{entity['id']}/web/sqli",
-        json={"status": " **Not-Vulnerable** "},
+        json={"status": " **Not-Vulnerable.** "},
     )
     assert normalized.status_code == 200, normalized.text
     assert normalized.json()["status"] == "not_vulnerable"
