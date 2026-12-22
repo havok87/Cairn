@@ -5653,3 +5653,35 @@ def test_extractor_accepts_module_and_argument_attribute_aliases() -> None:
     attrs = obs.entities[0].attributes
     assert attrs["module"] == "catalog"
     assert attrs["params"] == ["id", "q"]
+
+
+def test_extractor_handles_greater_than_inside_quoted_html_attributes() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/quoted-gt",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    '<form title="a > b" method="post" action="/quoted-action">'
+                                    '<input title="x > y" name="field"></form>'
+                                    '<a title="p > q" href="/quoted-link">Next</a>'
+                                )
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = next(e for e in obs.entities if e.entity_type == "endpoint")
+    assert endpoint.attributes["methods"] == ["POST"]
+    assert endpoint.attributes["params"] == ["field"]
+    keys = {e.key for e in obs.entities}
+    assert ("endpoint", "https://app.test/quoted-action") in keys
+    assert ("endpoint", "https://app.test/quoted-link") in keys

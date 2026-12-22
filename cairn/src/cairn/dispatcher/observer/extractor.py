@@ -905,6 +905,7 @@ HTML_MARKUP_KEYS = frozenset({
     "document",
     "documentbody",
 })
+HTML_TAG_BODY = r"""(?:[^>"']|"[^"]*"|'[^']*')*"""
 HTML_ATTR_PATTERN = re.compile(
     r"""(?:^|\s)([A-Za-z_:][-A-Za-z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+))""",
     re.IGNORECASE,
@@ -965,7 +966,7 @@ def extract_html_surface(attributes: dict[str, object]) -> tuple[list[str], list
     methods: set[str] = set()
     params: set[str] = set()
     tag_pattern = re.compile(
-        r"<\s*(form|input|select|textarea)\b([^>]*)>", re.IGNORECASE
+        rf"<\s*(form|input|select|textarea)\b({HTML_TAG_BODY})>", re.IGNORECASE
     )
     for raw_markup in _html_markup_values(attributes):
         markup = _strip_html_comments(raw_markup)
@@ -996,7 +997,7 @@ def extract_html_surface(attributes: dict[str, object]) -> tuple[list[str], list
 
 def extract_html_base(attributes: dict[str, object]) -> str:
     """Return the first HTML base href value found in markup values, if any."""
-    base_pattern = re.compile(r"<\s*base\b([^>]*)>", re.IGNORECASE)
+    base_pattern = re.compile(rf"<\s*base\b({HTML_TAG_BODY})>", re.IGNORECASE)
     for raw_markup in _html_markup_values(attributes):
         markup = _strip_html_comments(raw_markup)
         for base_match in base_pattern.finditer(markup):
@@ -1012,12 +1013,14 @@ def extract_html_links(
 ) -> list[tuple[str, list[str], list[str]]]:
     """Extract form actions and navigational links from HTML markup values."""
     links: list[tuple[str, list[str], list[str]]] = []
-    form_pattern = re.compile(r"<form\b([^>]*)>(.*?)</form>", re.IGNORECASE | re.DOTALL)
+    form_pattern = re.compile(
+        rf"<form\b({HTML_TAG_BODY})>(.*?)</form>", re.IGNORECASE | re.DOTALL
+    )
     input_pattern = re.compile(
-        r"<\s*(input|select|textarea)\b([^>]*)>", re.IGNORECASE
+        rf"<\s*(input|select|textarea)\b({HTML_TAG_BODY})>", re.IGNORECASE
     )
     link_tag_pattern = re.compile(
-        r"<\s*(a|area|link|script|iframe|meta|embed|source|object)\b([^>]*)>",
+        rf"<\s*(a|area|link|script|iframe|meta|embed|source|object)\b({HTML_TAG_BODY})>",
         re.IGNORECASE,
     )
     for raw_markup in _html_markup_values(attributes):
