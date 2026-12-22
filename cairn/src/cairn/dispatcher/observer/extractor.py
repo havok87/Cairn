@@ -1406,8 +1406,33 @@ def params_from_request_metadata(attributes: dict[str, object]) -> list[str]:
             if char.isalnum()
         )
         if canonical_attribute_key(raw_name) == "params" or normalized_key in query_keys:
+            if normalized_key in (
+                "query",
+                "graphql",
+                "graphqlquery",
+                "graphql_query",
+            ) and isinstance(raw_value, str):
+                continue
             params.update(_params_from_request_value(raw_value))
-        elif normalized_key in body_keys:
+        elif normalized_key in body_keys or normalized_key == "variables":
+            if normalized_key == "variables":
+                params.update(_params_from_request_value(raw_value))
+                continue
+            body_value = (
+                coerce_json_mapping(raw_value)
+                if isinstance(raw_value, str)
+                else raw_value
+            )
+            if (
+                isinstance(body_value, dict)
+                and "query" in body_value
+                and set(body_value)
+                <= {"query", "variables", "operationName", "extensions"}
+            ):
+                variables = body_value.get("variables")
+                if isinstance(variables, dict):
+                    params.update(_params_from_request_value(variables))
+                continue
             params.update(_params_from_request_value(raw_value))
         elif normalized_key in url_keys and isinstance(raw_value, str):
             params.update(extract_url_params(raw_value))
@@ -2761,11 +2786,69 @@ def _add_json_hyperlink_endpoints(observation: ExtractedObservation) -> None:
 
 
 def _add_graphql_introspection_params(observation: ExtractedObservation) -> None:
-    """Add field argument names from GraphQL introspection payloads as endpoint params."""
+    """Add GraphQL operation variable and introspection argument names as endpoint params."""
+    graphql_query_keys = {
+        "query",
+        "graphql",
+        "graphqlquery",
+        "graphql_query",
+        "document",
+        "operation",
+    }
+
+    def collect_query_strings(value: object, depth: int = 0) -> list[str]:
+        if depth > 3:
+            return []
+        if isinstance(value, str):
+            return [value] if "$" in value and ("query" in value.lower() or "mutation" in value.lower() or "subscription" in value.lower()) else []
+        if isinstance(value, dict):
+            found: list[str] = []
+            for raw_key, raw_value in value.items():
+                normalized_key = "".join(
+                    char
+                    for char in camel_to_snake(clean_edge_wrapped_token(str(raw_key)))
+                    if char.isalnum() or char == "_"
+                ).lower()
+                if normalized_key in graphql_query_keys and isinstance(raw_value, str):
+                    found.append(raw_value)
+                elif normalized_key in (
+                    "body",
+                    "request",
+                    "response",
+                    "data",
+                    "payload",
+                    "text",
+                    "content",
+                    "query",
+                ):
+                    found.extend(collect_query_strings(raw_value, depth + 1))
+            return found
+        if isinstance(value, list):
+            found = []
+            for item in value[:20]:
+                found.extend(collect_query_strings(item, depth + 1))
+            return found
+        return []
+
     for entity in observation.entities:
         if entity.entity_type != "endpoint":
             continue
         schema_params: set[str] = set()
+        query_candidates = collect_query_strings(entity.attributes)
+        query_candidates.extend(_html_markup_values(entity.attributes))
+        for query_text in query_candidates:
+            if len(query_text) > 500_000:
+                continue
+            for operation_match in re.finditer(
+                r"(?is)\b(?:query|mutation|subscription)\b[^(\n{]*\(([^)]*)\)\s*(?:@[A-Za-z_][A-Za-z0-9_]*(?:\([^)]*\))?\s*)*\{",
+                query_text,
+            ):
+                for variable_name in re.findall(
+                    r"\$([A-Za-z_][A-Za-z0-9_]*)", operation_match.group(1)
+                ):
+                    clean_param = normalize_parameter_name(variable_name)
+                    if clean_param:
+                        schema_params.add(clean_param)
         for mapping in _iter_api_spec_mappings(entity.attributes):
             if not isinstance(mapping, dict):
                 continue

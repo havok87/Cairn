@@ -1933,6 +1933,34 @@ def test_extractor_discovers_json_hypermedia_link_endpoints() -> None:
     assert not any("other.test" in name for _, name in by_key)
 
 
+def test_extractor_adds_graphql_operation_variable_params() -> None:
+    graphql_query = (
+        "query GetUser($id: ID!, $includePosts: Boolean = false) "
+        "{ user(id: $id) { name } }"
+    )
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/graphql",
+                        "attributes": {
+                            "methods": ["POST"],
+                            "request": {"body": {"query": graphql_query}},
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    endpoint = next(
+        e for e in obs.entities if e.key == ("endpoint", "https://app.test/graphql")
+    )
+    assert endpoint.attributes["params"] == ["id", "includePosts"]
+
+
 def test_extractor_adds_graphql_introspection_argument_params() -> None:
     introspection = {
         "data": {
