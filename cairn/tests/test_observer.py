@@ -5224,3 +5224,28 @@ def test_extractor_synthesizes_service_names_from_wrapped_host_port_metadata() -
     assert [entity.key for entity in obs.entities] == [
         ("service", "app.test:443/tcp")
     ]
+
+
+def test_extractor_reads_html_surface_from_body_text_aliases() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/body-text-alias",
+                        "attributes": {
+                            "response": {
+                                "bodyText": "<form method='post'><input name='token'></form>"
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attrs = obs.entities[0].attributes
+    assert attrs["methods"] == ["POST"]
+    assert attrs["params"] == ["token"]

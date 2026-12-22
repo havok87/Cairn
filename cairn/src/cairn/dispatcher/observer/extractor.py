@@ -759,16 +759,22 @@ def _params_from_request_value(value: object) -> set[str]:
 
 HTML_MARKUP_KEYS = frozenset({
     "body",
+    "bodytext",
     "html",
+    "htmlbody",
     "content",
     "text",
     "responsebody",
+    "responsehtml",
     "responsetext",
     "responsedata",
     "rawbody",
+    "rawhtml",
     "page",
+    "pagecontent",
     "markup",
     "document",
+    "documentbody",
 })
 HTML_ATTR_PATTERN = re.compile(
     r"""(?:^|\s)([A-Za-z_:][-A-Za-z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+))""",
