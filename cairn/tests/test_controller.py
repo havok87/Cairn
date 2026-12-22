@@ -1268,10 +1268,14 @@ def test_policy_validation_normalizes_scope_wrappers_and_technique_keys() -> Non
     assert policy.allowed_categories == ["web"]
     wrapped = EngagementPolicy(
         allowed_categories=["**WEB**", "``recon``"],
-        scope=["`https://app.test/api`", "“*app.test*”"],
+        scope=["`https://app.test/api`", "“*app.test*”", "<https://app.test/v2>"],
     )
     assert wrapped.allowed_categories == ["web", "recon"]
-    assert wrapped.scope == ["https://app.test/api", "*app.test*"]
+    assert wrapped.scope == [
+        "https://app.test/api",
+        "*app.test*",
+        "https://app.test/v2",
+    ]
     assert list(policy.weights) == ["web/xss"]
 
 
