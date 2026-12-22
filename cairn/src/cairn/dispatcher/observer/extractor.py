@@ -1205,7 +1205,7 @@ def _add_relation(observation: ExtractedObservation, item: Any) -> None:
         or item.get("kind")
     )
     relation_type = (
-        re.sub(r"[\s-]+", "_", raw_relation_type.strip().lower())
+        re.sub(r"[\s_-]+", "_", raw_relation_type.strip().lower()).strip("_")
         if isinstance(raw_relation_type, str)
         else ""
     )

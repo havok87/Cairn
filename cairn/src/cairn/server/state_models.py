@@ -268,7 +268,7 @@ class CreateRelationRequest(BaseModel):
     def normalize_relation_type(cls, value: Any) -> Any:
         if not isinstance(value, str):
             return value
-        normalized = re.sub(r"[\s-]+", "_", value.strip().lower())
+        normalized = re.sub(r"[\s_-]+", "_", value.strip().lower()).strip("_")
         if normalized and not any(char.isalnum() for char in normalized):
             raise ValueError("relation_type must contain an alphanumeric character")
         return normalized
