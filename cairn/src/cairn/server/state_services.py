@@ -820,7 +820,7 @@ def update_coverage(
     body: UpdateCoverageRequest,
 ) -> CoverageCell:
     target_entity_id = target_entity_id.strip()
-    technique = technique.strip().lower()
+    technique = re.sub(r"\s*/\s*", "/", technique.strip().lower())
     if not technique:
         raise HTTPException(422, "technique must not be blank")
     get_entity_or_404(conn, project_id, target_entity_id)

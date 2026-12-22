@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import re
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -211,7 +212,9 @@ class SeedCoverageItem(BaseModel):
     @field_validator("technique", mode="before")
     @classmethod
     def normalize_technique(cls, value: Any) -> Any:
-        return value.strip().lower() if isinstance(value, str) else value
+        if not isinstance(value, str):
+            return value
+        return re.sub(r"\s*/\s*", "/", value.strip().lower())
 
     @field_validator("identity_id", mode="before")
     @classmethod
@@ -246,7 +249,9 @@ class CreateRelationRequest(BaseModel):
     @field_validator("relation_type", mode="before")
     @classmethod
     def normalize_relation_type(cls, value: Any) -> Any:
-        return value.strip().lower() if isinstance(value, str) else value
+        if not isinstance(value, str):
+            return value
+        return re.sub(r"[\s-]+", "_", value.strip().lower())
 
 
 class UpdateCoverageRequest(BaseModel):
