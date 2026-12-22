@@ -4003,3 +4003,31 @@ def test_extractor_accepts_user_login_identity_and_detail_aliases() -> None:
     assert obs.techniques[0].identity_id == "alice"
     assert obs.techniques[0].details == "boolean payload confirmed injection"
     assert obs.techniques[1].identity_id == "bob"
+
+
+def test_identifier_normalizers_unwrap_angle_and_parenthesis_pairs() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [{"entityType": "<IP Address>", "name": "10.0.0.140"}],
+                "relations": [
+                    {
+                        "source": {"type": "host", "name": "10.0.0.140"},
+                        "target": {"type": "domain", "name": "app.test"},
+                        "relationType": "(discoveredFrom)",
+                    }
+                ],
+                "techniques_applied": [
+                    {
+                        "technique": "<Web SQL Injection>",
+                        "result": "(vulnerable)",
+                    }
+                ],
+            }
+        )
+    )
+    assert obs.entities[0].key == ("host", "10.0.0.140")
+    assert obs.relations[0].relation_type == "discovered_from"
+    assert obs.techniques[0].technique == "web/sqli"
+    assert obs.techniques[0].result == "vulnerable"

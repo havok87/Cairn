@@ -140,7 +140,7 @@ def camel_to_snake(value: str) -> str:
 
 
 def normalize_entity_type(value: str) -> str:
-    cleaned = camel_to_snake(strip_markdown_wrappers(value))
+    cleaned = camel_to_snake(clean_surface_token(value))
     cleaned = re.sub(r"[\s-]+", "_", cleaned).strip("_")
     return ENTITY_TYPE_ALIASES.get(cleaned, cleaned)
 
@@ -149,7 +149,7 @@ def normalize_technique_id(value: str) -> str:
     cleaned = re.sub(
         r"/+",
         "/",
-        re.sub(r"\s*/\s*", "/", camel_to_snake(strip_markdown_wrappers(value))),
+        re.sub(r"\s*/\s*", "/", camel_to_snake(clean_surface_token(value))),
     )
     cleaned = cleaned.strip("/").strip(".,;:!?")
     cleaned = re.sub(r"[\s-]+", "_", cleaned).strip(".,;:!?")
@@ -159,6 +159,14 @@ def normalize_technique_id(value: str) -> str:
         _, _, suffix = cleaned.partition("/")
         if suffix in TECHNIQUE_ALIASES:
             return TECHNIQUE_ALIASES[suffix]
+    else:
+        for category in ("recon", "web", "vuln", "auth", "exploit"):
+            prefix = f"{category}_"
+            if cleaned.startswith(prefix):
+                suffix = cleaned[len(prefix) :]
+                alias = TECHNIQUE_ALIASES.get(suffix)
+                if alias is not None and alias.startswith(f"{category}/"):
+                    return alias
     return cleaned
 
 EntityKey = tuple[str, str]
@@ -1914,7 +1922,7 @@ def _add_relation(observation: ExtractedObservation, item: Any) -> None:
         re.sub(
             r"[\s_-]+",
             "_",
-            camel_to_snake(strip_markdown_wrappers(raw_relation_type)),
+            camel_to_snake(clean_surface_token(raw_relation_type)),
         ).strip("_.,;:!?")
         if isinstance(raw_relation_type, str)
         else ""
@@ -2008,7 +2016,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         elif raw_result_value == 0:
             raw_result_value = "not_vulnerable"
     raw_result = (
-        strip_markdown_wrappers(str(raw_result_value))
+        clean_surface_token(str(raw_result_value))
         .strip(".,;:!?`'\"*()[]{}")
         .lower()
     )

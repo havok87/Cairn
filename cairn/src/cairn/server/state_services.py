@@ -880,7 +880,7 @@ def create_relation(
     from_entity_id = clean_surface_token(from_entity_id)
     to_entity_id = clean_surface_token(to_entity_id)
     relation_type = re.sub(
-        r"[\s_-]+", "_", camel_to_snake(strip_markdown_wrappers(relation_type))
+        r"[\s_-]+", "_", camel_to_snake(clean_surface_token(relation_type))
     ).strip("_.,;:!?")
     if not relation_type or not any(char.isalnum() for char in relation_type):
         raise HTTPException(422, "relation_type must not be blank")

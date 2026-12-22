@@ -177,7 +177,7 @@ class EngagementPolicy(BaseModel):
                 if not isinstance(item, str) or not item.strip():
                     continue
                 normalized = re.sub(
-                    r"[\s-]+", "_", strip_markdown_wrappers(item).lower()
+                    r"[\s-]+", "_", clean_surface_token(item).lower()
                 ).strip("_.,;:!?")
                 if any(char.isalnum() for char in normalized):
                     cleaned.append(normalized)
@@ -331,7 +331,7 @@ class CreateRelationRequest(BaseModel):
         if not isinstance(value, str):
             return value
         normalized = re.sub(
-            r"[\s_-]+", "_", camel_to_snake(strip_markdown_wrappers(value))
+            r"[\s_-]+", "_", camel_to_snake(clean_surface_token(value))
         ).strip("_.,;:!?")
         if normalized and not any(char.isalnum() for char in normalized):
             raise ValueError("relation_type must contain an alphanumeric character")
