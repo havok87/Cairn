@@ -360,8 +360,8 @@ def _header_field_values(
 
 
 def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
-    existing = {
-        (entity.entity_type, endpoint_canonical_key(entity.name))
+    endpoints_by_key = {
+        (entity.entity_type, endpoint_canonical_key(entity.name)): entity
         for entity in observation.entities
         if entity.entity_type == "endpoint"
     }
@@ -403,19 +403,27 @@ def _add_header_discovered_endpoints(observation: ExtractedObservation) -> None:
             if name is None:
                 continue
             key = ("endpoint", endpoint_canonical_key(name))
-            if key in existing:
-                continue
-            existing.add(key)
             params = extract_url_params(cleaned_url)
+            known_endpoint = endpoints_by_key.get(key)
+            if known_endpoint is not None:
+                if params:
+                    existing_params = known_endpoint.attributes.get("params")
+                    merged_params = set(params)
+                    if isinstance(existing_params, list):
+                        merged_params.update(
+                            item for item in existing_params if isinstance(item, str) and item
+                        )
+                    known_endpoint.attributes["params"] = sorted(merged_params)
+                continue
             attrs = {"params": params} if params else {}
-            extra.append(
-                EntityObservation(
-                    "endpoint",
-                    name,
-                    attrs,
-                    max(entity.confidence, TEXT_FALLBACK_CONFIDENCE),
-                )
+            discovered = EntityObservation(
+                "endpoint",
+                name,
+                attrs,
+                max(entity.confidence, TEXT_FALLBACK_CONFIDENCE),
             )
+            endpoints_by_key[key] = discovered
+            extra.append(discovered)
     observation.entities.extend(extra)
 
 
