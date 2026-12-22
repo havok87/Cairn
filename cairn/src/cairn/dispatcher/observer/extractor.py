@@ -50,6 +50,8 @@ MAX_EXTRACTED_FOLLOW_UPS = 25
 MAX_EXTRACTED_FOLLOW_UP_CHARS = 1000
 MAX_EXTRACTED_WARNINGS = 50
 IPV4_RE = re.compile(r"\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b")
+BRACKETED_IPV6_RE = re.compile(r"\[([0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*)\]")
+BARE_IPV6_RE = re.compile(r"(?<![0-9A-Za-z:.])([0-9A-Fa-f]*:[0-9A-Fa-f:]+)(?![0-9A-Za-z:.])")
 URL_RE = re.compile(r"\bhttps?://[^\s\"'<>`]+", re.IGNORECASE)
 
 TECHNIQUE_ALIASES: dict[str, str] = {
@@ -660,8 +662,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
             params = extract_url_params(raw_url)
             attrs = {"params": params} if params else {}
             _add_text_entity(observation, seen_text_keys, "endpoint", url, attrs)
-        for match in IPV4_RE.finditer(description):
-            _add_text_entity(observation, seen_text_keys, "host", match.group(0))
+        _add_text_hosts(observation, seen_text_keys, description)
     _add_header_discovered_endpoints(observation)
     for item in _list(data, "relations", observation.warnings, allow_single_mapping=True):
         _add_relation(observation, item)
@@ -1276,9 +1277,23 @@ def _from_text(text: str) -> ExtractedObservation:
         params = extract_url_params(raw_url)
         attrs = {"params": params} if params else {}
         _add_text_entity(observation, seen, "endpoint", url, attrs)
+    _add_text_hosts(observation, seen, text)
+    return observation
+
+
+def _add_text_hosts(
+    observation: ExtractedObservation, seen: set[EntityKey], text: str
+) -> None:
     for match in IPV4_RE.finditer(text):
         _add_text_entity(observation, seen, "host", match.group(0))
-    return observation
+    for pattern in (BRACKETED_IPV6_RE, BARE_IPV6_RE):
+        for match in pattern.finditer(text):
+            try:
+                address = ipaddress.ip_address(match.group(1))
+            except ValueError:
+                continue
+            if address.version == 6:
+                _add_text_entity(observation, seen, "host", str(address))
 
 
 def _add_text_entity(
