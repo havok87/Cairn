@@ -1626,6 +1626,7 @@ def test_extractor_discovers_endpoints_from_raw_http_header_text_bodies() -> Non
                                     "Allow: GET, POST\n"
                                     "Content-Security-Policy-Report-Only: default-src 'self'; "
                                     "report-uri /raw-report\n"
+                                    "Authorization: Basic YWxpY2U6czNjcmV0\n"
                                 )
                             }
                         },
@@ -1644,6 +1645,14 @@ def test_extractor_discovers_endpoints_from_raw_http_header_text_bodies() -> Non
     assert ("endpoint", "https://app.test/raw-report") in by_key
     raw_parent = by_key[("endpoint", "https://app.test/raw")]
     assert raw_parent.attributes["methods"] == ["GET", "POST"]
+    credential = by_key[("credential", "alice:s3cret")]
+    assert credential.attributes["username"] == "alice"
+    assert any(
+        relation.source == ("credential", "alice:s3cret")
+        and relation.target == ("endpoint", "https://app.test/raw")
+        and relation.relation_type == "found_on"
+        for relation in obs.relations
+    )
 
 
 def test_extractor_discovers_header_endpoints_and_allow_methods() -> None:

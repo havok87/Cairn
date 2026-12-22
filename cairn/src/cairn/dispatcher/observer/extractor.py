@@ -624,9 +624,20 @@ def _add_header_credentials(observation: ExtractedObservation) -> None:
     for entity in list(observation.entities):
         if entity.entity_type not in ("endpoint", "service"):
             continue
-        for raw_value in _header_field_values(
-            entity.attributes, {"authorization", "proxy-authorization"}
-        ):
+        authorization_values = list(
+            _header_field_values(
+                entity.attributes, {"authorization", "proxy-authorization"}
+            )
+        )
+        for markup_text in _html_markup_values(entity.attributes):
+            authorization_values.extend(
+                match.group(1).strip()
+                for match in re.finditer(
+                    r"(?im)^\s*(?:proxy-)?authorization\s*:\s*(.+?)\s*$",
+                    markup_text,
+                )
+            )
+        for raw_value in authorization_values:
             cleaned_value = clean_edge_wrapped_token(raw_value).strip()
             match = re.match(r"(?is)^basic\s+(.+)$", cleaned_value)
             if match is None:
