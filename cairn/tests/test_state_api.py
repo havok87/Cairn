@@ -3216,3 +3216,21 @@ def test_processed_observation_decodes_stringified_innovation_items(
         {"kind": "new_entity", "entity_id": "e001"},
         {"kind": "attribute_update"},
     ]
+
+
+def test_state_extracts_form_methods_and_parameters_from_html_bodies(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/html-forms-state",
+        attributes={
+            "response": {
+                "body": "<form method='post'><input name='username'></form><form><input name=q></form>"
+            }
+        },
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["GET", "POST"]
+    assert endpoint["attributes"]["params"] == ["q", "username"]

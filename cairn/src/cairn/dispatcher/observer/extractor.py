@@ -757,6 +757,90 @@ def _params_from_request_value(value: object) -> set[str]:
     return params
 
 
+def extract_html_surface(attributes: dict[str, object]) -> tuple[list[str], list[str]]:
+    """Extract form methods and input parameter names from HTML response bodies."""
+    html_keys = {
+        "body",
+        "html",
+        "content",
+        "text",
+        "responsebody",
+        "responsetext",
+        "responsedata",
+        "rawbody",
+        "page",
+        "markup",
+        "document",
+    }
+    markup_values: list[str] = []
+
+    def collect(mapping: object, depth: int) -> None:
+        if not isinstance(mapping, dict) or depth > 2:
+            return
+        for raw_name, raw_value in mapping.items():
+            normalized_key = "".join(
+                char
+                for char in camel_to_snake(clean_edge_wrapped_token(str(raw_name)))
+                if char.isalnum()
+            )
+            if normalized_key in ("response", "request", "data") and isinstance(
+                raw_value, dict
+            ):
+                collect(raw_value, depth + 1)
+                continue
+            if normalized_key not in html_keys:
+                continue
+            if isinstance(raw_value, str):
+                markup_values.append(raw_value)
+            elif isinstance(raw_value, list):
+                markup_values.extend(
+                    item for item in raw_value if isinstance(item, str)
+                )
+
+    collect(attributes, 0)
+    methods: set[str] = set()
+    params: set[str] = set()
+    attr_pattern = re.compile(
+        r"""(?:^|\s)(method|name)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+))""",
+        re.IGNORECASE,
+    )
+    tag_pattern = re.compile(
+        r"<\s*(form|input|select|textarea)\b([^>]*)>", re.IGNORECASE
+    )
+    for raw_markup in markup_values:
+        markup = html.unescape(raw_markup)
+        if "<" not in markup:
+            continue
+        for tag_match in tag_pattern.finditer(markup):
+            tag_name = tag_match.group(1).lower()
+            tag_attributes = tag_match.group(2)
+            if tag_name == "form":
+                method_found = False
+                for attr_match in attr_pattern.finditer(tag_attributes):
+                    if attr_match.group(1).lower() != "method":
+                        continue
+                    raw_method = next(
+                        (group for group in attr_match.groups()[1:] if group is not None),
+                        "",
+                    )
+                    methods.update(_method_tokens(raw_method))
+                    method_found = True
+                if not method_found:
+                    methods.add("GET")
+            else:
+                for attr_match in attr_pattern.finditer(tag_attributes):
+                    if attr_match.group(1).lower() != "name":
+                        continue
+                    raw_param = next(
+                        (group for group in attr_match.groups()[1:] if group is not None),
+                        "",
+                    )
+                    clean_param = normalize_parameter_name(raw_param)
+                    if clean_param:
+                        params.add(clean_param)
+    return sorted(methods), sorted(params)
+
+
 def params_from_template_metadata(attributes: dict[str, object]) -> list[str]:
     """Extract path parameter names from endpoint route/template metadata fields."""
     template_keys = {
@@ -2472,6 +2556,28 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                     and (clean_method := normalize_http_method(item))
                 )
             attributes["methods"] = sorted(merged_methods)
+        html_methods, html_params = extract_html_surface(attributes)
+        if html_methods:
+            existing_methods = attributes.get("methods")
+            merged_methods = set(html_methods)
+            if isinstance(existing_methods, list):
+                merged_methods.update(
+                    clean_method
+                    for item in existing_methods
+                    if isinstance(item, str)
+                    and (clean_method := normalize_http_method(item))
+                )
+            attributes["methods"] = sorted(merged_methods)
+        if html_params:
+            existing_params = attributes.get("params")
+            merged_params = set(html_params)
+            if isinstance(existing_params, list):
+                merged_params.update(
+                    normalize_parameter_name(str(param))
+                    for param in existing_params
+                    if normalize_parameter_name(str(param))
+                )
+            attributes["params"] = sorted(merged_params)
         if isinstance(attributes.get("params"), list):
             clean_params = sorted(
                 {

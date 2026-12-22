@@ -5121,3 +5121,34 @@ def test_extractor_strips_bom_from_follow_up_suggestions() -> None:
         )
     )
     assert obs.follow_ups == ["Next check admin", "second"]
+
+
+def test_extractor_extracts_form_methods_and_parameters_from_html_bodies() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/login-page",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "<form method='post'>"
+                                    "<input name=\"username\" data-name='ignored'>"
+                                    "<textarea name='password'></textarea>"
+                                    "</form>"
+                                    "<form action='/search'><input name=q></form>"
+                                )
+                            }
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    attrs = obs.entities[0].attributes
+    assert attrs["methods"] == ["GET", "POST"]
+    assert attrs["params"] == ["password", "q", "username"]
