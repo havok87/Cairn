@@ -1231,3 +1231,22 @@ def test_policy_scope_wildcard_normalizes_unicode_authority_and_root() -> None:
         9,
     )
     assert {command.target.id for command in commands} == {"e001", "e002"}
+
+
+def test_probe_prompt_resolves_active_identity_by_username() -> None:
+    credential = Entity(
+        id="e002",
+        entity_type="credential",
+        name="alice:wonderland",
+        attributes={"username": "alice"},
+        created_at=NOW,
+        updated_at=NOW,
+    )
+    state = SystemState(entities=[ENTITIES[0], credential], relations=[], coverage=[])
+    known = json.loads(
+        probe_prompt_replacements(
+            ENTITIES[0], "web/xss", "do it", state, identity_id="alice"
+        )["known_state"]
+    )
+    assert known["active_identity"]["name"] == "alice:wonderland"
+    assert known["active_identity"]["id"] == credential.id
