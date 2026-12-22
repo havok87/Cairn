@@ -3633,3 +3633,24 @@ def test_extractor_accepts_type_specific_entity_name_keys() -> None:
     assert all("domain" not in entity.attributes for entity in obs.entities)
     assert all("service" not in entity.attributes for entity in obs.entities)
     assert all("module" not in entity.attributes for entity in obs.entities)
+
+
+def test_extractor_accepts_credential_type_name_key_and_secret_password_alias() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "credential",
+                        "credential": "`alice:secret`",
+                        "secret": " secret ",
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    credential = obs.entities[0]
+    assert credential.key == ("credential", "alice:secret")
+    assert credential.attributes["password"] == " secret "

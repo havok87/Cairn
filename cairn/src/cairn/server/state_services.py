@@ -216,6 +216,7 @@ ATTRIBUTE_KEY_ALIASES = {
     "passwd": "password",
     "pwd": "password",
     "pass": "password",
+    "secret": "password",
 }
 
 

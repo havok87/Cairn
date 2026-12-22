@@ -252,6 +252,7 @@ ATTRIBUTE_KEY_ALIASES = {
     "passwd": "password",
     "pwd": "password",
     "pass": "password",
+    "secret": "password",
 }
 
 
@@ -1384,6 +1385,7 @@ def _entity_key(value: Any) -> EntityKey | None:
             "service": ("service",),
             "module": ("module",),
             "network": ("network",),
+            "credential": ("credential",),
         }.get(entity_type, ())
         for name_key in type_name_keys:
             candidate_name = value.get(name_key)
