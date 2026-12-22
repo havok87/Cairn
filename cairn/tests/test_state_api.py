@@ -3367,3 +3367,44 @@ def test_observation_request_strips_bom_from_names_and_rejects_bom_only_raw_text
         json={"worker_name": "w1", "raw_text": "\ufeff   "},
     )
     assert blank.status_code == 422
+
+
+def test_state_seed_and_relation_entity_ids_trim_edge_punctuation(
+    client: TestClient, project_id: str
+) -> None:
+    source = _entity(
+        client,
+        project_id,
+        entity_type="host",
+        name="10.0.0.61",
+    )["entity"]["id"]
+    target = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/edge-ids-target",
+    )["entity"]["id"]
+    seeded = client.post(
+        f"/projects/{project_id}/state/coverage/seed",
+        json={
+            "cells": [
+                {
+                    "target_entity_id": f"({target}).",
+                    "technique": "web/sqli",
+                }
+            ]
+        },
+    )
+    assert seeded.status_code == 200, seeded.text
+    assert seeded.json()[0]["target_entity_id"] == target
+    relation = client.post(
+        f"/projects/{project_id}/state/relations",
+        json={
+            "from_entity_id": f"({source}).",
+            "to_entity_id": f"**{target}**.",
+            "relation_type": "points_to",
+        },
+    )
+    assert relation.status_code == 201, relation.text
+    assert relation.json()["from_entity_id"] == source
+    assert relation.json()["to_entity_id"] == target
