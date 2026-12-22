@@ -1867,3 +1867,24 @@ def test_upsert_rejects_malformed_dns_labels_and_canonicalizes_service_trailing_
         client, project_id, entity_type="service", name="app.test:443/tcp/"
     )["entity"]
     assert service["name"] == "app.test:443/tcp"
+
+
+def test_upsert_normalizes_verified_words_and_direct_allow_methods(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/direct",
+        attributes={"allow": "GET, DELETE"},
+    )["entity"]
+    assert endpoint["attributes"]["methods"] == ["DELETE", "GET"]
+    credential = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="carol@example.test",
+        attributes={"verified": "verified"},
+    )["entity"]
+    assert credential["attributes"]["verified"] is True

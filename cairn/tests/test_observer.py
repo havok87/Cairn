@@ -1647,3 +1647,30 @@ def test_extractor_extracts_path_template_params_and_merges_header_params() -> N
     endpoint = obs.entities[0]
     assert endpoint.name == "https://app.test/users/{id:int}"
     assert endpoint.attributes["params"] == ["id", "next"]
+
+
+def test_extractor_metadata_alias_and_direct_allow_methods() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "url": "https://app.test/api",
+                        "metadata": {"allow": "get, patch"},
+                    },
+                    {
+                        "type": "credential",
+                        "name": "alice@example.test",
+                        "metadata": {"verified": "unverified"},
+                    },
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = next(e for e in obs.entities if e.entity_type == "endpoint")
+    credential = next(e for e in obs.entities if e.entity_type == "credential")
+    assert endpoint.attributes["methods"] == ["GET", "PATCH"]
+    assert credential.attributes["verified"] is False
