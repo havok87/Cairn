@@ -223,7 +223,10 @@ def _allow_header_methods(headers: object) -> set[str]:
     if not isinstance(headers, dict):
         return methods
     for name, value in headers.items():
-        if str(name).strip().lower() != "allow":
+        if str(name).strip().lower() not in (
+            "allow",
+            "access-control-allow-methods",
+        ):
             continue
         values = value if isinstance(value, list) else [value]
         for item in values:
