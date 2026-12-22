@@ -1596,16 +1596,20 @@ def _unwrap(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _description(data: dict[str, Any]) -> str:
-    for key in ("description", "summary", "message"):
+    for key in ("description", "summary", "message", "details", "detail"):
         description = data.get(key)
-        if isinstance(description, str) and description.strip():
-            return description.strip()
+        if isinstance(description, str):
+            cleaned = description.lstrip("\ufeff").strip()
+            if cleaned:
+                return cleaned
     fact = data.get("fact")
     if isinstance(fact, dict):
-        for key in ("description", "summary", "message"):
+        for key in ("description", "summary", "message", "details", "detail"):
             description = fact.get(key)
-            if isinstance(description, str) and description.strip():
-                return description.strip()
+            if isinstance(description, str):
+                cleaned = description.lstrip("\ufeff").strip()
+                if cleaned:
+                    return cleaned
     return ""
 
 

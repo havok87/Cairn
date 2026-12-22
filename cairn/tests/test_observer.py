@@ -5087,3 +5087,24 @@ def test_extractor_decodes_urlsafe_and_whitespace_wrapped_basic_tokens() -> None
         )
     )
     assert any(e.key == ("credential", "alice:???") for e in obs.entities)
+
+
+def test_extractor_uses_summary_and_details_description_aliases_with_bom() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "summary": "\ufeffsummary description",
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.description == "summary description"
+    fact_obs = extract_observation(
+        json.dumps(
+            {
+                "fact": {"details": "\ufefffact details"},
+                "entities": [],
+            }
+        )
+    )
+    assert fact_obs.description == "fact details"
