@@ -824,6 +824,12 @@ def _entity_key(value: Any) -> EntityKey | None:
     raw_type = value.get("type") or value.get("entity_type") or value.get("kind")
     entity_type = normalize_entity_type(raw_type) if isinstance(raw_type, str) else None
     name = value.get("name")
+    if not isinstance(name, str) or not name.strip():
+        for alias in ("value", "url", "address", "hostname"):
+            candidate = value.get(alias)
+            if isinstance(candidate, str) and candidate.strip():
+                name = candidate
+                break
     if entity_type not in ENTITY_TYPES or not isinstance(name, str) or not name.strip():
         return None
     clean = _canonical_entity_name(entity_type, name.strip())
