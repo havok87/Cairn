@@ -173,6 +173,7 @@ def test_contracts_accept_summary_and_bom_description_aliases() -> None:
 def test_bootstrap_accepts_extra_structured_fields_and_recovers_malformed_json() -> None:
     from cairn.dispatcher.contracts import (
         recover_bootstrap_descriptions,
+        recover_bootstrap_structured_fields,
         validate_bootstrap_execute_payload,
     )
 
@@ -221,3 +222,13 @@ def test_bootstrap_accepts_extra_structured_fields_and_recovers_malformed_json()
     )
     assert recovered_fact is not None
     assert recovered_fact[0] == "conclude fact\nstill valid"
+    malformed_with_arrays = (
+        '{"accepted":true,"data":{"fact":{"description":"fact"},"complete":{"description":"done"},'
+        '"techniques_applied":[{"target":"e001","technique":"web/sqli","result":"vulnerable"}],'
+        '"entities":[{"type":"endpoint","name":"https://app.test/claimed"}],'
+        '"evidence":[{"request":{"method":"GET"},"response":{"status":200},"summary":"proof"}]'
+    )
+    recovered_fields = recover_bootstrap_structured_fields(malformed_with_arrays)
+    assert recovered_fields["techniques_applied"][0]["technique"] == "web/sqli"
+    assert recovered_fields["entities"][0]["name"] == "https://app.test/claimed"
+    assert recovered_fields["evidence"][0]["summary"] == "proof"

@@ -42,6 +42,8 @@ PROBE_STRUCTURED_KEYS = frozenset(
         "relations",
         "relationships",
         "edges",
+        "evidence",
+        "artifacts",
         "follow_up_suggestions",
         "followUpSuggestions",
         "follow_ups",

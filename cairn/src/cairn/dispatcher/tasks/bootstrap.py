@@ -8,6 +8,7 @@ from cairn.dispatcher.config import DispatchConfig, WorkerConfig
 from cairn.dispatcher.contracts import (
     parse_json_output,
     recover_bootstrap_descriptions,
+    recover_bootstrap_structured_fields,
     validate_bootstrap_conclude_payload,
     validate_bootstrap_execute_payload,
 )
@@ -156,15 +157,13 @@ def run_bootstrap_task(
                         exc,
                         execute_ms,
                     )
-                    canonical_output = json.dumps(
-                        {
-                            "accepted": True,
-                            "data": {
-                                "fact": {"description": fact_description},
-                                "complete": {"description": complete_description},
-                            },
-                        },
-                        ensure_ascii=False,
+                    recovered_structured = recover_bootstrap_structured_fields(
+                        model_output
+                    )
+                    canonical_output = _canonical_bootstrap_observer_text(
+                        fact_description,
+                        complete_description,
+                        recovered_structured,
                     )
                     return _write_bootstrap_complete_result(
                         client,
@@ -214,6 +213,11 @@ def run_bootstrap_task(
                 )
                 best_effort_release(client, project.project.id, intent.id, worker.name)
                 return "rejected"
+            canonical_output = _canonical_bootstrap_observer_text(
+                data["fact_description"],
+                data["complete_description"],
+                payload,
+            )
             return _write_bootstrap_complete_result(
                 client,
                 project.project.id,
@@ -224,7 +228,7 @@ def run_bootstrap_task(
                 source="bootstrap",
                 phase_ms=execute_ms,
                 total_ms=int((time.perf_counter() - task_started) * 1000),
-                observe_text=observer_text(config, model_output),
+                observe_text=observer_text(config, canonical_output),
             )
         if did_timeout(first):
             LOG.warning(
@@ -410,10 +414,7 @@ def _try_conclude_fallback(
                 phase_ms=conclude_ms,
                 observe_text=observer_text(
                     config,
-                    json.dumps(
-                        {"accepted": True, "data": {"fact": {"description": recovered}}},
-                        ensure_ascii=False,
-                    ),
+                    _canonical_bootstrap_observer_text(recovered, recovered),
                 ),
             )
         LOG.warning(
@@ -439,6 +440,9 @@ def _try_conclude_fallback(
         )
         best_effort_release(client, project.project.id, intent.id, worker.name)
         return "rejected"
+    canonical_output = _canonical_bootstrap_observer_text(
+        fact_description, fact_description, payload
+    )
     return write_conclude_result(
         client,
         project.project.id,
@@ -447,8 +451,45 @@ def _try_conclude_fallback(
         fact_description,
         source="bootstrap_conclude",
         phase_ms=conclude_ms,
-        observe_text=observer_text(config, model_output),
+        observe_text=observer_text(config, canonical_output),
     )
+
+
+def _canonical_bootstrap_observer_text(
+    fact_description: str,
+    complete_description: str,
+    payload: object = None,
+) -> str:
+    data: dict[str, object] = {
+        "fact": {"description": fact_description},
+        "complete": {"description": complete_description},
+    }
+    raw_data: object = payload
+    if isinstance(payload, dict) and isinstance(payload.get("data"), dict):
+        raw_data = payload.get("data")
+    if isinstance(raw_data, dict):
+        for key, canonical_key in (
+            ("techniques_applied", "techniques_applied"),
+            ("techniquesApplied", "techniques_applied"),
+            ("entities", "entities"),
+            ("relations", "relations"),
+            ("evidence", "evidence"),
+            ("artifacts", "artifacts"),
+            ("follow_up_suggestions", "follow_up_suggestions"),
+            ("followUps", "follow_up_suggestions"),
+        ):
+            if key in raw_data and canonical_key not in data:
+                data[canonical_key] = raw_data[key]
+    if not data.get("evidence"):
+        data["evidence"] = [
+            {
+                "kind": "bootstrap_summary",
+                "summary": fact_description,
+                "tool": "bootstrap",
+                "verdict": "complete" if complete_description else "fact",
+            }
+        ]
+    return json.dumps({"accepted": True, "data": data}, ensure_ascii=False)
 
 
 def _bootstrap_prompt_replacements(project: ProjectDetail) -> dict[str, str]:

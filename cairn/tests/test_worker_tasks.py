@@ -304,3 +304,28 @@ def test_bootstrap_recovers_malformed_completion_json_and_completes(monkeypatch)
         ("proj_001", ["f002"], "recovered goal complete", "test-worker")
     ]
     assert lease.started and lease.stopped
+
+
+def test_bootstrap_canonical_observer_payload_adds_fallback_evidence() -> None:
+    import json
+
+    from cairn.dispatcher.tasks.bootstrap import _canonical_bootstrap_observer_text
+
+    canonical = json.loads(
+        _canonical_bootstrap_observer_text(
+            "confirmed admin takeover",
+            "goal complete",
+            {"fact": {"description": "x"}, "complete": {"description": "y"}},
+        )
+    )
+    data = canonical["data"]
+    assert data["fact"]["description"] == "confirmed admin takeover"
+    assert data["complete"]["description"] == "goal complete"
+    assert data["evidence"] == [
+        {
+            "kind": "bootstrap_summary",
+            "summary": "confirmed admin takeover",
+            "tool": "bootstrap",
+            "verdict": "complete",
+        }
+    ]

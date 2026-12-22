@@ -108,6 +108,79 @@ def _looks_like_bootstrap_execute_data(payload: dict[str, Any]) -> bool:
     return _is_dict(payload.get("fact")) and _is_dict(payload.get("complete"))
 
 
+def _balanced_json_slice(text: str, start: int) -> str | None:
+    if start >= len(text) or text[start] not in "[{":
+        return None
+    pairs = {"{": "}", "[": "]"}
+    stack: list[str] = []
+    in_string = False
+    escaped = False
+    index = start
+    while index < len(text):
+        char = text[index]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            index += 1
+            continue
+        if char == '"':
+            in_string = True
+        elif char in pairs:
+            stack.append(pairs[char])
+        elif char in ("}", "]"):
+            if not stack or stack[-1] != char:
+                return None
+            stack.pop()
+            if not stack:
+                return text[start : index + 1]
+        index += 1
+    return None
+
+
+def recover_bootstrap_structured_fields(text: str) -> dict[str, Any]:
+    """Salvage structured arrays from slightly malformed bootstrap JSON text."""
+    if not isinstance(text, str) or not text.strip():
+        return {}
+    recovered: dict[str, Any] = {}
+    for key in (
+        "techniques_applied",
+        "techniquesApplied",
+        "entities",
+        "relations",
+        "evidence",
+        "artifacts",
+        "follow_up_suggestions",
+        "followUps",
+    ):
+        key_match = re.search(rf"""(?is)["']?{re.escape(key)}["']?\s*:\s*""", text)
+        if key_match is None:
+            continue
+        start = key_match.end()
+        while start < len(text) and text[start].isspace():
+            start += 1
+        if start >= len(text) or text[start] not in "[{":
+            continue
+        slice_text = _balanced_json_slice(text, start)
+        if slice_text is None:
+            continue
+        try:
+            parsed = load_json_tolerant(slice_text)
+        except (json.JSONDecodeError, ValueError):
+            continue
+        if not isinstance(parsed, (list, dict)):
+            continue
+        canonical_key = {
+            "techniquesApplied": "techniques_applied",
+            "followUps": "follow_up_suggestions",
+        }.get(key, key)
+        recovered[canonical_key] = parsed
+    return recovered
+
+
 def recover_bootstrap_descriptions(
     text: str, *, require_complete: bool = True
 ) -> tuple[str, str | None] | None:
