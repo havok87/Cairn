@@ -227,8 +227,18 @@ def validate_probe_payload(payload: dict[str, Any]) -> tuple[str, str | None]:
     if accepted is False:
         return "rejected", None
     if accepted is None:
-        has_compact_technique = "technique" in payload and any(
-            key in payload for key in ("result", "status", "outcome", "vulnerable")
+        result_signals = {"result", "status", "outcome", "vulnerable"}
+        compact_value = (
+            payload.get("technique")
+            or payload.get("technique_id")
+            or payload.get("techniqueId")
+        )
+        has_compact_technique = isinstance(compact_value, (str, dict)) and (
+            bool(result_signals & set(payload))
+            or (
+                isinstance(compact_value, dict)
+                and bool(result_signals & set(compact_value))
+            )
         )
         if _probe_description(payload) is None or not (
             PROBE_STRUCTURED_KEYS & set(payload) or has_compact_technique

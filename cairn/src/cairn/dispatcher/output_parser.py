@@ -86,17 +86,26 @@ def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
             keys = set(parsed)
             if segment_fallback is None:
                 segment_fallback = parsed
-            has_compact_technique = "technique" in keys and bool(
-                keys
-                & {
-                    "result",
-                    "status",
-                    "outcome",
-                    "vulnerable",
-                    "target",
-                    "target_id",
-                    "targetId",
-                }
+            result_signals = {
+                "result",
+                "status",
+                "outcome",
+                "vulnerable",
+                "target",
+                "target_id",
+                "targetId",
+            }
+            compact_value = (
+                parsed.get("technique")
+                or parsed.get("technique_id")
+                or parsed.get("techniqueId")
+            )
+            has_compact_technique = isinstance(compact_value, (str, dict)) and (
+                bool(keys & result_signals)
+                or (
+                    isinstance(compact_value, dict)
+                    and bool(set(compact_value) & result_signals)
+                )
             )
             if keys & STRONG_CONTRACT_HINT_KEYS or has_compact_technique:
                 skip_until = start + end

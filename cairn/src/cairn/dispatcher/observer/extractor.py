@@ -725,8 +725,18 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         "next_steps",
         "nextSteps",
     }
-    has_compact_technique = "technique" in data and any(
-        key in data for key in ("result", "status", "outcome", "vulnerable")
+    result_signals = {"result", "status", "outcome", "vulnerable"}
+    compact_value = (
+        data.get("technique")
+        or data.get("technique_id")
+        or data.get("techniqueId")
+    )
+    has_compact_technique = isinstance(compact_value, (str, dict)) and (
+        bool(result_signals & set(data))
+        or (
+            isinstance(compact_value, dict)
+            and bool(result_signals & set(compact_value))
+        )
     )
     if not (structured_keys & set(data) or has_compact_technique):
         return _from_text(description)
@@ -800,14 +810,20 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
             allow_single_string=allow_string,
         ):
             _add_technique(observation, item)
-    if not observation.techniques and "technique" in data:
-        compact_technique = data.get("technique")
-        if isinstance(compact_technique, dict):
-            _add_technique(observation, compact_technique)
-        elif isinstance(compact_technique, str) and any(
-            key in data for key in ("result", "status", "outcome", "vulnerable")
-        ):
-            _add_technique(observation, data)
+    if not observation.techniques:
+        compact_key = next(
+            (key for key in ("technique", "technique_id", "techniqueId") if key in data),
+            None,
+        )
+        if compact_key is not None:
+            compact_technique = data.get(compact_key)
+            has_top_level_result = any(
+                key in data for key in ("result", "status", "outcome", "vulnerable")
+            )
+            if isinstance(compact_technique, dict) and not has_top_level_result:
+                _add_technique(observation, compact_technique)
+            else:
+                _add_technique(observation, data)
     seen_follow_ups: set[str] = set()
     follow_up_items = _list(
         data,
@@ -1489,6 +1505,7 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
     if isinstance(raw_technique, dict):
         raw_technique = (
             raw_technique.get("id")
+            or raw_technique.get("technique")
             or raw_technique.get("technique_id")
             or raw_technique.get("techniqueId")
             or raw_technique.get("name")

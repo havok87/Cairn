@@ -2451,3 +2451,48 @@ def test_technique_only_payload_is_not_treated_as_compact_result() -> None:
     obs = extract_observation(json.dumps({"description": "d", "technique": "web/sqli"}))
     assert obs.structured is False
     assert obs.techniques == []
+
+
+def test_extractor_accepts_compact_technique_id_and_nested_technique_object() -> None:
+    compact_id = extract_observation(
+        json.dumps(
+            {
+                "description": "compact id",
+                "technique_id": "web/xss",
+                "result": "not_vulnerable",
+            }
+        )
+    )
+    assert compact_id.techniques[0].technique == "web/xss"
+    nested = extract_observation(
+        json.dumps(
+            {
+                "description": "nested compact",
+                "entities": [{"type": "endpoint", "name": "https://app.test/nested"}],
+                "technique": {
+                    "technique": "web/sqli",
+                    "target": {"name": "https://app.test/nested"},
+                    "result": "vulnerable",
+                },
+            }
+        )
+    )
+    assert nested.techniques[0].technique == "web/sqli"
+    assert nested.techniques[0].result == "vulnerable"
+
+
+def test_extractor_accepts_nested_compact_technique_without_other_groups() -> None:
+    from cairn.dispatcher.contracts import validate_probe_payload
+
+    payload = {
+        "description": "nested compact only",
+        "technique": {
+            "technique_id": "web/sqli",
+            "target": "https://app.test/nested-only",
+            "result": "vulnerable",
+        },
+    }
+    assert validate_probe_payload(payload)[0] == "fact"
+    obs = extract_observation(json.dumps(payload))
+    assert obs.techniques[0].technique == "web/sqli"
+    assert obs.techniques[0].result == "vulnerable"
