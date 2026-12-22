@@ -1605,6 +1605,41 @@ def test_extractor_accepts_variant_entity_result_and_relation_fields() -> None:
     assert obs.follow_ups == ["check admin"]
 
 
+def test_extractor_discovers_endpoints_from_raw_http_header_text_bodies() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/raw",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "HTTP/1.1 200 OK\n"
+                                    "Location: /raw-next?x=1\n"
+                                    "Link: <https://app.test/raw-api>; rel=next\n"
+                                    "X-Original-URL: /raw-proxy\n"
+                                    "Content-Security-Policy: default-src 'self'; "
+                                    "script-src /raw-csp.js\n"
+                                )
+                            }
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert by_key[("endpoint", "https://app.test/raw-next")].attributes[
+        "params"
+    ] == ["x"]
+    assert ("endpoint", "https://app.test/raw-api") in by_key
+    assert ("endpoint", "https://app.test/raw-proxy") in by_key
+    assert ("endpoint", "https://app.test/raw-csp.js") in by_key
+
+
 def test_extractor_discovers_header_endpoints_and_allow_methods() -> None:
     obs = extract_observation(
         json.dumps(

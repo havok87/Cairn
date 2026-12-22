@@ -2490,6 +2490,79 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                         [],
                     )
                 )
+            for header_match in re.finditer(
+                r"(?im)^\s*(location|content-location|x-original-url|x-rewrite-url|x-accel-redirect|x-sendfile|x-forwarded-path|x-forwarded-url|refresh|link|content-security-policy)\s*:\s*(.+?)\s*$",
+                body_text,
+            ):
+                header_name = header_match.group(1).lower()
+                header_value = header_match.group(2).strip()
+                header_targets: list[str] = []
+                if header_name == "link":
+                    header_targets.extend(
+                        value.strip()
+                        for value in re.findall(r"<([^>]+)>", header_value)
+                    )
+                elif header_name == "refresh":
+                    refresh_match = re.search(
+                        r"(?i)(?:url\s*=\s*)?(.+)$", header_value
+                    )
+                    if refresh_match is not None:
+                        refresh_target = refresh_match.group(1).strip().strip("'\"")
+                        if "url=" in header_value.lower():
+                            url_match = re.search(
+                                r"(?i)url\s*=\s*['\"]?([^'\";\s]+)",
+                                header_value,
+                            )
+                            if url_match is not None:
+                                refresh_target = url_match.group(1).strip("'\"")
+                        if refresh_target and not refresh_target.lower().startswith(
+                            ("http://", "https://", "/")
+                        ):
+                            refresh_target = ""
+                        header_targets.append(refresh_target)
+                elif header_name == "content-security-policy":
+                    for directive in header_value.split(";"):
+                        tokens = directive.strip().split()
+                        if not tokens or tokens[0].lower() not in CSP_URL_DIRECTIVES:
+                            continue
+                        for token in tokens[1:]:
+                            csp_url = token.strip().strip("'\"")
+                            lowered_csp = csp_url.lower()
+                            if (
+                                not csp_url
+                                or csp_url == "*"
+                                or lowered_csp in ("self", "none")
+                                or lowered_csp.startswith(
+                                    ("data:", "blob:", "javascript:", "about:", "file:")
+                                )
+                                or "*" in csp_url
+                                or not csp_url.startswith(("./", "../", "/", "//"))
+                                and not lowered_csp.startswith(("http://", "https://"))
+                            ):
+                                continue
+                            header_targets.append(csp_url)
+                else:
+                    header_targets.append(header_value.strip("'\"").split(None, 1)[0])
+                for header_target in header_targets:
+                    raw_header_target = strip_url_wrappers(header_target)
+                    lowered_header_target = raw_header_target.lower()
+                    if (
+                        not raw_header_target
+                        or lowered_header_target.startswith(
+                            ("#", "data:", "javascript:", "mailto:", "tel:", "about:", "blob:")
+                        )
+                        or not raw_header_target.startswith(("/", "./", "../", "//"))
+                        and not lowered_header_target.startswith(("http://", "https://"))
+                    ):
+                        continue
+                    resolved_header = urljoin(entity.name, raw_header_target)
+                    candidate_urls.append(
+                        (
+                            raw_header_target,
+                            normalize_endpoint_url(resolved_header),
+                            [],
+                        )
+                    )
             for request_line in re.finditer(
                 r"(?im)^\s*(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|CONNECT)\s+(\S+)\s+HTTP/\d(?:\.\d)?\b",
                 body_text,
