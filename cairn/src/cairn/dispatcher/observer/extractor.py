@@ -2013,7 +2013,7 @@ def _add_relation(observation: ExtractedObservation, item: Any) -> None:
             r"[\s_-]+",
             "_",
             camel_to_snake(clean_surface_token(raw_relation_type)),
-        ).strip("_.,;:!?")
+        ).strip("_/.,;:!?")
         if isinstance(raw_relation_type, str)
         else ""
     )
