@@ -32,6 +32,7 @@ from cairn.dispatcher.observer.extractor import (
     normalize_parameter_name,
     normalize_relation_type,
     params_from_request_metadata,
+    params_from_template_metadata,
     normalize_secret_value,
     normalize_technique_id,
     strip_markdown_wrappers,
@@ -442,10 +443,12 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             normalized["response"] = cleaned_response
         else:
             normalized.pop("response", None)
-    request_params = params_from_request_metadata(normalized)
-    if request_params:
+    metadata_params = set(params_from_template_metadata(normalized)) | set(
+        params_from_request_metadata(normalized)
+    )
+    if metadata_params:
         existing_params = normalized.get("params")
-        merged_params = set(request_params)
+        merged_params = set(metadata_params)
         if isinstance(existing_params, list):
             merged_params.update(
                 normalize_parameter_name(str(param))

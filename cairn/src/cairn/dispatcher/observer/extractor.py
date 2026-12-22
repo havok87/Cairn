@@ -749,6 +749,29 @@ def _params_from_request_value(value: object) -> set[str]:
     return params
 
 
+def params_from_template_metadata(attributes: dict[str, object]) -> list[str]:
+    """Extract path parameter names from endpoint route/template metadata fields."""
+    template_keys = {
+        "pathtemplate",
+        "routetemplate",
+        "urltemplate",
+        "uritemplate",
+        "template",
+        "route",
+        "pathpattern",
+        "routepattern",
+    }
+    params: set[str] = set()
+    for raw_name, raw_value in attributes.items():
+        normalized_key = "".join(
+            char for char in camel_to_snake(clean_edge_wrapped_token(str(raw_name)))
+            if char.isalnum()
+        )
+        if normalized_key in template_keys and isinstance(raw_value, str):
+            params.update(extract_url_params(raw_value))
+    return sorted(params)
+
+
 def params_from_request_metadata(attributes: dict[str, object]) -> list[str]:
     """Extract query/path parameter names from nested request metadata."""
     request = coerce_json_mapping(attributes.get("request"))
@@ -2371,10 +2394,12 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                         if isinstance(p, str) and p.strip()
                     )
                 attributes["params"] = sorted(merged_params)
-        request_params = params_from_request_metadata(attributes)
-        if request_params:
+        metadata_params = set(params_from_template_metadata(attributes)) | set(
+            params_from_request_metadata(attributes)
+        )
+        if metadata_params:
             existing_params = attributes.get("params")
-            merged_params = set(request_params)
+            merged_params = set(metadata_params)
             if isinstance(existing_params, list):
                 merged_params.update(
                     normalize_parameter_name(str(param))

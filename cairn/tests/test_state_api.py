@@ -3115,3 +3115,19 @@ def test_state_strips_bom_from_header_values(client: TestClient, project_id: str
         attributes={"headers": {"X-Test": "\ufeffvalue"}},
     )["entity"]
     assert endpoint["attributes"]["headers"]["X-Test"] == "value"
+
+
+def test_state_extracts_parameters_from_route_template_metadata(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/state-users",
+        attributes={
+            "pathTemplate": "/users/{user_id}/posts/<int:post_id>",
+            "route": "/items/:item_id",
+        },
+    )["entity"]
+    assert endpoint["attributes"]["params"] == ["item_id", "post_id", "user_id"]

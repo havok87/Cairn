@@ -4948,3 +4948,26 @@ def test_extractor_strips_bom_from_header_values() -> None:
     endpoint = obs.entities[0]
     assert endpoint.attributes["headers"]["X-Test"] == "value"
     assert endpoint.attributes["headers"]["Location"] == "/path"
+
+
+def test_extractor_extracts_parameters_from_route_template_metadata() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/users",
+                        "attributes": {
+                            "pathTemplate": "/users/{user_id}/posts/<int:post_id>",
+                            "route": "/items/:item_id",
+                        },
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    endpoint = obs.entities[0]
+    assert endpoint.attributes["params"] == ["item_id", "post_id", "user_id"]
