@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass, field
 
@@ -66,7 +67,37 @@ def process_worker_output(
 
     result = ObservationResult(observation.id, extracted, report.innovations, report.suppressed)
     stored_evidence: list[tuple[object, str]] = []
+    deduped_evidence: dict[str, object] = {}
     for evidence in extracted.evidence:
+        fingerprint = evidence.content_hash or json.dumps(
+            {"request": evidence.request, "response": evidence.response},
+            sort_keys=True,
+            default=str,
+        )
+        existing = deduped_evidence.get(fingerprint)
+        if existing is None:
+            deduped_evidence[fingerprint] = evidence
+            continue
+        for field_name in (
+            "kind",
+            "summary",
+            "tool",
+            "verdict",
+            "target_entity_id",
+            "target_name",
+            "technique",
+            "identity_id",
+            "http_method",
+            "parameter",
+            "content_hash",
+        ):
+            if not getattr(existing, field_name, None) and getattr(evidence, field_name, None):
+                setattr(existing, field_name, getattr(evidence, field_name))
+        if isinstance(existing.metadata, dict) and isinstance(evidence.metadata, dict):
+            existing.metadata = {**existing.metadata, **evidence.metadata}
+        if len(str(evidence.summary or "")) > len(str(existing.summary or "")):
+            existing.summary = evidence.summary
+    for evidence in deduped_evidence.values():
         payload = {
             "observation_id": observation.id,
             "fact_id": fact_id,

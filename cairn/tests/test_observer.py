@@ -7294,3 +7294,52 @@ def test_evidence_linkage_matches_request_url_only_to_matching_target(live_serve
     evidence = client.list_evidence(pid, target_entity_id=ep_one.id)
     assert evidence and evidence[0].content_hash.startswith("sha256:")
     assert evidence[0].http_method == "GET"
+
+
+def test_processor_dedupes_identical_evidence_records(live_server) -> None:
+    client, pid = live_server.client, live_server.project_id
+    endpoint, _ = client.upsert_entity(
+        pid, "endpoint", "https://app.test/dedupe-evidence", {"methods": ["GET"]}
+    )
+    evidence = {
+        "request": {"method": "GET", "url": "https://app.test/dedupe-evidence"},
+        "response": {"status": 200, "body": "same proof"},
+        "summary": "identical evidence",
+    }
+    raw = _wrapped(
+        description="Duplicate evidence should collapse to one artifact.",
+        techniques_applied=[
+            {
+                "target": endpoint.id,
+                "technique": "web/sqli",
+                "identity_id": "anonymous",
+                "http_method": "GET",
+                "result": "vulnerable",
+                "verified": True,
+                "evidence": [dict(evidence)],
+            }
+        ],
+        evidence=[dict(evidence)],
+        entities=[],
+        relations=[],
+    )
+    process_worker_output(
+        client,
+        pid,
+        "w1",
+        raw,
+        intent_id="i001",
+        fact_id="f001",
+        default_target_id=endpoint.id,
+        default_identity_id="anonymous",
+        default_http_method="GET",
+    )
+    artifacts = client.list_evidence(pid, target_entity_id=endpoint.id)
+    assert len(artifacts) == 1
+    state = client.get_system_state(pid)
+    cell = next(
+        cell
+        for cell in state.coverage
+        if cell.target_entity_id == endpoint.id and cell.technique == "web/sqli"
+    )
+    assert cell.evidence_ids == [artifacts[0].id]
