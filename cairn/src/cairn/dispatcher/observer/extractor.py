@@ -2108,6 +2108,93 @@ def _add_json_asset_manifest_endpoints(observation: ExtractedObservation) -> Non
     observation.entities.extend(extra)
 
 
+def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
+    """Discover absolute same-host URLs embedded in plain response text bodies."""
+    endpoints_by_key = {
+        (entity.entity_type, endpoint_canonical_key(entity.name)): entity
+        for entity in observation.entities
+        if entity.entity_type == "endpoint"
+    }
+    seen_relations = {
+        (relation.source, relation.target, relation.relation_type)
+        for relation in observation.relations
+    }
+    extra: list[EntityObservation] = []
+    for entity in list(observation.entities):
+        if entity.entity_type != "endpoint" or not entity.name.lower().startswith(
+            ("http://", "https://")
+        ):
+            continue
+        try:
+            parent_host = (urlsplit(entity.name).hostname or "").lower()
+        except ValueError:
+            continue
+        if not parent_host:
+            continue
+        for body_text in _html_markup_values(entity.attributes):
+            if len(body_text) > 1_000_000:
+                continue
+            for match in URL_RE.finditer(body_text):
+                raw_url = match.group(0)
+                url = normalize_endpoint_url(strip_url_wrappers(raw_url))
+                if not url or not _valid_absolute_endpoint_url(url):
+                    continue
+                try:
+                    url_host = (urlsplit(url).hostname or "").lower()
+                except ValueError:
+                    continue
+                if url_host != parent_host:
+                    continue
+                name = _canonical_entity_name("endpoint", url)
+                if name is None:
+                    continue
+                if len(extra) >= 50:
+                    break
+                params = extract_url_params(raw_url)
+                key = ("endpoint", endpoint_canonical_key(name))
+                known_endpoint = endpoints_by_key.get(key)
+                if known_endpoint is not None:
+                    if params:
+                        existing_params = known_endpoint.attributes.get("params")
+                        merged_params = set(params)
+                        if isinstance(existing_params, list):
+                            merged_params.update(
+                                normalize_parameter_name(str(item))
+                                for item in existing_params
+                                if isinstance(item, str) and item.strip()
+                            )
+                        known_endpoint.attributes["params"] = sorted(
+                            param for param in merged_params if param
+                        )
+                    relation_key = (key, entity.key, "discovered_from")
+                    if key != entity.key and relation_key not in seen_relations:
+                        seen_relations.add(relation_key)
+                        observation.relations.append(
+                            RelationObservation(key, entity.key, "discovered_from")
+                        )
+                    continue
+                attrs: dict[str, object] = {}
+                if params:
+                    attrs["params"] = sorted(set(params))
+                discovered = EntityObservation(
+                    "endpoint",
+                    name,
+                    attrs,
+                    max(entity.confidence, TEXT_FALLBACK_CONFIDENCE),
+                )
+                endpoints_by_key[key] = discovered
+                extra.append(discovered)
+                if discovered.key != entity.key:
+                    relation = RelationObservation(key, entity.key, "discovered_from")
+                    relation_key = (relation.source, relation.target, relation.relation_type)
+                    if relation_key not in seen_relations:
+                        seen_relations.add(relation_key)
+                        observation.relations.append(relation)
+            if len(extra) >= 50:
+                break
+    observation.entities.extend(extra)
+
+
 def is_static_asset(name: str, attributes: dict[str, object] | None = None) -> bool:
     """Whether an entity name or declared content type points at a static asset."""
     raw = name.split("?", 1)[0].split("#", 1)[0]
@@ -2532,6 +2619,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     _add_html_discovered_endpoints(observation)
     _add_api_spec_endpoints(observation)
     _add_json_asset_manifest_endpoints(observation)
+    _add_body_text_endpoints(observation)
     _add_header_credentials(observation)
     _add_structured_credentials(observation)
     _add_url_credentials(observation)

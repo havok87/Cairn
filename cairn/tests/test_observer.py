@@ -1755,6 +1755,36 @@ def test_extractor_discovers_endpoints_from_web_and_asset_manifests() -> None:
     assert ("endpoint", "https://app.test/static/css/main.abc.css") in by_key
 
 
+def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/notes",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "See https://app.test/secret?token=1 and "
+                                    "https://other.test/external for details."
+                                )
+                            }
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    assert ("endpoint", "https://app.test/secret") in by_key
+    assert by_key[("endpoint", "https://app.test/secret")].attributes["params"] == [
+        "token"
+    ]
+    assert not any("other.test" in name for _, name in by_key)
+
+
 def test_extractor_discovers_same_host_endpoints_from_csp_headers() -> None:
     obs = extract_observation(
         json.dumps(
