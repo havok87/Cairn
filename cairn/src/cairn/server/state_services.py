@@ -111,6 +111,13 @@ def _coerce_header_map(value: Any) -> dict[str, Any] | None:
                 if isinstance(raw_name, str) and raw_name.strip():
                     parsed_headers[raw_name.strip()] = header_item.get("value", "")
                 continue
+            if isinstance(header_item, (list, tuple)) and len(header_item) == 2:
+                raw_name, raw_value = header_item
+                if isinstance(raw_name, str) and raw_name.strip():
+                    parsed_headers[raw_name.strip()] = (
+                        raw_value.strip() if isinstance(raw_value, str) else raw_value
+                    )
+                continue
             if not isinstance(header_item, str) or ":" not in header_item:
                 continue
             header_name, header_value = header_item.split(":", 1)

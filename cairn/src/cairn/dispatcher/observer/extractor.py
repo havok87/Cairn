@@ -934,6 +934,19 @@ def _parse_header_list(raw_headers: list[object]) -> dict[str, object]:
                     parsed_headers.pop(existing_name)
             parsed_headers[clean_name] = clean_value
             continue
+        if isinstance(header_item, (list, tuple)) and len(header_item) == 2:
+            header_name, header_value = header_item
+            if isinstance(header_name, str) and header_name.strip():
+                clean_name = header_name.strip()
+                clean_value = (
+                    header_value.strip() if isinstance(header_value, str) else header_value
+                )
+                lowered = clean_name.lower()
+                for existing_name in list(parsed_headers):
+                    if str(existing_name).strip().lower() == lowered:
+                        parsed_headers.pop(existing_name)
+                parsed_headers[clean_name] = clean_value
+            continue
         if not isinstance(header_item, str) or ":" not in header_item:
             continue
         header_name, header_value = header_item.split(":", 1)
