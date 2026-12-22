@@ -5108,3 +5108,16 @@ def test_extractor_uses_summary_and_details_description_aliases_with_bom() -> No
         )
     )
     assert fact_obs.description == "fact details"
+
+
+def test_extractor_strips_bom_from_follow_up_suggestions() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques": [],
+                "follow_up_suggestions": ["\ufeffNext check admin", "  second  "],
+            }
+        )
+    )
+    assert obs.follow_ups == ["Next check admin", "second"]

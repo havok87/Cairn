@@ -1568,7 +1568,7 @@ def _append_follow_up_items(
             )
         if not isinstance(item, str):
             continue
-        follow_up = item.strip()
+        follow_up = item.lstrip("\ufeff").strip()
         if len(follow_up) > MAX_EXTRACTED_FOLLOW_UP_CHARS:
             follow_up = follow_up[: MAX_EXTRACTED_FOLLOW_UP_CHARS - 1].rstrip() + "\u2026"
         key = follow_up.casefold()

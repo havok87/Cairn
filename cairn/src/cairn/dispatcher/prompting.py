@@ -58,7 +58,7 @@ def normalize_hints(hints: list[str], *, limit: int = MAX_PROBE_HINTS) -> list[s
     for item in hints:
         if not isinstance(item, str):
             continue
-        hint = _truncate_text(item.strip(), MAX_HINT_CHARS)
+        hint = _truncate_text(item.lstrip("\ufeff").strip(), MAX_HINT_CHARS)
         key = hint.casefold()
         if not hint or key in seen_hints:
             continue

@@ -1414,3 +1414,7 @@ def test_observe_treats_duplicate_recorded_result_as_inconclusive(live_server) -
         }
     )
     assert probe_task._observe(fake_probe, raw, None) == "inconclusive"
+
+
+def test_normalize_hints_strips_bom_and_whitespace() -> None:
+    assert normalize_hints(["\ufefffocus login", " focus login "]) == ["focus login"]
