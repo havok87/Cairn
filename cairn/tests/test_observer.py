@@ -2700,3 +2700,16 @@ def test_normalize_technique_id_accepts_category_qualified_aliases() -> None:
     assert normalize_technique_id("`web/Authorization-Bypass`") == "web/authz_bypass"
     assert normalize_technique_id("recon/service_fingerprint") == "recon/service_version"
     assert normalize_technique_id("web/content_discovery") == "web/content_discovery"
+
+
+def test_extractor_accepts_next_actions_and_recommendations_follow_up_aliases() -> None:
+    from cairn.dispatcher.contracts import validate_probe_payload
+
+    payload = {
+        "description": "d",
+        "nextActions": [{"text": "Test `/admin`"}],
+        "recommendations": "Review authentication checks",
+    }
+    assert validate_probe_payload(payload)[0] == "fact"
+    obs = extract_observation(json.dumps(payload))
+    assert obs.follow_ups == ["Test `/admin`", "Review authentication checks"]

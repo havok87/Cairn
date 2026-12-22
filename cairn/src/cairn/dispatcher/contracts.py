@@ -209,6 +209,9 @@ PROBE_STRUCTURED_KEYS = frozenset(
         "follow_up",
         "next_steps",
         "nextSteps",
+        "next_actions",
+        "nextActions",
+        "recommendations",
     }
 )
 

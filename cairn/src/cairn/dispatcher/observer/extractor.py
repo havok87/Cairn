@@ -756,6 +756,9 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         "follow_up",
         "next_steps",
         "nextSteps",
+        "next_actions",
+        "nextActions",
+        "recommendations",
     }
     result_signals = {"result", "status", "outcome", "vulnerable"}
     compact_value = (
@@ -871,6 +874,9 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
         "follow_up",
         "next_steps",
         "nextSteps",
+        "next_actions",
+        "nextActions",
+        "recommendations",
     ):
         if follow_up_key in data:
             follow_up_items.extend(
