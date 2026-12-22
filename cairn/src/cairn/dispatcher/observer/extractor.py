@@ -68,6 +68,15 @@ TECHNIQUE_ALIASES: dict[str, str] = {
     "xss": "web/xss",
     "credential_reuse": "auth/credential_reuse",
     "verify_and_extract": "exploit/verify_and_extract",
+    "sql_injection": "web/sqli",
+    "authorization_bypass": "web/authz_bypass",
+    "os_command_injection": "web/command_injection",
+    "server_side_request_forgery": "web/ssrf",
+    "cross_site_scripting": "web/xss",
+    "subdomain_enumeration": "recon/subdomain_enum",
+    "service_fingerprint": "recon/service_version",
+    "port_scanning": "recon/port_scan",
+    "known_vulnerability_check": "vuln/known_cve",
 }
 
 
@@ -1043,8 +1052,13 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
     if not isinstance(item, dict):
         observation.warnings.append(f"skipped malformed technique {item!r:.120}")
         return
-    technique = item.get("technique")
-    raw_result = str(item.get("result", "")).strip().strip(".,;:!?").lower()
+    technique = item.get("technique") or item.get("technique_id") or item.get("name")
+    raw_result_value = item.get("result")
+    if raw_result_value is None or (
+        isinstance(raw_result_value, str) and not raw_result_value.strip()
+    ):
+        raw_result_value = item.get("status") or item.get("outcome") or ""
+    raw_result = str(raw_result_value).strip().strip(".,;:!?").lower()
     result_key = re.sub(r"[\s-]+", "_", raw_result)
     result = (
         RESULT_ALIASES.get(result_key)
@@ -1055,19 +1069,33 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         observation.warnings.append(f"skipped malformed technique {item!r:.120}")
         return
     target = item.get("target")
+    if target is None:
+        target = item.get("target_id")
     target_id = target.strip() if isinstance(target, str) and target.strip() else None
     if target_id is None and isinstance(target, dict):
         raw_target_id = target.get("id") or target.get("entity_id")
         if isinstance(raw_target_id, str) and raw_target_id.strip():
             target_id = raw_target_id.strip()
-    details = item.get("details", "")
-    raw_identity = item.get("identity_id") or item.get("identity")
+    details = item.get("details", "") or item.get("summary", "")
+    raw_identity = (
+        item.get("identity_id")
+        or item.get("identity")
+        or item.get("identity_name")
+        or item.get("as_identity")
+    )
+    if isinstance(raw_identity, dict):
+        raw_identity = (
+            raw_identity.get("id")
+            or raw_identity.get("entity_id")
+            or raw_identity.get("name")
+            or raw_identity.get("username")
+        )
     identity_id = raw_identity.strip() if isinstance(raw_identity, str) and raw_identity.strip() else None
     if identity_id is not None and identity_id.casefold() == "anonymous":
         identity_id = "anonymous"
-    raw_method = item.get("http_method") or item.get("method")
+    raw_method = item.get("http_method") or item.get("method") or item.get("verb")
     http_method = raw_method.strip().upper() if isinstance(raw_method, str) and raw_method.strip() else None
-    raw_param = item.get("parameter") or item.get("param")
+    raw_param = item.get("parameter") or item.get("param") or item.get("param_name")
     parameter = raw_param.strip() if isinstance(raw_param, str) and raw_param.strip() else None
     observation.techniques.append(
         TechniqueResult(
