@@ -318,7 +318,7 @@ def _has_static_content_type(attributes: dict[str, object] | None) -> bool:
         for item in values:
             if not isinstance(item, str):
                 continue
-            content_type = strip_markdown_wrappers(item.split(";", 1)[0]).lower()
+            content_type = normalize_content_type_value(item).split(";", 1)[0].strip().lower()
             if content_type.startswith(STATIC_CONTENT_TYPE_PREFIXES):
                 return True
     return False
@@ -550,6 +550,19 @@ def strip_markdown_wrappers(value: str) -> str:
             return ""
         text = inner
     return text
+
+
+def normalize_content_type_value(value: str) -> str:
+    """Normalize a content-type value, including wrappers around the media type before parameters."""
+    cleaned = strip_markdown_wrappers(value)
+    if ";" in cleaned:
+        media_type, separator, parameters = cleaned.partition(";")
+        clean_params = parameters.strip()
+        clean_media = strip_markdown_wrappers(media_type.split(";", 1)[0])
+        if separator and clean_media:
+            return f"{clean_media}; {clean_params}" if clean_params else clean_media
+        return clean_media
+    return cleaned
 
 
 def normalize_endpoint_url(url: str) -> str:
@@ -1340,7 +1353,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             if canonical_key in ("content_type", "content-type", "mime_type", "mime-type"):
                 if not isinstance(value, str):
                     continue
-                value = strip_markdown_wrappers(value)
+                value = normalize_content_type_value(value)
                 if not value:
                     continue
             if canonical_key in cleaned_response:
@@ -1374,7 +1387,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
     for attr_key, attr_value in list(attributes.items()):
         if str(attr_key).lower() in ("content_type", "content-type", "mime_type", "mime-type"):
             if isinstance(attr_value, str):
-                attributes[attr_key] = strip_markdown_wrappers(attr_value)
+                attributes[attr_key] = normalize_content_type_value(attr_value)
             elif attr_value is not None:
                 attributes.pop(attr_key, None)
     for first_key, second_key in (("content_type", "content-type"), ("mime_type", "mime-type")):

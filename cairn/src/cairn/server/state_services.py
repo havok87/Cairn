@@ -19,6 +19,7 @@ from cairn.dispatcher.observer.extractor import (
     extract_url_params,
     is_static_asset,
     methods_from_allow_headers,
+    normalize_content_type_value,
     normalize_endpoint_url,
     normalize_technique_id,
     strip_markdown_wrappers,
@@ -337,7 +338,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             if attr_value is None:
                 normalized.pop(attr_key, None)
             elif isinstance(attr_value, str):
-                stripped = strip_markdown_wrappers(attr_value)
+                stripped = normalize_content_type_value(attr_value)
                 if stripped:
                     normalized[attr_key] = stripped
                 else:
@@ -371,7 +372,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             if canonical_key in ("content_type", "content-type", "mime_type", "mime-type"):
                 if not isinstance(value, str):
                     continue
-                value = strip_markdown_wrappers(value)
+                value = normalize_content_type_value(value)
                 if not value:
                     continue
             if canonical_key in cleaned_response:

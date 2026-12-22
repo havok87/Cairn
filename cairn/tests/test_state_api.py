@@ -2109,3 +2109,16 @@ def test_upsert_accepts_header_name_and_value_aliases(
         "Location": "/next",
         "X-Test": "1",
     }
+
+
+def test_upsert_normalizes_wrapped_content_type_media_with_params(
+    client: TestClient, project_id: str
+) -> None:
+    endpoint = _entity(
+        client,
+        project_id,
+        entity_type="endpoint",
+        name="https://app.test/ctype-param-state",
+        attributes={"content_type": "**application/javascript**; charset=utf-8"},
+    )["entity"]
+    assert endpoint["attributes"]["content_type"] == "application/javascript; charset=utf-8"

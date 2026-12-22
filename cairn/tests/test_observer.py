@@ -2647,3 +2647,22 @@ def test_extractor_merges_multiple_metadata_and_attribute_aliases() -> None:
     assert attributes["params"] == ["id"]
     assert attributes["methods"] == ["GET"]
     assert attributes["content_type"] == "text/plain"
+
+
+def test_content_type_normalization_strips_wrappers_around_media_type_with_params() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/ctype-param",
+                        "attributes": {"content_type": "`text/css`; charset=utf-8"},
+                    }
+                ],
+                "techniques": [],
+            }
+        )
+    )
+    assert obs.entities[0].attributes["content_type"] == "text/css; charset=utf-8"
