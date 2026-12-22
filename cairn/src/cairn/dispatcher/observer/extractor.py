@@ -1884,6 +1884,10 @@ def _add_technique(observation: ExtractedObservation, item: Any) -> None:
         or item.get("as_identity")
         or item.get("asIdentity")
     )
+    if isinstance(raw_identity, str) and raw_identity.strip().startswith("{"):
+        decoded_identity = coerce_json_mapping(raw_identity)
+        if decoded_identity is not None:
+            raw_identity = decoded_identity
     if isinstance(raw_identity, dict):
         raw_identity = (
             raw_identity.get("id")

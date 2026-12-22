@@ -3353,3 +3353,21 @@ def test_accepted_envelope_accepts_json_stringified_data_mapping() -> None:
     assert validate_probe_payload(payload)[0] == "fact"
     obs = extract_observation(json.dumps(payload))
     assert obs.entities[0].key == ("host", "10.0.0.50")
+
+
+def test_extractor_decodes_json_stringified_identity_object() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "techniques_applied": [
+                    {
+                        "technique": "web/authz_bypass",
+                        "identity_id": json.dumps({"entity_id": "cred009"}),
+                        "result": "vulnerable",
+                    }
+                ],
+            }
+        )
+    )
+    assert obs.techniques[0].identity_id == "cred009"
