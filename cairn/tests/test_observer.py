@@ -6189,6 +6189,42 @@ def test_extractor_discovers_action_from_unclosed_form_markup() -> None:
     ] == ["POST"]
 
 
+def test_extractor_extracts_prefilled_html_login_form_credentials() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "endpoint",
+                        "name": "https://app.test/login",
+                        "attributes": {
+                            "response": {
+                                "body": (
+                                    "<form method='post' action='/login'>"
+                                    "<input name='username' value='alice'>"
+                                    "<input type='password' name='password' value='s3cret'>"
+                                    "</form>"
+                                )
+                            }
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    by_key = {entity.key: entity for entity in obs.entities}
+    credential = by_key[("credential", "alice:s3cret")]
+    assert credential.attributes["username"] == "alice"
+    assert credential.attributes["password"] == "s3cret"
+    assert any(
+        relation.source == ("credential", "alice:s3cret")
+        and relation.target == ("endpoint", "https://app.test/login")
+        and relation.relation_type == "found_on"
+        for relation in obs.relations
+    )
+
+
 def test_extractor_reads_button_formmethod_and_name_from_html() -> None:
     obs = extract_observation(
         json.dumps(

@@ -545,6 +545,68 @@ def _append_observation_credential(
         extra_relations.append(relation)
 
 
+def _add_html_form_credentials(observation: ExtractedObservation) -> None:
+    """Extract prefilled login form credentials and relate them to the host endpoint."""
+    known_entities = {entity.key for entity in observation.entities}
+    seen_relations = {
+        (relation.source, relation.target, relation.relation_type)
+        for relation in observation.relations
+    }
+    extra_relations: list[RelationObservation] = []
+    form_pattern = re.compile(
+        rf"<form\b({HTML_TAG_BODY})>(.*?)</form>", re.IGNORECASE | re.DOTALL
+    )
+    input_pattern = re.compile(
+        rf"<\s*input\b({HTML_TAG_BODY})>", re.IGNORECASE
+    )
+    username_keys = {
+        "user",
+        "username",
+        "user_name",
+        "userid",
+        "user_id",
+        "login",
+        "email",
+        "email_address",
+    }
+    for entity in list(observation.entities):
+        if entity.entity_type != "endpoint":
+            continue
+        for markup in _iter_html_markup(_html_markup_values(entity.attributes)):
+            for form_match in form_pattern.finditer(markup):
+                username = ""
+                password = ""
+                for input_match in input_pattern.finditer(form_match.group(2)):
+                    input_attrs = _parse_html_attributes(input_match.group(1))
+                    value = input_attrs.get("value", "").strip()
+                    if not value:
+                        continue
+                    input_type = input_attrs.get("type", "").strip().lower()
+                    input_name = input_attrs.get("name", "").strip()
+                    normalized_name = camel_to_snake(
+                        clean_edge_wrapped_token(input_name)
+                    ).lower()
+                    if input_type == "password":
+                        password = value
+                    elif normalized_name in username_keys or any(
+                        token in normalized_name
+                        for token in ("user", "login", "email")
+                    ):
+                        username = value
+                if not username or not password:
+                    continue
+                _append_observation_credential(
+                    observation,
+                    known_entities,
+                    seen_relations,
+                    username,
+                    password,
+                    entity,
+                    extra_relations,
+                )
+    observation.relations.extend(extra_relations)
+
+
 def _add_header_credentials(observation: ExtractedObservation) -> None:
     """Extract credentials from Basic Authorization headers and relate them to endpoints."""
     known_entities = {entity.key for entity in observation.entities}
@@ -3944,6 +4006,7 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
     _add_body_text_endpoints(observation)
     _add_json_hyperlink_endpoints(observation)
     _add_graphql_introspection_params(observation)
+    _add_html_form_credentials(observation)
     _add_header_credentials(observation)
     _add_structured_credentials(observation)
     _add_url_credentials(observation)
