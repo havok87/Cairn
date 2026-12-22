@@ -5894,7 +5894,9 @@ def test_extractor_discovers_srcset_and_css_url_endpoints() -> None:
                                 "body": (
                                     "<img srcset='data:image/png;base64,AAAA 1x, /img/small.png 1x, /img/large.png 2x'>"
                                     "<input type='image' src='/img/button.png'>"
+                                    "<input type='image' src='/img/submit-btn.png' formaction='/img-submit'>"
                                     "<svg><a xlink:href='/svg-link'><text>x</text></a></svg>"
+                                    "<svg><script href='/svg-script.js'></script></svg>"
                                     "<style>@import '/theme.css'; body { background: url('/bg.png'); "
                                     "background-image: image-set('/img/set.png' 1x, "
                                     "/img/unquoted.png 2x); }</style>"
@@ -5913,7 +5915,10 @@ def test_extractor_discovers_srcset_and_css_url_endpoints() -> None:
         "https://app.test/img/small.png",
         "https://app.test/img/large.png",
         "https://app.test/img/button.png",
+        "https://app.test/img/submit-btn.png",
+        "https://app.test/img-submit",
         "https://app.test/svg-link",
+        "https://app.test/svg-script.js",
         "https://app.test/theme.css",
         "https://app.test/bg.png",
         "https://app.test/img/set.png",

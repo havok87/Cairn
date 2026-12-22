@@ -1295,26 +1295,35 @@ def extract_html_links(
                     "audio",
                     "track",
                 ):
-                    target = tag_attrs.get("src", "").strip()
+                    target = (
+                        tag_attrs.get("src")
+                        or tag_attrs.get("href")
+                        or tag_attrs.get("xlink:href")
+                        or ""
+                    ).strip()
                 elif tag_name in ("button", "input"):
-                    target = tag_attrs.get("formaction", "").strip()
+                    form_target = tag_attrs.get("formaction", "").strip()
+                    image_src = (
+                        tag_attrs.get("src", "").strip()
+                        if tag_name == "input"
+                        and tag_attrs.get("type", "").strip().lower() == "image"
+                        else ""
+                    )
+                    target = form_target or image_src
+                    if form_target and image_src and image_src != form_target:
+                        extra_targets.append((image_src, []))
                     raw_button_method = tag_attrs.get("formmethod", "") or tag_attrs.get(
                         "data-method", ""
                     )
-                    if target and raw_button_method:
+                    if form_target and raw_button_method:
                         link_methods = sorted(_method_tokens(raw_button_method))
-                    elif target:
+                    elif form_target:
                         for form_start, form_end, form_methods in closed_forms:
                             if form_start <= tag_match.start() < form_end:
                                 link_methods = list(form_methods)
                                 break
                         else:
                             link_methods = ["GET"]
-                    elif (
-                        tag_name == "input"
-                        and tag_attrs.get("type", "").strip().lower() == "image"
-                    ):
-                        target = tag_attrs.get("src", "").strip()
                 elif tag_name in ("blockquote", "q", "ins", "del"):
                     target = tag_attrs.get("cite", "").strip()
                 elif tag_name in ("use", "image"):
