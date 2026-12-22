@@ -218,6 +218,38 @@ def _has_static_content_type(attributes: dict[str, object] | None) -> bool:
     return False
 
 
+def _allow_header_methods(headers: object) -> set[str]:
+    methods: set[str] = set()
+    if not isinstance(headers, dict):
+        return methods
+    for name, value in headers.items():
+        if str(name).strip().lower() != "allow":
+            continue
+        values = value if isinstance(value, list) else [value]
+        for item in values:
+            if not isinstance(item, str):
+                continue
+            for token in re.split(r"[,\s;]+", item):
+                method = token.strip().upper()
+                if method and re.fullmatch(r"[A-Z][A-Z0-9_-]{0,31}", method):
+                    methods.add(method)
+    return methods
+
+
+def methods_from_allow_headers(attributes: dict[str, object]) -> list[str]:
+    methods: set[str] = set()
+
+    def collect(mapping: object, depth: int) -> None:
+        if not isinstance(mapping, dict) or depth > 2:
+            return
+        for field in ("headers", "response_headers"):
+            methods.update(_allow_header_methods(mapping.get(field)))
+        collect(mapping.get("response"), depth + 1)
+
+    collect(attributes, 0)
+    return sorted(methods)
+
+
 def is_static_asset(name: str, attributes: dict[str, object] | None = None) -> bool:
     """Whether an entity name or declared content type points at a static asset."""
     raw = name.split("?", 1)[0].split("#", 1)[0]
@@ -760,6 +792,17 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
                 attributes["methods"] = clean_methods
             else:
                 attributes.pop("methods", None)
+        allow_methods = methods_from_allow_headers(attributes)
+        if allow_methods:
+            existing_methods = attributes.get("methods")
+            merged_methods = set(allow_methods)
+            if isinstance(existing_methods, list):
+                merged_methods.update(
+                    item.strip().upper()
+                    for item in existing_methods
+                    if isinstance(item, str) and item.strip()
+                )
+            attributes["methods"] = sorted(merged_methods)
         if isinstance(attributes.get("params"), list):
             clean_params = sorted(
                 {

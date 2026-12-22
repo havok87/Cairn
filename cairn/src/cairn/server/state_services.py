@@ -315,6 +315,19 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             normalized["response"] = cleaned_response
         else:
             normalized.pop("response", None)
+    from cairn.dispatcher.observer.extractor import methods_from_allow_headers
+
+    allow_methods = methods_from_allow_headers(normalized)
+    if allow_methods:
+        existing_methods = normalized.get("methods")
+        merged_methods = set(allow_methods)
+        if isinstance(existing_methods, list):
+            merged_methods.update(
+                item.strip().upper()
+                for item in existing_methods
+                if isinstance(item, str) and item.strip()
+            )
+        normalized["methods"] = sorted(merged_methods)
     verified = normalized.get("verified")
     if isinstance(verified, str):
         lowered = verified.strip().lower()
