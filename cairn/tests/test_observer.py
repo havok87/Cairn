@@ -2342,3 +2342,29 @@ def test_accepted_envelope_aliases_are_unwrapped_for_probes_and_observations() -
     assert description == "wrapped result"
     obs = extract_observation(json.dumps(payload))
     assert obs.entities[0].key == ("host", "10.0.0.9")
+
+
+def test_accepted_boolean_aliases_are_supported() -> None:
+    from cairn.dispatcher.contracts import validate_probe_payload
+
+    wrapper = {
+        "accepted": "**TRUE**",
+        "data": {"description": "accepted alias", "techniques": []},
+    }
+    kind, description = validate_probe_payload(wrapper)
+    assert kind == "fact"
+    assert description == "accepted alias"
+    obs = extract_observation(
+        json.dumps(
+            {
+                "accepted": 1,
+                "result": {
+                    "description": "numeric accepted",
+                    "techniques": [],
+                    "entities": [{"type": "domain", "name": "alias.example.test"}],
+                },
+            }
+        )
+    )
+    assert obs.entities[0].key == ("domain", "alias.example.test")
+    assert validate_probe_payload({"accepted": "false", "data": {}})[0] == "rejected"

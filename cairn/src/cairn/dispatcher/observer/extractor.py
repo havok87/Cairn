@@ -852,7 +852,16 @@ def extract_observation(raw_text: str) -> ExtractedObservation:
 
 
 def _unwrap(payload: dict[str, Any]) -> dict[str, Any]:
-    if payload.get("accepted") is True:
+    accepted = payload.get("accepted")
+    if isinstance(accepted, bool):
+        is_accepted = accepted
+    elif isinstance(accepted, (int, float)):
+        is_accepted = accepted == 1
+    elif isinstance(accepted, str):
+        is_accepted = strip_markdown_wrappers(accepted).lower() in ("true", "yes", "1")
+    else:
+        is_accepted = False
+    if is_accepted:
         for key in ("data", "result", "response", "output", "payload"):
             data = payload.get(key)
             if isinstance(data, dict):

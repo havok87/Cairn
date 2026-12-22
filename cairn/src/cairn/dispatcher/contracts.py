@@ -9,8 +9,22 @@ def parse_json_output(stdout: str) -> dict[str, Any]:
     return extract_json_object(stdout)
 
 
+def _accepted_flag(value: Any) -> bool | None:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        cleaned = value.strip().strip("`\"'*").lower()
+        if cleaned in ("true", "yes", "1"):
+            return True
+        if cleaned in ("false", "no", "0"):
+            return False
+    return None
+
+
 def _unwrap_wrapped_payload(payload: dict[str, Any]) -> tuple[bool | None, dict[str, Any] | None]:
-    accepted = payload.get("accepted")
+    accepted = _accepted_flag(payload.get("accepted"))
     if accepted is False:
         return False, None
     if accepted is True:
