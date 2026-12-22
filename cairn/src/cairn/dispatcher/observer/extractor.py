@@ -464,8 +464,6 @@ def surface_list_items(value: object) -> list[str]:
     return []
 
 
-_surface_list_items = surface_list_items
-
 
 def coerce_json_mapping(value: object) -> dict[str, Any] | None:
     """Return a dictionary value or decode a JSON object string, else None."""
@@ -710,7 +708,7 @@ def _merge_surface_attribute_values(
     canonical_key: str, existing: Any, incoming: Any
 ) -> Any:
     if canonical_key in ("methods", "params"):
-        return [*_surface_list_items(existing), *_surface_list_items(incoming)]
+        return [*surface_list_items(existing), *surface_list_items(incoming)]
     if canonical_key in ("headers", "response_headers"):
         existing_map = _coerce_header_map(existing)
         incoming_map = _coerce_header_map(incoming)
