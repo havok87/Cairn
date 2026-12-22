@@ -287,7 +287,9 @@ def normalize_endpoint_url(url: str) -> str:
             except ValueError:
                 host = hostport[: bracket_end + 1]
             suffix = hostport[bracket_end + 1 :]
-            if suffix.startswith(":") and suffix[1:].isdigit():
+            if suffix == ":":
+                suffix = ""
+            elif suffix.startswith(":") and suffix[1:].isdigit():
                 port_number = int(suffix[1:])
                 if (scheme == "http" and port_number == 80) or (
                     scheme == "https" and port_number == 443
@@ -296,6 +298,8 @@ def normalize_endpoint_url(url: str) -> str:
                 else:
                     suffix = f":{port_number}"
             hostport = host + suffix
+        elif hostport.endswith(":") and hostport.count(":") == 1:
+            hostport = hostport[:-1]
         else:
             host, sep, port = hostport.rpartition(":")
             if sep and port.isdigit() and hostport.count(":") == 1:
