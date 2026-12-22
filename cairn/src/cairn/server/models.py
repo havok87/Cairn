@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AliasChoices, BaseModel, Field, field_validator
 
 from cairn.dispatcher.observer.extractor import clean_edge_wrapped_token
 
@@ -92,8 +92,10 @@ class ProjectDetail(BaseModel):
 
 
 class CreateHintInline(BaseModel):
-    content: str
-    creator: str
+    content: str = Field(
+        validation_alias=AliasChoices("content", "text", "hint")
+    )
+    creator: str = Field(validation_alias=AliasChoices("creator", "author"))
 
     @field_validator("content", "creator")
     @classmethod
@@ -103,9 +105,12 @@ class CreateHintInline(BaseModel):
 
 class CreateProjectRequest(BaseModel):
     title: str
-    origin: str
-    goal: str
-    bootstrap_enabled: bool = True
+    origin: str = Field(validation_alias=AliasChoices("origin", "target"))
+    goal: str = Field(validation_alias=AliasChoices("goal", "objective"))
+    bootstrap_enabled: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("bootstrap_enabled", "bootstrapEnabled"),
+    )
     hints: list[CreateHintInline] | None = None
 
     @field_validator("title", "origin", "goal")
@@ -130,8 +135,10 @@ class CreateProjectRequest(BaseModel):
 
 
 class CreateHintRequest(BaseModel):
-    content: str
-    creator: str
+    content: str = Field(
+        validation_alias=AliasChoices("content", "text", "hint")
+    )
+    creator: str = Field(validation_alias=AliasChoices("creator", "author"))
 
     @field_validator("content", "creator")
     @classmethod
@@ -140,9 +147,15 @@ class CreateHintRequest(BaseModel):
 
 
 class CreateIntentRequest(BaseModel):
-    from_: list[str] = Field(alias="from", min_length=1)
-    description: str
-    creator: str
+    from_: list[str] = Field(
+        alias="from",
+        validation_alias=AliasChoices("from", "from_", "sources"),
+        min_length=1,
+    )
+    description: str = Field(
+        validation_alias=AliasChoices("description", "text", "summary")
+    )
+    creator: str = Field(validation_alias=AliasChoices("creator", "author"))
     worker: str | None = None
 
     model_config = {"populate_by_name": True}
@@ -181,7 +194,9 @@ class ReasonClaimRequest(BaseModel):
 
 class ConcludeRequest(BaseModel):
     worker: str
-    description: str
+    description: str = Field(
+        validation_alias=AliasChoices("description", "summary", "text", "details")
+    )
 
     @field_validator("worker", "description")
     @classmethod
@@ -190,8 +205,14 @@ class ConcludeRequest(BaseModel):
 
 
 class CompleteRequest(BaseModel):
-    from_: list[str] = Field(alias="from", min_length=1)
-    description: str
+    from_: list[str] = Field(
+        alias="from",
+        validation_alias=AliasChoices("from", "from_", "sources"),
+        min_length=1,
+    )
+    description: str = Field(
+        validation_alias=AliasChoices("description", "summary", "text", "details")
+    )
     worker: str
 
     model_config = {"populate_by_name": True}
@@ -233,8 +254,10 @@ class UpdateProjectTitleRequest(BaseModel):
 
 
 class ReopenRequest(BaseModel):
-    description: str
-    creator: str
+    description: str = Field(
+        validation_alias=AliasChoices("description", "reason", "summary", "text")
+    )
+    creator: str = Field(validation_alias=AliasChoices("creator", "author"))
 
     @field_validator("description", "creator")
     @classmethod

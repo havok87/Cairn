@@ -309,3 +309,45 @@ def test_models_strip_bom_and_wrappers_from_worker_text_and_fact_ids() -> None:
     )
     assert complete.from_ == ["f001"]
     assert complete.description == "done"
+
+
+def test_models_accept_common_field_aliases() -> None:
+    from cairn.server.models import (
+        CompleteRequest,
+        ConcludeRequest,
+        CreateHintRequest,
+        CreateIntentRequest,
+        CreateProjectRequest,
+        ReopenRequest,
+    )
+
+    hint = CreateHintRequest.model_validate({"text": "check admin", "author": "alice"})
+    assert hint.content == "check admin"
+    assert hint.creator == "alice"
+    project = CreateProjectRequest.model_validate(
+        {
+            "title": "Assessment",
+            "target": "https://app.test/",
+            "objective": "Find issues",
+            "bootstrapEnabled": False,
+        }
+    )
+    assert project.origin == "https://app.test/"
+    assert project.goal == "Find issues"
+    assert project.bootstrap_enabled is False
+    intent = CreateIntentRequest.model_validate(
+        {"sources": ["f001"], "text": "probe", "author": "alice"}
+    )
+    assert intent.from_ == ["f001"]
+    assert intent.description == "probe"
+    assert ConcludeRequest.model_validate(
+        {"worker": "w1", "summary": "done"}
+    ).description == "done"
+    complete = CompleteRequest.model_validate(
+        {"sources": ["f001"], "details": "done", "worker": "w1"}
+    )
+    assert complete.from_ == ["f001"]
+    assert complete.description == "done"
+    assert ReopenRequest.model_validate(
+        {"reason": "retry", "author": "alice"}
+    ).description == "retry"
