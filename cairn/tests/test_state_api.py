@@ -3629,3 +3629,30 @@ def test_policy_and_inventory_models_accept_common_field_aliases(
     )
     assert credential["attributes"]["role"] == "staff"
     assert credential["attributes"]["verified"] is True
+
+
+def test_inventory_request_accepts_common_collection_aliases(
+    client: TestClient, project_id: str
+) -> None:
+    response = client.post(
+        f"/projects/{project_id}/state/inventory",
+        json={
+            "hostnames": ["10.0.0.91"],
+            "fqdns": ["alias.example.test"],
+            "cidrs": ["10.0.0.92/32"],
+            "svcs": ["10.0.0.91:80/tcp"],
+            "urls": ["https://app.test/alias-url"],
+            "creds": ["alias-collection:cred"],
+        },
+    )
+    assert response.status_code == 200, response.text
+    names = {
+        (entity["entity_type"], entity["name"])
+        for entity in client.get(f"/projects/{project_id}/state").json()["entities"]
+    }
+    assert ("host", "10.0.0.91") in names
+    assert ("domain", "alias.example.test") in names
+    assert ("network", "10.0.0.92/32") in names
+    assert ("service", "10.0.0.91:80/tcp") in names
+    assert ("endpoint", "https://app.test/alias-url") in names
+    assert ("credential", "alias-collection:cred") in names

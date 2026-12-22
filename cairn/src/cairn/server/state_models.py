@@ -692,13 +692,34 @@ class InventoryCredential(BaseModel):
 
 
 class ImportInventoryRequest(BaseModel):
-    modules: list[str] = Field(default_factory=list)
-    hosts: list[str] = Field(default_factory=list)
-    domains: list[str] = Field(default_factory=list)
-    networks: list[str] = Field(default_factory=list)
-    services: list[str] = Field(default_factory=list)
-    endpoints: list[InventoryEndpoint] = Field(default_factory=list)
-    credentials: list[InventoryCredential] = Field(default_factory=list)
+    modules: list[str] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices("modules", "module_list", "moduleList"),
+    )
+    hosts: list[str] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices("hosts", "hostnames", "host_names"),
+    )
+    domains: list[str] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices("domains", "fqdns", "subdomains"),
+    )
+    networks: list[str] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices("networks", "cidrs", "subnets"),
+    )
+    services: list[str] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices("services", "svcs", "service_list"),
+    )
+    endpoints: list[InventoryEndpoint] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices("endpoints", "urls", "routes"),
+    )
+    credentials: list[InventoryCredential] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices("credentials", "creds", "accounts"),
+    )
 
     @field_validator("endpoints", "credentials", mode="before")
     @classmethod
