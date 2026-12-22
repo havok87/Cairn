@@ -2347,3 +2347,19 @@ def test_coverage_priority_accepts_wrapped_and_percentage_values(
         json={"status": "not_vulnerable", "priority": "bad"},
     )
     assert invalid.status_code == 422
+
+
+def test_policy_normalizes_wrapped_and_percentage_weight_and_threshold(
+    client: TestClient, project_id: str
+) -> None:
+    response = client.put(
+        f"/projects/{project_id}/state/policy",
+        json={
+            "weights": {"`web/sqli`": "**1.5**", "web/xss": "“80%”"},
+            "coverage_threshold": "`0.8`",
+        },
+    )
+    assert response.status_code == 200, response.text
+    policy = response.json()["policy"]
+    assert policy["weights"] == {"web/sqli": 1.5, "web/xss": 0.8}
+    assert policy["coverage_threshold"] == 0.8

@@ -188,15 +188,21 @@ class EngagementPolicy(BaseModel):
                 clean_key = _normalize_policy_technique(str(key))
                 if not clean_key:
                     continue
+                coerced_weight = _coerce_numeric_text(weight)
                 try:
-                    numeric = float(weight)
+                    numeric = float(coerced_weight)
                 except (TypeError, ValueError) as exc:
                     raise ValueError("weights must be finite numbers") from exc
                 if not math.isfinite(numeric):
                     raise ValueError("weights must be finite numbers")
-                cleaned[clean_key] = weight
+                cleaned[clean_key] = coerced_weight
             return cleaned
         return value
+
+    @field_validator("coverage_threshold", mode="before")
+    @classmethod
+    def normalize_threshold_input(cls, value: Any) -> Any:
+        return _coerce_numeric_text(value) if value is not None else value
 
 
 class ProjectPolicy(BaseModel):
