@@ -21,6 +21,7 @@ from cairn.dispatcher.observer.extractor import (
     methods_from_allow_headers,
     normalize_endpoint_url,
     normalize_technique_id,
+    strip_markdown_wrappers,
 )
 from cairn.server.services import _next_scoped_id, utcnow
 from cairn.server.state_models import (
@@ -488,6 +489,8 @@ def upsert_entity(
     for clear_key in clear_keys:
         incoming_attributes.pop(clear_key, None)
     entity_name = body.name.strip()
+    if body.entity_type in ("endpoint", "domain", "host", "network", "service"):
+        entity_name = strip_markdown_wrappers(entity_name)
     if body.entity_type == "domain":
         entity_name = entity_name.lower().rstrip(".")
         if not entity_name:

@@ -518,6 +518,16 @@ def strip_url_wrappers(url: str) -> str:
         text = updated
 
 
+def strip_markdown_wrappers(value: str) -> str:
+    text = value.strip()
+    while len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'`*":
+        inner = text[1:-1].strip()
+        if not inner:
+            return ""
+        text = inner
+    return text
+
+
 def normalize_endpoint_url(url: str) -> str:
     """Normalize an endpoint URL by trimming trailing punctuation, query strings, and fragments.
 
@@ -832,6 +842,8 @@ def _valid_absolute_endpoint_url(url: str) -> bool:
 
 
 def _canonical_entity_name(entity_type: str, clean: str) -> str | None:
+    if entity_type in ("endpoint", "domain", "host", "network", "service"):
+        clean = strip_markdown_wrappers(clean)
     if entity_type == "endpoint":
         normalized_candidate = normalize_endpoint_url(clean)
         if not normalized_candidate or not _valid_absolute_endpoint_url(normalized_candidate):
