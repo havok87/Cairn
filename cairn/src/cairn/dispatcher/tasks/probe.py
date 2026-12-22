@@ -8,8 +8,9 @@ from cairn.dispatcher.config import DispatchConfig, ProbeTaskConfig, WorkerConfi
 from cairn.dispatcher.contracts import parse_json_output, validate_probe_payload
 from cairn.dispatcher.controller.planner import ProbeCommand
 from cairn.dispatcher.observer.extractor import (
+    clean_edge_wrapped_token,
+    credential_username_aliases,
     endpoint_canonical_key,
-    strip_markdown_wrappers,
 )
 from cairn.dispatcher.observer.processor import process_worker_output
 from cairn.dispatcher.prompting import load_prompt, probe_prompt_replacements, render_prompt
@@ -286,16 +287,15 @@ def _observe(probe: _Probe, model_output: str, fact_id: str | None) -> str:
         _set_cell(probe, "error", "observer failed to process the probe result")
         return "failed"
     target_key = (probe.command.target.entity_type, probe.command.target.name)
-    identity_aliases = {strip_markdown_wrappers(identity_id).casefold()}
+    identity_aliases = {clean_edge_wrapped_token(identity_id).casefold()}
     if probe.command.identity is not None:
         identity_aliases.add(
-            strip_markdown_wrappers(probe.command.identity.name).casefold()
+            clean_edge_wrapped_token(probe.command.identity.name).casefold()
         )
-        username = probe.command.identity.attributes.get("username")
-        if isinstance(username, str):
-            clean_username = strip_markdown_wrappers(username).strip()
-            if clean_username:
-                identity_aliases.add(clean_username.casefold())
+        for username in credential_username_aliases(
+            probe.command.identity.name, probe.command.identity.attributes
+        ):
+            identity_aliases.add(username.casefold())
     answered_exact = False
     answered_specialized = False
     specialized_statuses: list[str] = []
@@ -378,9 +378,10 @@ def _observe(probe: _Probe, model_output: str, fact_id: str | None) -> str:
     )
     if productive or (answered_specialized and successful_specialized):
         return "success"
-    if observation.innovations or answered_specialized:
+    if observation.innovations or answered_specialized or answered_exact:
         # A valid probe answer of result=error (e.g. scope has no testable parameter)
-        # is an honest inconclusive outcome, not a broken worker/task failure.
+        # or a duplicate already-recorded verdict is an honest inconclusive outcome,
+        # not a broken worker/task failure.
         return "inconclusive"
     return "stale"
 

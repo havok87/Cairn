@@ -1350,3 +1350,67 @@ def test_hint_matches_service_hostport_alias() -> None:
         9,
     )
     assert commands[0].target.id == "e001"
+
+
+def test_observe_treats_duplicate_recorded_result_as_inconclusive(live_server) -> None:
+    from types import SimpleNamespace
+
+    from cairn.dispatcher.controller.planner import ProbeCommand
+    from cairn.dispatcher.tasks import probe as probe_task
+
+    client, pid = live_server.client, live_server.project_id
+    endpoint, _ = client.upsert_entity(
+        pid, "endpoint", "https://app.test/api/duplicate", {"methods": ["GET"]}
+    )
+    client.seed_coverage(
+        pid,
+        [
+            {
+                "target_entity_id": endpoint.id,
+                "technique": "web/sqli",
+                "identity_id": "anonymous",
+                "http_method": "GET",
+                "parameter": "",
+                "priority": 0.6,
+            }
+        ],
+    )
+    client.update_coverage(
+        pid,
+        endpoint.id,
+        "web/sqli",
+        "not_vulnerable",
+        identity_id="anonymous",
+        http_method="GET",
+    )
+    command = ProbeCommand(
+        endpoint, "web/sqli", "test", 0.6, http_method="GET"
+    )
+    fake_probe = SimpleNamespace(
+        client=client,
+        project_id=pid,
+        worker=SimpleNamespace(name="w1"),
+        intent_id=None,
+        command=command,
+        label="probe",
+    )
+    raw = json.dumps(
+        {
+            "accepted": True,
+            "data": {
+                "description": "tested again",
+                "techniques_applied": [
+                    {
+                        "target": endpoint.id,
+                        "technique": "web/sqli",
+                        "identity_id": "anonymous",
+                        "http_method": "GET",
+                        "parameter": "",
+                        "result": "not_vulnerable",
+                        "details": "still not vulnerable",
+                    }
+                ],
+            },
+        }
+    )
+    assert probe_task._observe(fake_probe, raw, None) == "inconclusive"
