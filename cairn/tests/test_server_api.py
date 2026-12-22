@@ -351,3 +351,27 @@ def test_models_accept_common_field_aliases() -> None:
     assert ReopenRequest.model_validate(
         {"reason": "retry", "author": "alice"}
     ).description == "retry"
+
+
+def test_models_accept_worker_and_status_field_aliases() -> None:
+    from cairn.server.models import (
+        CompleteRequest,
+        ConcludeRequest,
+        HeartbeatRequest,
+        ReasonClaimRequest,
+        UpdateProjectStatusRequest,
+        UpdateProjectTitleRequest,
+    )
+
+    assert HeartbeatRequest.model_validate({"workerName": "w1"}).worker == "w1"
+    claim = ReasonClaimRequest.model_validate({"workerName": "w1", "reason": "retry"})
+    assert claim.worker == "w1"
+    assert claim.trigger == "retry"
+    assert ConcludeRequest.model_validate(
+        {"workerName": "w1", "summary": "done"}
+    ).worker == "w1"
+    assert CompleteRequest.model_validate(
+        {"from": ["f001"], "details": "done", "workerName": "w1"}
+    ).worker == "w1"
+    assert UpdateProjectStatusRequest.model_validate({"state": "stopped"}).status == "stopped"
+    assert UpdateProjectTitleRequest.model_validate({"text": "New"}).title == "New"

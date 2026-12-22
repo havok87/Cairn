@@ -104,7 +104,7 @@ class CreateHintInline(BaseModel):
 
 
 class CreateProjectRequest(BaseModel):
-    title: str
+    title: str = Field(validation_alias=AliasChoices("title", "name", "value"))
     origin: str = Field(validation_alias=AliasChoices("origin", "target"))
     goal: str = Field(validation_alias=AliasChoices("goal", "objective"))
     bootstrap_enabled: bool = Field(
@@ -156,7 +156,10 @@ class CreateIntentRequest(BaseModel):
         validation_alias=AliasChoices("description", "text", "summary")
     )
     creator: str = Field(validation_alias=AliasChoices("creator", "author"))
-    worker: str | None = None
+    worker: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("worker", "workerName", "assignedWorker"),
+    )
 
     model_config = {"populate_by_name": True}
 
@@ -174,7 +177,9 @@ class CreateIntentRequest(BaseModel):
 
 
 class HeartbeatRequest(BaseModel):
-    worker: str
+    worker: str = Field(
+        validation_alias=AliasChoices("worker", "workerName", "name")
+    )
 
     @field_validator("worker")
     @classmethod
@@ -183,8 +188,12 @@ class HeartbeatRequest(BaseModel):
 
 
 class ReasonClaimRequest(BaseModel):
-    worker: str
-    trigger: str
+    worker: str = Field(
+        validation_alias=AliasChoices("worker", "workerName", "name")
+    )
+    trigger: str = Field(
+        validation_alias=AliasChoices("trigger", "reason", "type")
+    )
 
     @field_validator("worker", "trigger")
     @classmethod
@@ -193,7 +202,9 @@ class ReasonClaimRequest(BaseModel):
 
 
 class ConcludeRequest(BaseModel):
-    worker: str
+    worker: str = Field(
+        validation_alias=AliasChoices("worker", "workerName", "name")
+    )
     description: str = Field(
         validation_alias=AliasChoices("description", "summary", "text", "details")
     )
@@ -213,7 +224,9 @@ class CompleteRequest(BaseModel):
     description: str = Field(
         validation_alias=AliasChoices("description", "summary", "text", "details")
     )
-    worker: str
+    worker: str = Field(
+        validation_alias=AliasChoices("worker", "workerName", "name")
+    )
 
     model_config = {"populate_by_name": True}
 
@@ -234,7 +247,9 @@ class ConcludeResponse(BaseModel):
 
 
 class UpdateProjectStatusRequest(BaseModel):
-    status: Literal["active", "stopped"]
+    status: Literal["active", "stopped"] = Field(
+        validation_alias=AliasChoices("status", "state", "value")
+    )
 
     @field_validator("status", mode="before")
     @classmethod
@@ -245,7 +260,7 @@ class UpdateProjectStatusRequest(BaseModel):
 
 
 class UpdateProjectTitleRequest(BaseModel):
-    title: str
+    title: str = Field(validation_alias=AliasChoices("title", "name", "value", "text"))
 
     @field_validator("title")
     @classmethod
