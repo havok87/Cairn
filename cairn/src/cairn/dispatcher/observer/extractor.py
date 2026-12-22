@@ -31,6 +31,9 @@ RESULT_ALIASES: dict[str, str] = {
     "false_positive": "not_vulnerable",
     "unknown": "error",
     "unconfirmed": "error",
+    "n/a": "error",
+    "not_applicable": "error",
+    "skipped": "error",
 }
 TEXT_FALLBACK_CONFIDENCE = 0.5
 MAX_EXTRACTED_FOLLOW_UPS = 25
