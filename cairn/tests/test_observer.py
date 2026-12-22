@@ -2317,3 +2317,10 @@ def test_extractor_accepts_target_object_name_without_id() -> None:
     innovations = detect_innovations(obs, _state()).innovations
     vulnerability = next(i for i in innovations if i.kind == "new_vulnerability")
     assert vulnerability.details["technique"] == "web/sqli"
+
+
+def test_output_parser_strips_utf8_bom() -> None:
+    payload = extract_json_object(
+        '\ufeff```json\n{"description":"bom","techniques":[]}\n```'
+    )
+    assert payload["description"] == "bom"

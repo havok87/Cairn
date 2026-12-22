@@ -44,6 +44,7 @@ WEAK_CONTRACT_HINT_KEYS = frozenset({"data", "description", "summary", "message"
 
 
 def extract_json_object(text: str, *, _depth: int = 0) -> dict[str, Any]:
+    text = text.lstrip("\ufeff")
     decoder = json.JSONDecoder()
     seen: set[str] = set()
     stripped_text = text.strip()
