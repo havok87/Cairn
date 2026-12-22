@@ -47,6 +47,8 @@ def _merge_header_maps(existing: dict[str, Any], incoming: dict[str, Any]) -> di
         if not clean_name:
             continue
         clean_value = header_value.strip() if isinstance(header_value, str) else header_value
+        if clean_value is None:
+            continue
         lowered = clean_name.lower()
         for existing_name in list(merged):
             if str(existing_name).strip().lower() == lowered:

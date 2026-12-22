@@ -982,6 +982,8 @@ def _parse_header_list(raw_headers: list[object]) -> dict[str, object]:
             header_name, header_value = parsed_headers_entry
             clean_name = header_name.strip()
             clean_value = raw_value.strip() if isinstance(raw_value, str) else raw_value
+            if clean_value is None:
+                continue
             lowered = clean_name.lower()
             for existing_name in list(parsed_headers):
                 if str(existing_name).strip().lower() == lowered:
@@ -995,6 +997,8 @@ def _parse_header_list(raw_headers: list[object]) -> dict[str, object]:
                 clean_value = (
                     header_value.strip() if isinstance(header_value, str) else header_value
                 )
+                if clean_value is None:
+                    continue
                 lowered = clean_name.lower()
                 for existing_name in list(parsed_headers):
                     if str(existing_name).strip().lower() == lowered:
@@ -1022,6 +1026,8 @@ def _normalize_header_mapping(raw_headers: dict[object, object]) -> dict[str, ob
         if not header_name:
             continue
         header_value = raw_value.strip() if isinstance(raw_value, str) else raw_value
+        if header_value is None:
+            continue
         lowered = header_name.lower()
         for existing_name in list(parsed_headers):
             if existing_name.strip().lower() == lowered:

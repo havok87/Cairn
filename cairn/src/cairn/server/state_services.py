@@ -101,6 +101,8 @@ def _merge_header_map(existing: dict[str, Any], incoming: dict[str, Any]) -> dic
         if not clean_name:
             continue
         clean_value = header_value.strip() if isinstance(header_value, str) else header_value
+        if clean_value is None:
+            continue
         lowered = clean_name.lower()
         for existing_name in list(merged):
             if str(existing_name).strip().lower() == lowered:
@@ -121,12 +123,21 @@ def _coerce_header_map(value: Any) -> dict[str, Any] | None:
                     or header_item.get("key")
                     or header_item.get("header")
                 )
-                if isinstance(raw_name, str) and raw_name.strip():
-                    parsed_headers[raw_name.strip()] = header_item.get("value", "")
+                raw_value = header_item.get("value", "")
+                if (
+                    isinstance(raw_name, str)
+                    and raw_name.strip()
+                    and raw_value is not None
+                ):
+                    parsed_headers[raw_name.strip()] = raw_value
                 continue
             if isinstance(header_item, (list, tuple)) and len(header_item) == 2:
                 raw_name, raw_value = header_item
-                if isinstance(raw_name, str) and raw_name.strip():
+                if (
+                    isinstance(raw_name, str)
+                    and raw_name.strip()
+                    and raw_value is not None
+                ):
                     parsed_headers[raw_name.strip()] = (
                         raw_value.strip() if isinstance(raw_value, str) else raw_value
                     )
