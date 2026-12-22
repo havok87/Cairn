@@ -3946,3 +3946,32 @@ def test_entity_names_unwrap_url_style_wrappers_without_altering_wildcards() -> 
         ("domain", "*.app.example.test"),
         ("credential", "alice:secret"),
     ]
+
+
+def test_scalar_metadata_and_flags_unwrap_angle_and_parenthesis_tokens() -> None:
+    obs = extract_observation(
+        json.dumps(
+            {
+                "description": "d",
+                "entities": [
+                    {
+                        "type": "credential",
+                        "name": "henry:secret",
+                        "attributes": {
+                            "role": "<admin>",
+                            "username": "(henry)",
+                            "verified": "<confirmed>",
+                        },
+                    }
+                ],
+                "techniques_applied": [
+                    {"technique": "web/sqli", "result": {"confirmed": "<yes>"}}
+                ],
+            }
+        )
+    )
+    attributes = obs.entities[0].attributes
+    assert attributes["role"] == "admin"
+    assert attributes["username"] == "henry"
+    assert attributes["verified"] is True
+    assert obs.techniques[0].result == "vulnerable"

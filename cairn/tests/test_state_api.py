@@ -2519,3 +2519,18 @@ def test_upsert_entity_unwraps_angle_and_parenthesis_entity_names(
         client, project_id, entity_type="credential", name="<alice:secret>"
     )["entity"]
     assert credential["name"] == "alice:secret"
+
+
+def test_state_verified_metadata_unwraps_angle_wrappers(
+    client: TestClient, project_id: str
+) -> None:
+    credential = _entity(
+        client,
+        project_id,
+        entity_type="credential",
+        name="ivan:secret",
+        attributes={"verified": "<confirmed>", "role": "(admin)", "username": "<ivan>"},
+    )["entity"]
+    assert credential["attributes"]["verified"] is True
+    assert credential["attributes"]["role"] == "admin"
+    assert credential["attributes"]["username"] == "ivan"

@@ -1589,7 +1589,7 @@ def _coerce_bool_flag(value: object) -> bool | None:
     if isinstance(value, (int, float)) and value in (0, 1):
         return bool(value)
     if isinstance(value, str):
-        cleaned = strip_markdown_wrappers(value).lower()
+        cleaned = clean_surface_token(value).lower()
         if cleaned in ("true", "yes", "1", "confirmed", "found"):
             return True
         if cleaned in ("false", "no", "0", "unconfirmed", "none"):
@@ -1783,7 +1783,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             continue
         value = attributes.get(field)
         if isinstance(value, str):
-            clean_value = strip_markdown_wrappers(value)
+            clean_value = clean_surface_token(value)
             if (
                 field == "module"
                 and clean_value
@@ -1802,7 +1802,7 @@ def _add_entity(observation: ExtractedObservation, item: Any) -> None:
             attributes.pop("password", None)
     verified = attributes.get("verified")
     if isinstance(verified, str):
-        lowered = strip_markdown_wrappers(verified).lower()
+        lowered = clean_surface_token(verified).lower()
         if lowered in ("true", "yes", "1", "verified", "confirmed", "valid"):
             attributes["verified"] = True
         elif lowered in (

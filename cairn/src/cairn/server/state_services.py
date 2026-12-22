@@ -284,11 +284,11 @@ def _merge_surface_attribute_values(
         if canonical_key == "verified":
             valid_existing = isinstance(existing, (bool, str)) and (
                 not isinstance(existing, str)
-                or bool(strip_markdown_wrappers(existing).strip())
+                or bool(clean_surface_token(existing).strip())
             )
         else:
             valid_existing = isinstance(existing, str) and bool(
-                strip_markdown_wrappers(existing).strip()
+                clean_surface_token(existing).strip()
             )
         return existing if valid_existing else incoming
     if canonical_key == "response":
@@ -380,7 +380,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
             continue
         value = normalized[field]
         if isinstance(value, str):
-            value = strip_markdown_wrappers(value)
+            value = clean_surface_token(value)
             if value and (
                 field != "module" or any(char.isalnum() for char in value)
             ):
@@ -486,7 +486,7 @@ def _normalize_surface_attributes(attributes: dict[str, Any]) -> dict[str, Any]:
         normalized["methods"] = sorted(merged_methods)
     verified = normalized.get("verified")
     if isinstance(verified, str):
-        lowered = strip_markdown_wrappers(verified).lower()
+        lowered = clean_surface_token(verified).lower()
         if lowered in ("true", "yes", "1", "verified", "confirmed", "valid"):
             normalized["verified"] = True
         elif lowered in (
@@ -579,7 +579,7 @@ def upsert_entity(
                 group = field
             is_blank = raw_value is None or (
                 isinstance(raw_value, str)
-                and not strip_markdown_wrappers(raw_value).strip()
+                and not clean_surface_token(raw_value).strip()
             )
             clearable_blank[group] = clearable_blank.get(group, True) and is_blank
     clear_keys: set[str] = set()
@@ -934,7 +934,7 @@ def _resolve_identity_id(conn: sqlite3.Connection, project_id: str, identity_id:
         attributes = json.loads(row["attributes"] or "{}")
         username = attributes.get("username") if isinstance(attributes, dict) else None
         if isinstance(username, str):
-            clean_username = strip_markdown_wrappers(username).strip()
+            clean_username = clean_surface_token(username).strip()
             if clean_username == identity_id:
                 exact_username_matches.append(row["id"])
             if clean_username.casefold() == target_folded:
@@ -943,7 +943,7 @@ def _resolve_identity_id(conn: sqlite3.Connection, project_id: str, identity_id:
             folded_id_matches.append(row["id"])
         if (
             isinstance(row["name"], str)
-            and strip_markdown_wrappers(row["name"]).casefold() == target_folded
+            and clean_surface_token(row["name"]).casefold() == target_folded
         ):
             folded_name_matches.append(row["id"])
     for matches in (

@@ -9,6 +9,7 @@ from cairn.dispatcher.observer.extractor import (
     ExtractedObservation,
     RelationObservation,
     TechniqueResult,
+    clean_surface_token,
     endpoint_canonical_key,
     strip_markdown_wrappers,
 )
@@ -31,7 +32,7 @@ def _is_clear_marker(attr_key: str, attr_value: object) -> bool:
     if attr_key not in CLEARABLE_ATTRIBUTE_FIELDS:
         return False
     return attr_value is None or (
-        isinstance(attr_value, str) and not strip_markdown_wrappers(attr_value).strip()
+        isinstance(attr_value, str) and not clean_surface_token(attr_value).strip()
     )
 
 
@@ -39,9 +40,9 @@ def _has_valid_clearable_value(attr_key: str, attr_value: object) -> bool:
     if attr_key == "verified":
         return isinstance(attr_value, (bool, str)) and (
             not isinstance(attr_value, str)
-            or bool(strip_markdown_wrappers(attr_value).strip())
+            or bool(clean_surface_token(attr_value).strip())
         )
-    return isinstance(attr_value, str) and bool(strip_markdown_wrappers(attr_value).strip())
+    return isinstance(attr_value, str) and bool(clean_surface_token(attr_value).strip())
 
 
 def _merge_header_maps(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
