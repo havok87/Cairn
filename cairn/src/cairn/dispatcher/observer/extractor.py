@@ -1044,6 +1044,12 @@ def extract_html_links(
                 seen_forms.add(entry)
                 links.append((action, list(entry[1]), list(entry[2])))
         seen_links: set[tuple[str, tuple[str, ...]]] = set()
+        for loc_match in re.finditer(r"<loc>\s*([^<]+?)\s*</loc>", markup, re.IGNORECASE):
+            target = html.unescape(loc_match.group(1)).strip()
+            link_key = (target, ())
+            if target and link_key not in seen_links:
+                seen_links.add(link_key)
+                links.append((target, [], []))
         for tag_match in link_tag_pattern.finditer(markup):
             tag_name = tag_match.group(1).lower()
             tag_attrs = _parse_html_attributes(tag_match.group(2))
