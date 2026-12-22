@@ -1779,6 +1779,7 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
                                     "Read [docs](/docs/start?tab=api 'Docs') "
                                     "but skip [mail](mailto:x@example.test).\n"
                                     "[reference]: /docs/reference?view=full\n"
+                                    "POST /api/login?next=/ HTTP/1.1\n"
                                 )
                             }
                         },
@@ -1818,6 +1819,9 @@ def test_extractor_discovers_same_host_urls_from_plain_body_text() -> None:
     assert by_key[("endpoint", "https://app.test/docs/reference")].attributes[
         "params"
     ] == ["view"]
+    login = by_key[("endpoint", "https://app.test/api/login")]
+    assert login.attributes["methods"] == ["POST"]
+    assert login.attributes["params"] == ["next"]
     assert (
         "endpoint",
         "https://app.test/static/app.js.map",

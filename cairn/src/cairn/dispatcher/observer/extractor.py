@@ -2416,6 +2416,29 @@ def _add_body_text_endpoints(observation: ExtractedObservation) -> None:
                         [],
                     )
                 )
+            for request_line in re.finditer(
+                r"(?im)^\s*(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|CONNECT)\s+(\S+)\s+HTTP/\d(?:\.\d)?\b",
+                body_text,
+            ):
+                raw_request_target = strip_url_wrappers(request_line.group(2))
+                lowered_request_target = raw_request_target.lower()
+                if (
+                    not raw_request_target
+                    or lowered_request_target.startswith(
+                        ("#", "data:", "javascript:", "mailto:", "tel:", "about:", "blob:")
+                    )
+                    or not raw_request_target.startswith(("/", "./", "../", "//"))
+                    and not lowered_request_target.startswith(("http://", "https://"))
+                ):
+                    continue
+                resolved_request = urljoin(entity.name, raw_request_target)
+                candidate_urls.append(
+                    (
+                        raw_request_target,
+                        normalize_endpoint_url(resolved_request),
+                        [request_line.group(1).upper()],
+                    )
+                )
             for markdown_match in re.finditer(
                 r"\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+['\"][^'\"]*['\"])?\s*\)",
                 body_text,
