@@ -1492,3 +1492,27 @@ def test_hint_matches_human_readable_technique_names_and_aliases() -> None:
         9,
     )
     assert commands[0].priority == pytest.approx(0.75)
+
+
+def test_hint_matches_credential_username_alias() -> None:
+    credential = Entity(
+        id="e004",
+        entity_type="credential",
+        name="alice:secret",
+        attributes={"username": "alice"},
+        created_at=NOW,
+        updated_at=NOW,
+    )
+    gaps = [
+        _cell("e004", "auth/credential_reuse", 0.5),
+        _cell("e002", "recon/port_scan", 0.6),
+    ]
+    commands = plan_probes(
+        gaps,
+        [credential, ENTITIES[1]],
+        EngagementPolicy(),
+        ["focus on alice"],
+        set(),
+        9,
+    )
+    assert commands[0].target.id == "e004"

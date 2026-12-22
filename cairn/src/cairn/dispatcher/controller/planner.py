@@ -15,6 +15,7 @@ from cairn.dispatcher.observer.extractor import (
     _valid_dns_labels,
     endpoint_canonical_key,
     extract_url_params,
+    credential_username_aliases,
     is_static_asset,
     normalize_endpoint_url,
     strip_url_wrappers,
@@ -319,6 +320,11 @@ def _entity_mentioned_in_hint(hint_text: str, entity: Entity) -> bool:
         hostport = name.split("/", 1)[0].strip()
         if hostport:
             alias = rf"(?<![A-Za-z0-9_.:-]){re.escape(hostport)}(?![A-Za-z0-9_.:-])"
+            if re.search(alias, hint_text) is not None:
+                return True
+    if entity.entity_type == "credential":
+        for username in credential_username_aliases(entity.name, entity.attributes):
+            alias = rf"(?<![A-Za-z0-9_]){re.escape(username.lower())}(?![A-Za-z0-9_])"
             if re.search(alias, hint_text) is not None:
                 return True
     if entity.entity_type != "endpoint":
